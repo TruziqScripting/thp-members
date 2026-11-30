@@ -1,6 +1,6 @@
 /* THP Members service worker: app-shell cache, network-first voor pagina's. Supabase/fonts (cross-origin) worden nooit gecachet. */
-const CACHE = 'thp-members-v6';
-const SHELL = ['./', 'index.html', 'styles.css?v=6', 'config.js?v=6', 'addons.js?v=6', 'app.js?v=6', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=6',
+const CACHE = 'thp-members-v7';
+const SHELL = ['./', 'index.html', 'styles.css?v=7', 'config.js?v=7', 'addons.js?v=7', 'app.js?v=7', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=7',
   'assets/brand/thp-mark.svg', 'assets/brand/the-heart-pulse-wordmark.svg', 'icons/icon-192-v4.png', 'icons/apple-touch-icon-v4.png', 'icons/favicon-32-v4.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });

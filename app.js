@@ -98,7 +98,7 @@ sb.auth.onAuthStateChange((ev, session) => {
 /* ---------- router ---------- */
 const ROUTES = [
   [/^#\/login$/, viewLogin, { open: true }], [/^#\/werkwijze$/, viewWerkwijze, { open: true, tab: 'profiel' }],
-  [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy((?:\/[\w-]+){0,2})$/, viewAcademy, { tab: 'academy' }],
+  [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy\/courses(\/[\w-]+)?(\/[\w-]+)?$/, viewCourses, { tab: 'academy' }], [/^#\/academy((?:\/[\w-]+){0,2})$/, viewAcademy, { tab: 'academy' }],
   [/^#\/pulse$/, viewPulse, { tab: 'feed' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'feed' }],
   [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chat(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }],
   [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'feed' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
@@ -231,7 +231,7 @@ async function viewHome(el) {
 function homeLines() {
   const today = isoDay(Date.now());
   return {
-    academy: async () => { const r = await q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false)); return r.error ? '6 tools' : `6 tools · ${r.count || 0} items`; },
+    academy: async () => { const r = await q(sb.from('courses').select('id', { count: 'exact', head: true })); return `${r.error ? '' : (r.count || 0) + ' courses · '}THP Tools`; },
     feed: async () => { const r = await q(sb.from('feed_posts').select('created_at').order('created_at', { ascending: false }).limit(1)); return r.data && r.data[0] ? timeAgo(r.data[0].created_at) : ''; },
     chat: async () => { const r = await q(sb.from('chat_channels').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} kanalen`; },
     habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
@@ -256,21 +256,91 @@ async function mountAddon(a, el, extra) {
 async function viewAcademy(el, m) {
   const sub = m && m[1] ? m[1].slice(1) : '';
   const main = THPM_ADDONS.find(a => a.id === 'academy');
-  if (main && (main.mount || main.src)) { const host = document.createElement('div'); el.appendChild(host); if (await mountAddon(main, host, { route: sub })) return; host.remove(); }
-  const tools = THPM_ADDONS.filter(a => a.placement === 'academy');
-  if (sub) {
-    const t = tools.find(a => a.id === 'academy-' + sub || a.tool === sub);
-    el.innerHTML = backBtn('#/academy', 'Academy') + `<h1 class="h1">${esc(t ? t.name : 'Academy')}</h1><div id="slot"></div>`;
-    if (!t || !(await mountAddon(t, $('#slot', el)))) $('#slot', el).innerHTML = empty(t ? t.icon : 'academy', 'Binnenkort');
+  if (!sub) {
+    el.innerHTML = `<span class="eyebrow">THP Academy</span><h1 class="h1">Academy</h1><div class="hub-grid">
+      <a class="hub-tile wide" href="#/academy/courses"><span class="ht-ic">${ic('book')}</span><span class="ht-tx"><b>Courses</b><small data-l="c"></small></span><span class="ht-go">${ic('chev')}</span></a>
+      <a class="hub-tile wide alt" href="#/academy/tools"><span class="ht-ic">${ic('tools')}</span><span class="ht-tx"><b>THP Tools</b><small data-l="t"></small></span><span class="ht-go">${ic('chev')}</span></a></div>`;
+    const [cr, pr, ar] = await Promise.all([q(sb.from('courses').select('id', { count: 'exact', head: true })), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
+    const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
+    if (lc) lc.textContent = cr.error ? '' : `${cr.count || 0} courses · ${pr.count || 0} lessen klaar`;
+    if (lt) lt.textContent = `6 tools${ar.error ? '' : ' · ' + (ar.count || 0) + ' items'} · Habits · To do · Notes`;
     return;
   }
-  const counts = {};
-  const r = await q(sb.from('member_academy_entries').select('tool').eq('deleted', false));
-  (r.data || []).forEach(x => { counts[x.tool] = (counts[x.tool] || 0) + 1; });
-  el.innerHTML = `<h1 class="h1">Academy</h1><div class="hub-grid">${tools.map(t => {
-    const live = !!(t.mount || t.src);
-    return `<a class="hub-tile${live ? '' : ' soon'}" href="#/academy/${t.id.replace('academy-', '')}"><span class="ht-ic">${ic(t.icon)}</span><span class="ht-tx"><b>${esc(t.name)}</b><small>${live ? (counts[t.tool] || 0) + ' items' : 'Binnenkort'}</small></span></a>`;
-  }).join('')}</div>`;
+  if (main && (main.mount || main.src)) {
+    const host = document.createElement('div'); el.appendChild(host);
+    if (await mountAddon(main, host, { route: sub })) {
+      if (sub === 'tools') {
+        const sl = THPM_ADDONS.filter(a => ['habits', 'todo', 'notes'].includes(a.id));
+        const box = document.createElement('div');
+        box.innerHTML = `<div class="sec">Persoonlijk</div><div class="hub-grid">${sl.map(a => `<a class="hub-tile${a.mount || a.src ? '' : ' soon'}" href="${a.route}"><span class="ht-ic">${ic(a.icon)}</span><span class="ht-tx"><b>${esc(a.name)}</b><small>${a.mount || a.src ? '' : 'Binnenkort'}</small></span></a>`).join('')}</div>`;
+        el.appendChild(box);
+      }
+      return;
+    }
+    host.remove();
+  }
+  el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">THP Tools</h1>` + empty('tools', 'Binnenkort');
+}
+
+/* ---------- courses (THP Academy) ---------- */
+const ytId = u => { const x = String(u || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/); return x && x[1]; };
+const vimeoId = u => { const x = String(u || '').match(/vimeo\.com\/(?:video\/)?(\d+)/); return x && x[1]; };
+function mediaHtml(url, kind) {
+  if (!url) return '';
+  const y = ytId(url), v = vimeoId(url);
+  if (y) return `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${y}" title="Video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
+  if (v) return `<div class="vid"><iframe src="https://player.vimeo.com/video/${v}" title="Video" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+  const path = url.split('?')[0].toLowerCase();
+  if (/\.(mp4|mov|m4v|webm)$/.test(path)) return `<video class="vidf" src="${esc(url)}" controls playsinline preload="metadata"></video>`;
+  if (/\.(mp3|m4a|wav|aac|ogg)$/.test(path)) return `<audio class="aud" src="${esc(url)}" controls preload="metadata"></audio>`;
+  if (/\.(jpe?g|png|gif|webp|avif)$/.test(path)) return `<img class="hero" src="${esc(url)}" alt="">`;
+  return `<a class="btn btn-outline btn-block" href="${esc(url)}" target="_blank" rel="noopener">${ic(kind === 'file' ? 'notes' : 'link')}${kind === 'file' ? 'Bestand openen' : 'Openen'}</a>`;
+}
+async function viewCourses(el, m) {
+  const slug = m[1] ? m[1].slice(1) : '', lid = m[2] ? m[2].slice(1) : '';
+  if (!slug) {
+    el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">Courses</h1><div id="cl"><div class="skel"></div></div>`;
+    const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership').order('sort')), q(sb.from('course_lessons').select('id,course_id')), q(sb.from('course_progress').select('lesson_id'))]);
+    const done = new Set((pr.data || []).map(p => p.lesson_id)), tot = {}, dn = {};
+    (lr.data || []).forEach(l => { tot[l.course_id] = (tot[l.course_id] || 0) + 1; if (done.has(l.id)) dn[l.course_id] = (dn[l.course_id] || 0) + 1; });
+    const cs = cr.data || [];
+    $('#cl', el).innerHTML = cs.length ? cs.map(c => { const t = tot[c.id] || 0, d = dn[c.id] || 0; return `<a class="course" href="#/academy/courses/${esc(c.slug)}">${c.cover_url && /^https:\/\//.test(c.cover_url) ? `<img class="course-cover" src="${esc(c.cover_url)}" alt="" loading="lazy">` : `<span class="course-cover ph">${ic('book')}</span>`}<span class="course-tx"><span class="post-meta">${c.pillar ? `<span class="badge soft">${esc(c.pillar)}</span>` : ''}${c.min_membership === 'paid' ? '<span class="badge">Paid</span>' : ''}</span><b>${esc(c.title)}</b>${c.description ? `<small>${esc(c.description.slice(0, 110))}</small>` : ''}<span class="bar"><i style="width:${t ? Math.round(d / t * 100) : 0}%"></i></span><small class="mute">${d}/${t} lessen</small></span></a>`; }).join('') : empty('book', 'Nog geen courses');
+    return;
+  }
+  const cr = await q(sb.from('courses').select('id,slug,title,description,cover_url,pillar').eq('slug', slug).maybeSingle());
+  const c = cr.data;
+  if (!c) { el.innerHTML = backBtn('#/academy/courses', 'Courses') + empty('book', 'Niet gevonden'); return; }
+  const [lr, pr] = await Promise.all([q(sb.from('course_lessons').select('id,module,title,body,video_url,file_path,duration_min,sort').eq('course_id', c.id).order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
+  const ls = lr.data || [], done = new Set((pr.data || []).map(p => p.lesson_id));
+  if (!lid) {
+    const mods = []; ls.forEach(l => { const k = l.module || ''; let g = mods.find(x => x.k === k); if (!g) mods.push(g = { k, ls: [] }); g.ls.push(l); });
+    const d = ls.filter(l => done.has(l.id)).length, next = ls.find(l => !done.has(l.id));
+    el.innerHTML = backBtn('#/academy/courses', 'Courses') + `${c.pillar ? `<span class="eyebrow">${esc(c.pillar)}</span>` : ''}<h1 class="h1">${esc(c.title)}</h1>
+      ${c.description ? `<p class="prose allow-select">${text(c.description)}</p>` : ''}
+      <div class="card course-prog"><span class="bar"><i style="width:${ls.length ? Math.round(d / ls.length * 100) : 0}%"></i></span><div class="compose-row"><b>${d}/${ls.length} lessen</b>${next ? `<a class="btn btn-primary btn-sm" href="#/academy/courses/${esc(c.slug)}/${next.id}">${d ? 'Verder' : 'Start'}</a>` : ''}</div></div>
+      ${mods.length ? mods.map(g => `${g.k ? `<div class="sec">${esc(g.k)}</div>` : '<div class="sec">Lessen</div>'}<div class="list">${g.ls.map(l => `<a class="li" href="#/academy/courses/${esc(c.slug)}/${l.id}"><span class="li-ic${done.has(l.id) ? ' done' : ''}">${ic(done.has(l.id) ? 'check' : l.video_url ? 'content' : 'book')}</span><span class="li-tx"><b>${esc(l.title)}</b>${l.duration_min ? `<small>${l.duration_min} min</small>` : ''}</span>${ic('chev')}</a>`).join('')}</div>`).join('') : empty('book', 'Nog geen lessen')}`;
+    return;
+  }
+  const i = ls.findIndex(l => l.id === lid), l = ls[i];
+  if (!l) { el.innerHTML = backBtn('#/academy/courses/' + c.slug, c.title) + empty('book', 'Niet gevonden'); return; }
+  const prev = ls[i - 1], next = ls[i + 1], base = '#/academy/courses/' + esc(c.slug) + '/';
+  el.innerHTML = backBtn('#/academy/courses/' + c.slug, c.title) + `<span class="eyebrow">${esc(l.module || c.title)} · ${i + 1}/${ls.length}</span><h1 class="h1">${esc(l.title)}</h1>
+    <div id="lm">${mediaHtml(l.video_url, 'video')}</div><div id="lf"></div>
+    ${l.body ? `<div class="prose allow-select">${text(l.body)}</div>` : ''}
+    <button class="btn btn-block ${done.has(l.id) ? 'btn-outline' : 'btn-primary'}" type="button" id="md">${ic('check')}${done.has(l.id) ? 'Gedaan' : 'Markeer als gedaan'}</button>
+    <div class="row-btns lesson-nav">${prev ? `<a class="btn btn-ghost btn-sm" href="${base}${prev.id}">${ic('back')}Vorige</a>` : '<span></span>'}${next ? `<a class="btn btn-ghost btn-sm" href="${base}${next.id}">Volgende${ic('chev')}</a>` : ''}</div>`;
+  if (l.file_path) {
+    const s = await sb.storage.from('course-media').createSignedUrl(l.file_path, 3600);
+    const lf = $('#lf', el); if (lf) lf.innerHTML = s.error ? '' : mediaHtml(s.data.signedUrl, 'file');
+  }
+  let isDone = done.has(l.id);
+  $('#md', el).onclick = async e => {
+    const b = e.currentTarget; b.disabled = true;
+    const r = isDone ? await q(sb.from('course_progress').delete().eq('lesson_id', l.id).eq('member_id', S.user.id)) : await q(sb.from('course_progress').insert({ member_id: S.user.id, lesson_id: l.id }));
+    b.disabled = false; if (r.error) { toast('Mislukt'); return; }
+    isDone = !isDone; b.className = 'btn btn-block ' + (isDone ? 'btn-outline' : 'btn-primary'); b.innerHTML = ic('check') + (isDone ? 'Gedaan' : 'Markeer als gedaan');
+    if (isDone && next) toast('Gedaan · volgende les klaar');
+  };
 }
 async function viewAddon(el, m) {
   const a = THPM_ADDONS.find(x => x.id === m[1]), sub = m[2] ? m[2].slice(1) : '';
@@ -586,6 +656,7 @@ async function viewProgress(el) {
     q(sb.from('habits').select('id,title,target_per_week,pillar').eq('archived', false).order('sort')),
     q(sb.from('habit_logs').select('habit_id,done_on').gte('done_on', since30)),
     q(sb.from('todos').select('done,done_at'))]);
+  const cp = await q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true }));
   const rows = ar.data || [], counts = {}; rows.forEach(x => { counts[x.tool] = (counts[x.tool] || 0) + 1; });
   const logs = lr.data || [], habits = hr.data || [], todos = tr.data || [];
   const days = new Set(logs.map(l => l.done_on)); let streak = 0; const d = new Date(); if (!days.has(isoDay(d))) d.setDate(d.getDate() - 1);
@@ -594,7 +665,7 @@ async function viewProgress(el) {
   const todoDone = todos.filter(t => t.done && t.done_at && new Date(t.done_at) >= ws).length, todoOpen = todos.filter(t => !t.done).length;
   const since = (S.profile && S.profile.created_at) || S.user.created_at;
   $('#pg', el).innerHTML = `<div class="stats"><div class="stat hot"><b>${streak}</b><span>Dagen reeks</span></div><div class="stat"><b>${wk.length}</b><span>Habits deze week</span></div><div class="stat"><b>${rows.length}</b><span>Academy-items</span></div></div>
-    <div class="stats"><div class="stat"><b>${todoDone}</b><span>To do's klaar</span></div><div class="stat"><b>${todoOpen}</b><span>Open</span></div><div class="stat"><b>${Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5))}</b><span>Dagen lid</span></div></div>
+    <div class="stats"><div class="stat"><b>${todoDone}</b><span>To do's klaar</span></div><div class="stat"><b>${cp.count || 0}</b><span>Lessen klaar</span></div><div class="stat"><b>${Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5))}</b><span>Dagen lid</span></div></div>
     <div class="sec">Habits deze week</div>${habits.length ? `<div class="list">${habits.map(h => { const n = wkBy[h.id] || 0, t = h.target_per_week || 7; return `<a class="li" href="#/a/habits"><span class="li-tx"><b>${esc(h.title)}</b><span class="bar"><i style="width:${Math.min(100, Math.round(n / t * 100))}%"></i></span></span><span class="li-meta num">${n}/${t}</span></a>`; }).join('')}</div>` : empty('habit', 'Nog geen habits')}
     <div class="sec">Academy</div><div class="list">${tools.map(t => `<a class="li" href="#/academy/${t.id.replace('academy-', '')}"><span class="li-ic">${ic(t.icon)}</span><span class="li-tx"><b>${esc(t.name)}</b></span><span class="li-meta num">${counts[t.tool] || 0}</span></a>`).join('')}</div>
     ${pillarsOf().length ? `<div class="sec">Pijlers</div><div class="chips">${pillarsOf().map(p => `<span class="chip on">${esc(p)}</span>`).join('')}</div>` : ''}`;
@@ -656,7 +727,8 @@ function viewWerkwijze(el) {
     ['Lifestyle & Movement', 'Per pijler je habits van deze week, je open to do\'s met die pijler en de berichten en content uit die pijler. Via de knoppen bovenaan ga je naar de chat, habits of to do.'],
     ['Habit tracker, To do & Notes', 'Je eigen habits, taken en notities. Alleen jij ziet ze. Deze tools worden binnenkort toegevoegd.'],
     ['Tools', 'Extra THP-tools. Worden binnenkort toegevoegd.'],
-    ['Academy', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Trigger Journal, Story Reflection en Daily Reflection. Wat je invult wordt automatisch bewaard en is alleen voor jou zichtbaar.'],
+    ['THP Academy', 'Twee onderdelen: Courses (cursussen met lessen per module; tik op Markeer als gedaan om je voortgang bij te houden) en THP Tools (de zes Academy-tools plus Habit tracker, To do en Notes).'],
+    ['THP Tools', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Trigger Journal, Story Reflection en Daily Reflection. Wat je invult wordt automatisch bewaard en is alleen voor jou zichtbaar.'],
     ['Pulse Mapping', 'Maak per onderwerp een map met gedachten (rondje), gevoelens, ervaringen (vierkant) en patronen (ruit). Hoe groter het punt, hoe sterker. Sleep punten om ze te ordenen. Tik op Verbinden en daarna op twee punten om ze te koppelen (nog een keer tikken ontkoppelt). Tik op een punt om het te bewerken.'],
     ['Challenges', 'Opdrachten om uit je comfortzone te stappen, in categorieën en drie niveaus. Tik op Start en daarna op Voltooid, en schrijf op wat je hebt geleerd. Verras me kiest een willekeurige challenge. Je kunt ook eigen challenges toevoegen en challenges verbergen.'],
     ['Moment Timeline', 'Leg belangrijke momenten vast met datum, soort (Moment, Shock, Verandering, Mijlpaal, Inzicht), impact van −5 tot +5 en wat je ervan leerde. Reflecteer maakt er een Story Reflection van.'],
@@ -687,5 +759,5 @@ window.THPM.onRegister = () => { if (S.booted && /^#\/(home|academy|profiel|a\/)
   if (!location.hash) location.replace(S.user ? '#/home' : '#/login');
   render();
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=6').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=7').catch(() => {});
 })();

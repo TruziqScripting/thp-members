@@ -14,7 +14,7 @@
    Zonder mount (en zonder src) toont de app een lege 'Binnenkort'-slot. */
 'use strict';
 window.THPM_ADDONS = [
-  { id: 'academy', name: 'Academy', icon: 'academy', route: '#/academy', placement: 'home', wide: true, src: 'academy/thpm-academy.js?v=6' }, // THP Academy-module (lazy)
+  { id: 'academy', name: 'THP Academy', icon: 'academy', route: '#/academy', placement: 'home', wide: true, src: 'academy/thpm-academy.js?v=7' }, // THP Academy: Courses (app) + THP Tools (module van THP Tools, lazy)
   { id: 'feed', name: 'Feed', icon: 'feed', route: '#/feed', placement: 'home', core: true },
   { id: 'chat', name: 'Chat', icon: 'chat', route: '#/chat', placement: 'home', core: true },
   /* Slots voor THP Tools (THPM.register({ id, mount })). Tabellen: habits + habit_logs, todos, notes (zie docs/DATA-CONTRACT.md). */

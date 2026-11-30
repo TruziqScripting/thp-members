@@ -38,6 +38,18 @@ Trigger `on_auth_user_created` maakt de rij in `profiles` (role `lid`).
 | `notes` | `id, title, body, pinned, sort, created_at, updated_at` (eigen) | — (THP Tools) | app telt voor Home; **Notes-module (THP Tools)** schrijft |
 | `widget_today(p_key)`, `widget_check_habit(p_key, p_habit_id, p_done)` | RPC's voor de iPhone-widget (anon + widget-sleutel) | — | THP Widget |
 
+### THP Academy → Courses (v7)
+
+| Bron | Lezen | Schrijven |
+|---|---|---|
+| `courses` | `id, slug, title, description, cover_url, pillar, min_membership, sort` — zichtbaarheid (published, `min_role`, `min_membership`) via `private.can_see_course` in RLS | admin |
+| `course_lessons` | `id, course_id, module (tekst, groepeert lessen), title, body, video_url, file_path, duration_min, sort` (alleen `published`) | admin |
+| `course_progress` | `lesson_id, completed_at` (eigen) | "Markeer als gedaan": insert `{ member_id, lesson_id }`; nogmaals tikken: delete eigen rij |
+| Storage `course-media` (privé) | `file_path` → `createSignedUrl(path, 3600)`; video/audio/afbeelding inline, anders een knop | admin |
+
+Routes: `#/academy` (hub: Courses + THP Tools), `#/academy/courses[/<slug>[/<lesson-id>]]`, `#/academy/tools` (Academy-module van THP Tools, hernoemd; data-sleutels en ids ongewijzigd) met slots Habit tracker, To do en Notes.
+Let op (voor THP Database): de storage-policy `course_media_read` laat elke ingelogde gebruiker elk bestand in `course-media` lezen, ook van lessen of paid-courses die hij niet mag zien. Overweeg de policy te koppelen aan `course_lessons.file_path` + `can_see_course`.
+
 Add-on-slots (`addons.js`): `tools`, `habits`, `todo`, `notes` (Home-tegels, route `#/a/<id>[/<sub>]`, `ctx.route` = sub, `ctx.onLeave(fn)` voor opruimen, bijv. Realtime). Modules registreren met `THPM.register({ id, mount })` en gebruiken exact bovenstaande tabellen.
 
 **Namen van andere leden:** `profiles` is alleen leesbaar voor jezelf en admins, dus leden zien bij anderen in Chat/Feed "Lid". Voorstel aan THP Database: een RPC `member_names(p_ids uuid[]) returns table(id uuid, display_name text, role text)` (security definer in `private`-stijl, alleen naam + rol). De app gebruikt die zodra hij bestaat.

@@ -39,7 +39,10 @@ async function membersStore(sb, user, debounce = 800) {
 function draw() {
   if (!el || !el.isConnected || !window.ACADEMY) return;
   const m = location.hash.match(/^#\/academy\/(\w+)(\/[^/]+)?/), k = m && m[2] && NAMES[m[1]] ? m[1] : '';
-  el.innerHTML = `<div class="acm">${m ? `<a class="app-back" href="#/academy${k && '/' + k}">${ic('left')}<span>${k ? NAMES[k] : 'Academy'}</span></a>` : ''}${ACADEMY.view()}</div>`;
+  /* THP Members v7: deze module is de sectie "THP Tools" binnen THP Academy (#/academy/tools); data-sleutels en ids ongewijzigd. */
+  const atTools = !m || m[1] === 'tools', back = atTools ? ['#/academy', 'THP Academy'] : k ? ['#/academy/' + k, NAMES[k]] : ['#/academy/tools', 'THP Tools'];
+  let v = ACADEMY.view(); if (atTools) v = v.replace('<h1 class="h1">Academy</h1>', '<h1 class="h1">THP Tools</h1>');
+  el.innerHTML = `<div class="acm"><a class="app-back" href="${back[0]}">${ic('left')}<span>${back[1]}</span></a>${v}</div>`;
 }
 THPM.register({ id: 'academy', async mount(target, ctx) {
   el = target; css(BASE + 'academy-base.css?v=' + V); css(BASE + 'academy.min.css?v=' + V);
