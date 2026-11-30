@@ -3,7 +3,7 @@
 // Easiest: THP members app → Widget → choose your options → "Copy my script" (your key and options are filled in below).
 // Setup: Scriptable → + → name it "THP-Member" → paste → run once. Then long-press your home screen → + → Scriptable
 //   → pick a size → Edit widget → Script: THP-Member. Works on the lock screen too (circular, rectangular, inline).
-// Widget types: "progress" (Academy progress, next event, Daily Pulse) · "today" (today's habits + open to-do's)
+// Widget types: "progress" (THP Tools progress, Courses when available, next event, Daily Pulse) · "today" (today's habits + open to-do's)
 //   · "combo" (large: both; small/medium/lock screen show Today). Refreshes about every 30 min.
 // Tick off a habit: tap it in the medium/large widget (Scriptable opens for a moment, ticks it and closes),
 //   or run this script in Scriptable for a checklist. A small widget opens that checklist.
@@ -125,7 +125,8 @@ const { BG, FG, SEC, MUTE, TRACK, CHIP } = palette(OPT.theme);
 
 // ---------- texts ----------
 const TEXT = {
-  en: { hi: "Hi", there: "there", member: "MEMBER", roles: { lid: "MEMBER", leader: "LEADER", admin: "ADMIN" }, academy: "ACADEMY",
+  en: { hi: "Hi", there: "there", member: "MEMBER", roles: { lid: "MEMBER", leader: "LEADER", admin: "ADMIN" }, academy: "THP TOOLS", academyW: "THP Tools", used: "used",
+        courses: "COURSES", coursesW: "Courses", lessons: "lessons",
         tools: "tools", entries: "entries", entry: "entry", streak: "day streak", next: "NEXT EVENT", noEvent: "No events planned",
         pulse: "DAILY PULSE", toolNames: { map: "Mapping", challenge: "Challenges", moment: "Timeline", trigger: "Triggers", story: "Story", daily: "Daily" },
         days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -138,7 +139,8 @@ const TEXT = {
         noTodos: "No open to-do's", more: " more", overdue: "overdue", checkTitle: "Today", checkTap: "Tap a habit to tick it on or off.",
         checked: "Ticked off ✓", unchecked: "Unticked", checkFail: "Couldn't update this habit. Is your key still active?", close: "Close", openApp: "Open THP app",
         preview: "Preview widget", offlineCheck: "No connection — try again when you're online." },
-  nl: { hi: "Hoi", there: "", member: "LID", roles: { lid: "LID", leader: "LEADER", admin: "ADMIN" }, academy: "ACADEMY",
+  nl: { hi: "Hoi", there: "", member: "LID", roles: { lid: "LID", leader: "LEADER", admin: "ADMIN" }, academy: "THP TOOLS", academyW: "THP Tools", used: "gebruikt",
+        courses: "COURSES", coursesW: "Courses", lessons: "lessen",
         tools: "tools", entries: "items", entry: "item", streak: "dagen op rij", next: "VOLGEND EVENT", noEvent: "Geen events gepland",
         pulse: "DAILY PULSE", toolNames: { map: "Mapping", challenge: "Challenges", moment: "Tijdlijn", trigger: "Triggers", story: "Story", daily: "Dagelijks" },
         days: ["zo", "ma", "di", "wo", "do", "vr", "za"], months: ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
@@ -230,6 +232,20 @@ function progressOf(d) {
   const c = (d && d.counts) || {}, used = TOOLS.filter(t => (+c[t] || 0) > 0).length, total = TOOLS.reduce((s, t) => s + (+c[t] || 0), 0);
   const pct = typeof d.progress === "number" ? Math.max(0, Math.min(100, Math.round(d.progress))) : Math.round(used / TOOLS.length * 100);
   return { c, used, total, pct };
+}
+// THP Academy → Courses. Expected (not live yet) in widget_progress: courses: { done, total, lessons_done?, lessons_total? }.
+// Shown only when present and valid; nothing is made up.
+function coursesOf(d) {
+  const c = d && d.courses, n = v => (typeof v === "number" && isFinite(v) && v >= 0 ? Math.floor(v) : null);
+  if (!c || typeof c !== "object") return null;
+  const total = n(c.total), done = n(c.done), lt = n(c.lessons_total), ld = n(c.lessons_done);
+  if (!total || done === null) return null;
+  const lessons = lt && ld !== null ? { done: Math.min(ld, lt), total: lt } : null;
+  const pct = Math.round((lessons ? lessons.done / lessons.total : Math.min(done, total) / total) * 100);
+  return { done: Math.min(done, total), total, lessons, pct };
+}
+function coursesLine(c, long) {
+  return T.coursesW + " " + c.done + "/" + c.total + (c.lessons && long ? " · " + c.lessons.done + "/" + c.lessons.total + " " + T.lessons : " · " + c.pct + "%");
 }
 function eventWhen(iso, short) {
   const e = new Date(iso); if (isNaN(e)) return "";
@@ -342,7 +358,7 @@ function build(family, res) {
   const role = (T.roles[d.role] || (d.role ? String(d.role).toUpperCase() : T.member));
   const streak = typeof d.streak === "number" && d.streak > 0 ? d.streak : 0;
   const status = res.offline ? T.offline + ago(res.at) : "";
-  const q = quoteToday();
+  const q = quoteToday(), cr = coursesOf(d);
 
   // ----- lock screen -----
   if (family === "accessoryInline") { w.addText("THP · " + p.pct + "%" + (ev ? " · " + eventWhen(ev.starts_at, true) : streak ? " · " + streak + "d" : "")); return w; }
@@ -354,7 +370,7 @@ function build(family, res) {
   }
   if (family === "accessoryRectangular") {
     const a = w.addText("THP · " + hello); a.font = Font.boldSystemFont(12); a.lineLimit = 1;
-    const b = w.addText(T.academy[0] + T.academy.slice(1).toLowerCase() + " " + p.pct + "% · " + p.used + "/6 " + T.tools); b.font = Font.systemFont(11); b.lineLimit = 1;
+    const b = w.addText(T.academyW + " " + p.pct + "%" + (cr ? " · " + T.coursesW + " " + cr.done + "/" + cr.total : " · " + p.used + "/6 " + T.used)); b.font = Font.systemFont(11); b.lineLimit = 1; b.minimumScaleFactor = 0.8;
     const c = w.addText(ev ? eventWhen(ev.starts_at, true) + " " + ev.title : q.text); c.font = Font.systemFont(11); c.lineLimit = ev ? 1 : 2; c.minimumScaleFactor = 0.7;
     return w;
   }
@@ -371,12 +387,13 @@ function build(family, res) {
     w.addSpacer(2);
     const r = w.addStack(); r.bottomAlignContent();
     txt(r, p.pct + "%", 700, 30, FG, 1); r.addSpacer(5);
-    const rl = r.addStack(); rl.layoutVertically(); txt(rl, T.academy, 600, 9, MUTE, 1); txt(rl, p.used + "/6 " + T.tools, 600, 9, MUTE, 1); rl.addSpacer(4);
+    const rl = r.addStack(); rl.layoutVertically(); txt(rl, T.academy, 600, 9, MUTE, 1); txt(rl, p.used + "/6 " + T.used, 600, 9, MUTE, 1); rl.addSpacer(4);
     w.addSpacer(5);
     bar(w, 140, p.pct, 5);
     w.addSpacer();
     if (status) txt(w, status, 500, 9, MUTE, 1);
     else if (ev) txt(w, eventWhen(ev.starts_at, true) + " · " + ev.title, 600, 10, SEC, 1);
+    else if (cr) txt(w, coursesLine(cr), 600, 10, SEC, 1);
     else txt(w, streak ? streak + " " + T.streak : p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, SEC, 1);
     return w;
   }
@@ -390,10 +407,10 @@ function build(family, res) {
     txt(L, hello, 700, 15, FG, 1);
     const pr = L.addStack(); pr.bottomAlignContent();
     txt(pr, p.pct + "%", 700, 30, FG, 1); pr.addSpacer(5);
-    const pl = pr.addStack(); pl.layoutVertically(); txt(pl, T.academy, 600, 9, MUTE, 1); txt(pl, p.used + "/6 " + T.tools, 600, 9, MUTE, 1); pl.addSpacer(5);
+    const pl = pr.addStack(); pl.layoutVertically(); txt(pl, T.academy, 600, 9, MUTE, 1); txt(pl, p.used + "/6 " + T.used, 600, 9, MUTE, 1); pl.addSpacer(5);
     L.addSpacer(4); bar(L, 136, p.pct, 5);
     L.addSpacer(5);
-    txt(L, streak ? streak + " " + T.streak : p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, SEC, 1);
+    if (cr) txt(L, coursesLine(cr), 600, 10, SEC, 1); else txt(L, streak ? streak + " " + T.streak : p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, SEC, 1);
     row.addSpacer(12);
     const R = row.addStack(); R.layoutVertically(); R.backgroundColor = CHIP; R.cornerRadius = 12; R.setPadding(8, 10, 8, 10); R.size = new Size(180, 92);
     if (ev) {
@@ -423,7 +440,7 @@ function build(family, res) {
   const ar = w.addStack(); ar.bottomAlignContent();
   txt(ar, p.pct + "%", 700, 34, FG, 1); ar.addSpacer(7);
   const al = ar.addStack(); al.layoutVertically(); txt(al, T.academy, 600, 10, MUTE, 1);
-  txt(al, p.used + "/6 " + T.tools + " · " + p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, MUTE, 1); al.addSpacer(6);
+  txt(al, p.used + "/6 " + T.used + " · " + p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, MUTE, 1); al.addSpacer(6);
   w.addSpacer(5);
   bar(w, 330, p.pct, 6);
   w.addSpacer(8);
@@ -437,6 +454,11 @@ function build(family, res) {
     });
     if (ci === 0) grid.addSpacer(16);
   });
+  if (cr) {
+    w.addSpacer(9);
+    const cl = w.addStack(); cl.centerAlignContent(); txt(cl, T.courses, 600, 9, MUTE, 1); cl.addSpacer(8);
+    bar(cl, 150, cr.pct, 4); cl.addSpacer(); txt(cl, cr.done + "/" + cr.total + (cr.lessons ? " · " + cr.lessons.done + "/" + cr.lessons.total + " " + T.lessons : ""), 600, 10, FG, 1);
+  }
   w.addSpacer(10);
   const E = w.addStack(); E.layoutVertically(); E.backgroundColor = CHIP; E.cornerRadius = 12; E.setPadding(8, 11, 8, 11); E.size = new Size(332, 0);
   const eh = E.addStack(); txt(eh, T.next, 600, 9, MUTE, 1); eh.addSpacer();
@@ -517,7 +539,9 @@ function buildCombo(w, res, d, p, hello, streak, ev, status) {
   w.addSpacer(6);
   const ar = w.addStack(); ar.bottomAlignContent();
   txt(ar, p.pct + "%", 700, 24, FG, 1); ar.addSpacer(6);
-  const al = ar.addStack(); al.layoutVertically(); txt(al, T.academy, 600, 9, MUTE, 1); txt(al, p.used + "/6 " + T.tools, 600, 9, MUTE, 1); al.addSpacer(4);
+  const cr = coursesOf(d), al = ar.addStack(); al.layoutVertically(); txt(al, T.academy, 600, 9, MUTE, 1); txt(al, p.used + "/6 " + T.used, 600, 9, MUTE, 1);
+  if (cr) txt(al, T.coursesW + " " + cr.done + "/" + cr.total, 600, 9, FG, 1);
+  al.addSpacer(4);
   ar.addSpacer();
   if (ev) { const er = ar.addStack(); er.layoutVertically(); txt(er, T.next, 600, 8, MUTE, 1); txt(er, eventWhen(ev.starts_at, true), 600, 10, FG, 1); txt(er, ev.title, 500, 9, SEC, 1); er.size = new Size(150, 0); er.addSpacer(2); }
   w.addSpacer(4); bar(w, 330, p.pct, 4);

@@ -19,9 +19,9 @@
 (function (root) {
   'use strict';
   var UI = {
-    en: { title: 'Your iPhone widget', lead: 'Your Academy progress, today\'s habits and to-do\'s, your next event and the Daily Pulse on your home and lock screen.',
+    en: { title: 'Your iPhone widget', lead: 'Your THP Tools progress, today\'s habits and to-do\'s, your next event and the Daily Pulse on your home and lock screen.',
       s1: 'Options', s2: 'Widget key', s3: 'Install', type: 'Widget', types: { progress: 'Progress', today: 'Today', combo: 'Both' },
-      typeHint: { progress: 'Academy progress, next event and the Daily Pulse.', today: 'Today\'s habits and open to-do\'s. Tap a habit in the widget to tick it off.', combo: 'Large widget: progress + today. Small and medium show Today.' }, lang: 'Language', theme: 'Colour', quote: 'Daily Pulse quote', size: 'Preview',
+      typeHint: { progress: 'THP Tools progress, Courses (once available), next event and the Daily Pulse.', today: 'Today\'s habits and open to-do\'s. Tap a habit in the widget to tick it off.', combo: 'Large widget: progress + today. Small and medium show Today.' }, lang: 'Language', theme: 'Colour', quote: 'Daily Pulse quote', size: 'Preview',
       themes: { auto: 'Auto', dark: 'Black', light: 'White', offwhite: 'Off-white' }, on: 'On', off: 'Off', lock: 'Lock',
       sample: 'Example data — create a key to see your own.', live: 'Your real data', make: 'Create widget key', making: 'Creating…',
       keyReady: 'Key ready. It goes into your script and is shown only now — copy the script before you leave this page.',
@@ -31,9 +31,9 @@
       copy: 'Copy my script', needKey: 'Create a widget key first', ok: 'Copied ✓ — paste it in Scriptable', err: 'Copy failed — try again',
       steps: ['Install the free app <b>Scriptable</b> from the App Store.', 'In Scriptable tap <b>+</b>, name it exactly <b>THP-Member</b> and paste.', 'Run it once. Then long-press your home screen → <b>+</b> → Scriptable → pick a size → <b>Edit widget</b> → Script: THP-Member.'],
       errLoad: 'Could not load your keys.', errMake: 'Could not create a key. Are you signed in?', errRevoke: 'Could not revoke the key.', created: 'Created ' },
-    nl: { title: 'Jouw iPhone-widget', lead: 'Je Academy-voortgang, je habits en to-do\'s van vandaag, je volgende event en de Daily Pulse op je beginscherm en vergrendelscherm.',
+    nl: { title: 'Jouw iPhone-widget', lead: 'Je THP Tools-voortgang, je habits en to-do\'s van vandaag, je volgende event en de Daily Pulse op je beginscherm en vergrendelscherm.',
       s1: 'Opties', s2: 'Widget-sleutel', s3: 'Installeren', type: 'Widget', types: { progress: 'Voortgang', today: 'Vandaag', combo: 'Beide' },
-      typeHint: { progress: 'Academy-voortgang, volgende event en de Daily Pulse.', today: 'Je habits van vandaag en open to-do\'s. Tik in de widget op een habit om hem af te vinken.', combo: 'Grote widget: voortgang + vandaag. Klein en middel tonen Vandaag.' }, lang: 'Taal', theme: 'Kleur', quote: 'Daily Pulse-quote', size: 'Voorbeeld',
+      typeHint: { progress: 'THP Tools-voortgang, Courses (zodra beschikbaar), volgende event en de Daily Pulse.', today: 'Je habits van vandaag en open to-do\'s. Tik in de widget op een habit om hem af te vinken.', combo: 'Grote widget: voortgang + vandaag. Klein en middel tonen Vandaag.' }, lang: 'Taal', theme: 'Kleur', quote: 'Daily Pulse-quote', size: 'Voorbeeld',
       themes: { auto: 'Auto', dark: 'Zwart', light: 'Wit', offwhite: 'Off-white' }, on: 'Aan', off: 'Uit', lock: 'Lock',
       sample: 'Voorbeelddata — maak een sleutel om je eigen data te zien.', live: 'Jouw echte data', make: 'Maak widget-sleutel', making: 'Bezig…',
       keyReady: 'Sleutel klaar. Hij gaat in je script en wordt alleen nu getoond — kopieer het script voordat je deze pagina verlaat.',
