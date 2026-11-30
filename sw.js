@@ -1,7 +1,7 @@
 /* THP Members service worker: app-shell cache, network-first voor pagina's. Supabase/fonts (cross-origin) worden nooit gecachet. */
-const CACHE = 'thp-members-v12';
-const SHELL = ['./', 'index.html', 'boot.js?v=12', 'theme.js?v=12', 'fonts.css?v=12', 'styles.css?v=12', 'tiles.css?v=12', 'config.js?v=12', 'ui.js?v=12', 'addons.js?v=12', 'app.js?v=12', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=12',
-  'assets/brand/thp-mark.svg', 'assets/brand/the-heart-pulse-wordmark.svg', 'icons/icon-192-v4.png', 'icons/apple-touch-icon-v4.png', 'icons/favicon-32-v4.png', 'tools/thpm-tools.js?v=12', 'tools/progress.js?v=12', 'tools/tools.css?v=12',
+const CACHE = 'thp-members-v13';
+const SHELL = ['./', 'index.html', 'boot.js?v=13', 'theme.js?v=13', 'fonts.css?v=13', 'styles.css?v=13', 'tiles.css?v=13', 'config.js?v=13', 'ui.js?v=13', 'addons.js?v=13', 'app.js?v=13', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=13',
+  'assets/brand/logos/thp-mark-current.svg', 'assets/brand/logos/thp-wordmark-horizontal-current.svg', 'icons/icon-maskable-512-v5.png', 'icons/favicon-16-v5.png', 'icons/icon-192-v5.png', 'icons/apple-touch-icon-v5.png', 'icons/favicon-32-v5.png', 'tools/thpm-tools.js?v=13', 'tools/progress.js?v=13', 'tools/tools.css?v=13',
   'assets/fonts/ClashDisplay-500.woff2', 'assets/fonts/ClashDisplay-600.woff2', 'assets/fonts/ClashDisplay-700.woff2', 'assets/fonts/Urbanist-latin.woff2', 'assets/fonts/Urbanist-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
 /* Web Push (thp-push): payload { title, body, url, topic, badge, tag } */
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
-  const opts = { body: d.body || '', tag: d.tag || d.topic || 'thp', data: { url: d.url || './' }, icon: 'icons/icon-192-v4.png', badge: 'icons/icon-192-v4.png', renotify: !!d.tag };
+  const opts = { body: d.body || '', tag: d.tag || d.topic || 'thp', data: { url: d.url || './' }, icon: 'icons/icon-192-v5.png', badge: 'icons/icon-192-v5.png', renotify: !!d.tag };
   e.waitUntil(Promise.all([
     self.registration.showNotification(d.title || 'THP', opts),
     typeof d.badge === 'number' && self.navigator && 'setAppBadge' in self.navigator ? (d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(() => {}) : null]));
