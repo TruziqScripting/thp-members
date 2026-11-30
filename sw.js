@@ -1,7 +1,7 @@
 /* THP Members service worker: app-shell cache, network-first voor pagina's. Supabase/fonts (cross-origin) worden nooit gecachet. */
-const CACHE = 'thp-members-v17';
-const SHELL = ['./', 'index.html', 'boot.js?v=17', 'theme.js?v=17', 'fonts.css?v=17', 'styles.css?v=17', 'tiles.css?v=17', 'config.js?v=17', 'ui.js?v=17', 'addons.js?v=17', 'feed.js?v=17', 'chat.js?v=17', 'community.css?v=17', 'app.js?v=17', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=17',
-  'assets/brand/logos/thp-mark-current.svg', 'assets/brand/logos/thp-wordmark-horizontal-current.svg', 'icons/icon-maskable-512-v5.png', 'icons/favicon-16-v5.png', 'icons/icon-192-v5.png', 'icons/apple-touch-icon-v5.png', 'icons/favicon-32-v5.png', 'tools/thpm-tools.js?v=17', 'tools/progress.js?v=17', 'tools/tools.css?v=17',
+const CACHE = 'thp-members-v18';
+const SHELL = ['./', 'index.html', 'boot.js?v=18', 'theme.js?v=18', 'fonts.css?v=18', 'styles.css?v=18', 'tiles.css?v=18', 'config.js?v=18', 'ui.js?v=18', 'addons.js?v=18', 'feed.js?v=18', 'chat.js?v=18', 'community.css?v=18', 'app.js?v=18', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=18',
+  'assets/brand/logos/thp-mark-current.svg', 'assets/brand/logos/thp-wordmark-horizontal-current.svg', 'icons/icon-maskable-512-v5.png', 'icons/favicon-16-v5.png', 'icons/icon-192-v5.png', 'icons/apple-touch-icon-v5.png', 'icons/favicon-32-v5.png', 'tools/thpm-tools.js?v=18', 'tools/progress.js?v=18', 'tools/tools.css?v=18',
   'assets/fonts/ClashDisplay-500.woff2', 'assets/fonts/ClashDisplay-600.woff2', 'assets/fonts/ClashDisplay-700.woff2', 'assets/fonts/Urbanist-latin.woff2', 'assets/fonts/Urbanist-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });

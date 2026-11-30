@@ -47,7 +47,7 @@ const items = [
   ok(await p.$eval('[data-id=lifestyle]', e => e.getAttribute('href')) === '#/lifestyle', 'Home-tegel Lifestyle → #/lifestyle');
   ok(/Vandaag/.test(await p.$eval('[data-id=lifestyle] [data-line]', e => e.textContent)), 'Home-regel toont titel van THP Daily');
   await at('#/lifestyle');
-  ok((await p.$$('#app .thp-grid .thp-tile')).length === 4, 'hub: 4 gedeelde tegels (Daily/Quotes/Insights/Habits & to do)');
+  ok((await p.$$('#app .ls-hub > a.li')).length === 4 && (await p.evaluate(() => [...document.querySelectorAll('#app .ls-hub > a.li')].every(a => a.getBoundingClientRect().height >= 44))), 'hub: 4 lijstrijen van 44px+ (Daily/Quotes/Insights/Habits & to do)');
   ok(await p.$('#app .c-today') && await p.$('#app .c-quote'), 'hub: vandaag (Daily + Daily Pulse)');
   await p.waitForTimeout(800);
   ok(/1 items|2 items/.test(await p.$eval('[data-id=daily] [data-line]', e => e.textContent)), 'hub: tellers');

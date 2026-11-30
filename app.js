@@ -308,11 +308,11 @@ async function pushSubscribe(topics) {
 async function pushUnsubscribe() { const sub = await pushSub(); if (!sub) return; await q(sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)); await sub.unsubscribe().catch(() => {}); }
 function viewSettings(el) {
   el.innerHTML = backBtn('#/profiel', 'Profiel') + `<h1 class="h1">Instellingen</h1>
-    <div class="list">
-      <a class="li" href="#/instellingen/meldingen"><span class="li-ic">${ic('bell')}</span><span class="li-tx"><b>Meldingen</b></span>${ic('chev')}</a>
-      <a class="li" href="#/wachtwoord"><span class="li-ic">${ic('key')}</span><span class="li-tx"><b>Wachtwoord</b></span>${ic('chev')}</a>
-      <a class="li" href="#/werkwijze"><span class="li-ic">${ic('info')}</span><span class="li-tx"><b>Werkwijze</b></span>${ic('chev')}</a>
-    </div>`;
+    <div class="list"><a class="li" href="#/instellingen/meldingen"><span class="li-ic">${ic('bell')}</span><span class="li-tx"><b>Meldingen</b></span>${ic('chev')}</a></div>
+    <div class="sec">Account</div>
+    <div class="list"><a class="li" href="#/wachtwoord"><span class="li-ic">${ic('key')}</span><span class="li-tx"><b>Wachtwoord</b><small>${esc(S.user.email || '')}</small></span>${ic('chev')}</a></div>
+    <div class="sec">Over</div>
+    <div class="list"><a class="li" href="#/werkwijze"><span class="li-ic">${ic('info')}</span><span class="li-tx"><b>Werkwijze</b></span>${ic('chev')}</a></div>`;
 }
 async function viewNotifications(el) {
   el.innerHTML = backBtn('#/instellingen', 'Instellingen') + `<h1 class="h1">Meldingen</h1><div id="nt"><div class="skel"></div></div>`;
@@ -572,8 +572,9 @@ async function viewCourses(el, m) {
 async function viewAddon(el, m) {
   const a = THPM_ADDONS.find(x => x.id === m[1]), sub = m[2] ? m[2].slice(1) : '';
   const fromProfile = a && (S.from === '#/profiel' || (a.placement === 'profile' && !a.home));
-  if (fromProfile) renderTabs('profiel');
-  el.innerHTML = (fromProfile ? backBtn('#/profiel', 'Profiel') : backBtn()) + `<h1 class="h1">${esc(a ? a.name : 'Add-on')}</h1><div id="slot"></div>`;
+  const tool = a && ['habits', 'todo', 'notes'].includes(a.id);   // Persoonlijk-tools horen onder THP Academy › THP Tools
+  if (fromProfile) renderTabs('profiel'); else if (tool) renderTabs('academy');
+  el.innerHTML = (fromProfile ? backBtn('#/profiel', 'Profiel') : tool ? (sub ? '' : backBtn('#/academy/tools', 'THP Tools')) : backBtn()) + `<h1 class="h1">${esc(a ? a.name : 'Add-on')}</h1><div id="slot"></div>`;
   if (!a || !(await mountAddon(a, $('#slot', el), { route: sub }))) $('#slot', el).innerHTML = empty(a ? a.icon : 'info', 'Binnenkort');
 }
 
@@ -609,7 +610,7 @@ async function viewContent(el, m) {
     const x = r.data; el.innerHTML = backBtn('#/content', 'Content');
     if (!x) { el.innerHTML += empty('content', 'Niet gevonden'); return; }
     const b = x.body || {};
-    el.innerHTML += `<span class="eyebrow">${esc(x.kind)}${x.published_at ? ' · ' + esc(fmtDate(x.published_at)) : ''}</span><h1 class="h1">${esc(x.title)}</h1>
+    el.innerHTML += `<span class="eyebrow mt">${mt([x.kind, x.published_at ? fmtDate(x.published_at) : ''])}</span><h1 class="h1">${esc(x.title)}</h1>
       ${b.image && /^https:\/\//.test(b.image) ? `<img class="hero" src="${esc(b.image)}" alt="">` : ''}${bodyText(b) ? `<div class="prose allow-select">${esc(bodyText(b)).replace(/\n/g, '<br>')}</div>` : ''}
       ${b.url && /^https:\/\//.test(b.url) ? `<a class="btn btn-primary btn-block" href="${esc(b.url)}" target="_blank" rel="noopener">${ic('link')}Openen</a>` : ''}`;
     return;
@@ -639,7 +640,7 @@ async function viewEvents(el, m) {
   const since = new Date(Date.now() - 864e5).toISOString();
   const r = await q(sb.from('events').select('id,title,starts_at,location').gte('starts_at', since).order('starts_at').limit(50));
   const rows = r.data || [];
-  $('#el', el).innerHTML = rows.length ? `<div class="list">${rows.map(x => { const d = new Date(x.starts_at); return `<a class="li" href="#/events/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small>${esc(d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }))}${x.location ? ' · ' + esc(x.location) : ''}</small></span>${ic('chev')}</a>`; }).join('')}</div>` : empty('events', 'Nog geen events');
+  $('#el', el).innerHTML = rows.length ? `<div class="list">${rows.map(x => { const d = new Date(x.starts_at); return `<a class="li" href="#/events/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small class="mt">${mt([d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), x.location])}</small></span>${ic('chev')}</a>`; }).join('')}</div>` : empty('events', 'Nog geen events');
 }
 
 /* ---------- community helpers ---------- */
@@ -712,6 +713,8 @@ const CCOLS = 'id,code,category,theme,title,format,publication_type,publish_at,s
 const PARTS = { daily: [['message', 'Bericht'], ['reflection', 'Reflectie'], ['action', 'Actie']], insight: [['introduction', 'Introductie'], ['understanding', 'Begrip'], ['analysis', 'Analyse'], ['application', 'Toepassing'], ['reflection', 'Reflectie'], ['conclusion', 'Conclusie']] };
 // Veilige mini-markdown: eerst ALLES escapen, daarna alleen **vet**, *cursief*, alinea's en regeleinden. Geen links, geen HTML.
 const md = s => esc(s).split(/\n{2,}/).map(p => p.trim()).filter(Boolean).map(p => '<p>' + p.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/\n/g, '<br>') + '</p>').join('');
+/* metaregel zonder scheidingstekens: losse delen met ruimte ertussen (CSS .mt) */
+const mt = parts => parts.filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
 const secOf = (it, k) => { const s = it && it.sections && typeof it.sections === 'object' ? it.sections[k] : null; return typeof s === 'string' ? s : ''; };
 const contentTitle = it => secOf(it, 'title') || it.title || '';
 const pulseLang = async () => { if (S.pulseLang) return S.pulseLang; const r = await q(sb.from('notification_settings').select('pulse_lang').eq('member_id', S.user.id).maybeSingle()); return (S.pulseLang = r.data && r.data.pulse_lang === 'en' ? 'en' : 'nl'); };
@@ -720,7 +723,7 @@ async function kbIntro(slug) {
   const b = (r.data && r.data.body) || '', m = b.match(/\*\*Purpose:\*\*\s*([^\n]+)/);
   return m ? m[1].trim().slice(0, 220) : '';
 }
-const citem = (it, sec) => `<a class="li" href="#/lifestyle/${esc(it.code)}"><span class="li-ic">${ic(CSECT[sec].icon)}</span><span class="li-tx"><b>${esc(contentTitle(it))}</b><small>${esc([it.theme, it.publish_at ? fmtDate(it.publish_at, { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · '))}</small></span>${ic('chev')}</a>`;
+const citem = (it, sec) => `<a class="li" href="#/lifestyle/${esc(it.code)}"><span class="li-ic">${ic(CSECT[sec].icon)}</span><span class="li-tx"><b>${esc(contentTitle(it))}</b><small class="mt">${mt([it.theme, it.publish_at ? fmtDate(it.publish_at, { day: 'numeric', month: 'short' }) : ''])}</small></span>${ic('chev')}</a>`;
 const themeChips = (themes, on) => `<div class="chips scroll" id="cth"><button type="button" class="chip${on ? '' : ' on'}" data-t="">Alles</button>${themes.map(t => `<button type="button" class="chip${t === on ? ' on' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
 async function contentMedia(box, path) {
   if (!box || !path) return;
@@ -736,18 +739,19 @@ async function viewLifestyle(el, m) {
 }
 async function viewLifestyleHub(el) {
   el.innerHTML = backBtn() + `<span class="eyebrow">Pijler</span><h1 class="h1">THP Lifestyle</h1>
-    <div class="thp-grid">${Object.entries(CSECT).map(([k, s]) => `<a class="thp-tile" href="#/lifestyle/${k}" data-id="${k}"><span class="thp-tile__icon">${ic(s.icon)}</span><span class="thp-tile__label">${s.name}</span><span class="thp-tile__sub" data-line></span></a>`).join('')}
-    <a class="thp-tile" href="#/pijler/lifestyle"><span class="thp-tile__icon">${ic('leaf')}</span><span class="thp-tile__label">Habits & to do</span><span class="thp-tile__sub">Lifestyle</span></a></div>
-    <div class="sec">Vandaag</div><div id="ltd"><div class="skel"></div></div>`;
+    <div id="ltd"><div class="skel"></div></div>
+    <div class="list ls-hub">${Object.entries(CSECT).map(([k, s]) => `<a class="li" href="#/lifestyle/${k}" data-id="${k}"><span class="li-ic">${ic(s.icon)}</span><span class="li-tx"><b>${s.name}</b><small data-line></small></span><span class="li-meta" data-n></span>${ic('chev')}</a>`).join('')}
+    <a class="li" href="#/pijler/lifestyle" data-id="habits-todo"><span class="li-ic">${ic('leaf')}</span><span class="li-tx"><b>Habits & to do</b></span>${ic('chev')}</a></div>`;
   const [dr, lang] = await Promise.all([q(sb.from('content_items').select(CCOLS).eq('category', 'daily').order('publish_at', { ascending: false }).limit(1)), pulseLang()]);
   const qr = await q(sb.rpc('daily_pulse_quote', { p_lang: lang }));
   const box = $('#ltd', el); if (!box) return;
   const d = dr.data && dr.data[0], qt = qr.data && typeof qr.data === 'object' ? qr.data : null;
-  box.innerHTML = (d ? `<a class="card c-today" href="#/lifestyle/${esc(d.code)}"><span class="eyebrow">THP Daily${d.theme ? ' · ' + esc(d.theme) : ''}</span><b class="c-title">${esc(contentTitle(d))}</b>${secOf(d, 'message') ? `<span class="c-snip">${esc(secOf(d, 'message').slice(0, 160))}</span>` : ''}</a>` : '')
+  box.innerHTML = (d ? `<a class="card c-today" href="#/lifestyle/${esc(d.code)}"><span class="eyebrow mt">${mt(['THP Daily', d.theme])}</span><b class="c-title">${esc(contentTitle(d))}</b>${secOf(d, 'message') ? `<span class="c-snip">${esc(secOf(d, 'message').slice(0, 160))}</span>` : ''}</a>` : '')
     + (qt && qt.text ? `<a class="card c-quote" href="#/lifestyle/quotes"><span class="eyebrow">${esc(qt.theme || 'Daily Pulse')}</span><blockquote>${esc(qt.text)}</blockquote></a>` : '')
     || empty('sun', 'Nog geen content');
   const cnt = await Promise.all(['daily', 'quote', 'insight'].map(c => q(sb.from('content_items').select('id', { count: 'exact', head: true }).eq('category', c))));
-  ['daily', 'quotes', 'insights'].forEach((k, i) => { const s = el.querySelector(`[data-id="${k}"] [data-line]`); if (s && !cnt[i].error) s.textContent = k === 'quotes' ? 'Daily Pulse' + (cnt[i].count ? ' · ' + cnt[i].count : '') : `${cnt[i].count || 0} items`; });
+  const SUB = { daily: 'Dagelijkse inspiratie', quotes: 'Daily Pulse', insights: 'Verdieping' };
+  ['daily', 'quotes', 'insights'].forEach((k, i) => { const r = el.querySelector(`[data-id="${k}"]`); if (!r) return; r.querySelector('[data-line]').textContent = k === 'quotes' ? SUB[k] : (cnt[i].error ? SUB[k] : `${cnt[i].count || 0} items`); if (!cnt[i].error && cnt[i].count) r.querySelector('[data-n]').textContent = cnt[i].count; });
 }
 async function viewContentSection(el, k, theme) {
   const s = CSECT[k];
@@ -762,14 +766,14 @@ async function viewContentSection(el, k, theme) {
     const [tq, pq] = await Promise.all([theme ? Promise.resolve(null) : q(sb.rpc('daily_pulse_quote', { p_lang: lang })), (() => { let x = sb.from('daily_pulse_quotes').select('no,theme_en,theme_nl,text_en,text_nl').order('no'); if (theme) x = x.eq('theme_en', theme); return q(x); })()]);
     const t = tq && tq.data && typeof tq.data === 'object' ? tq.data : null, pqs = pq.data || [];
     const own = rows.map(it => `<a class="card c-quote" href="#/lifestyle/${esc(it.code)}"><span class="eyebrow">${esc(it.theme || 'THP Quotes')}</span><blockquote>${esc(contentTitle(it))}</blockquote></a>`).join('');
-    box.innerHTML = (t && t.text ? `<div class="card c-quote c-quote--hero"><span class="eyebrow">Vandaag · ${esc(t.theme || '')}</span><blockquote>${esc(t.text)}</blockquote></div>` : '') + own
+    box.innerHTML = (t && t.text ? `<div class="card c-quote c-quote--hero"><span class="eyebrow mt">${mt(['Vandaag', t.theme])}</span><blockquote>${esc(t.text)}</blockquote></div>` : '') + own
       + (pqs.length ? `<div class="sec">Daily Pulse</div><div class="list">${pqs.map(p => `<div class="li c-qli"><span class="li-tx"><b>${esc(lang === 'en' ? p.text_en : p.text_nl)}</b><small>${esc(lang === 'en' ? p.theme_en : p.theme_nl)}</small></span></div>`).join('')}</div>` : '')
       || empty('quote', 'Nog geen quotes');
     return;
   }
   if (!rows.length) { box.innerHTML = empty(s.icon, r.error ? 'Kon niet laden' : 'Nog geen items'); return; }
   const top = k === 'daily' && !theme ? rows[0] : null, rest = top ? rows.slice(1) : rows;
-  box.innerHTML = (top ? `<a class="card c-today" href="#/lifestyle/${esc(top.code)}"><span class="eyebrow">${isoDay(top.publish_at) === isoDay(Date.now()) ? 'Vandaag' : esc(fmtDate(top.publish_at, { day: 'numeric', month: 'long' }))}${top.theme ? ' · ' + esc(top.theme) : ''}</span><b class="c-title">${esc(contentTitle(top))}</b>${secOf(top, 'message') ? `<span class="c-snip">${esc(secOf(top, 'message').slice(0, 200))}</span>` : ''}</a>` : '')
+  box.innerHTML = (top ? `<a class="card c-today" href="#/lifestyle/${esc(top.code)}"><span class="eyebrow mt">${mt([isoDay(top.publish_at) === isoDay(Date.now()) ? 'Vandaag' : fmtDate(top.publish_at, { day: 'numeric', month: 'long' }), top.theme])}</span><b class="c-title">${esc(contentTitle(top))}</b>${secOf(top, 'message') ? `<span class="c-snip">${esc(secOf(top, 'message').slice(0, 200))}</span>` : ''}</a>` : '')
     + (rest.length ? `${top ? '<div class="sec">Archief</div>' : ''}<div class="list">${rest.map(it => citem(it, k)).join('')}</div>` : '');
 }
 async function viewContentItem(el, code) {
@@ -777,12 +781,12 @@ async function viewContentItem(el, code) {
   const r = await q(sb.from('content_items').select(CCOLS).eq('code', code).maybeSingle()), it = r.data;
   if (!it) { el.innerHTML = backBtn('#/lifestyle', 'THP Lifestyle') + empty('info', r.error ? 'Kon niet laden' : 'Niet gevonden'); return; }
   const sec = CAT2SEC[it.category] || 'daily', s = CSECT[sec];
-  const meta = [s.name, it.theme, it.format].filter(Boolean).map(esc).join(' · ');
+  const meta = mt([s.name, it.theme, it.format]);
   let body = '';
   if (it.category === 'quote') body = `<div class="card c-quote c-quote--hero"><blockquote>${esc(contentTitle(it))}</blockquote></div>`;
   else body = PARTS[it.category].map(([key, label]) => secOf(it, key) ? `<div class="sec">${label}</div><div class="prose allow-select">${md(secOf(it, key))}</div>` : '').join('');
-  el.innerHTML = backBtn('#/lifestyle/' + sec, s.name) + `<span class="eyebrow">${meta}</span>${it.category === 'quote' ? '' : `<h1 class="h1">${esc(contentTitle(it))}</h1>`}
-    <div id="cmd"></div>${body}<p class="mute c-foot">${esc(it.code)}${it.publish_at ? ' · ' + esc(fmtDate(it.publish_at)) : ''}</p>`;
+  el.innerHTML = backBtn('#/lifestyle/' + sec, s.name) + `<span class="eyebrow mt">${meta}</span>${it.category === 'quote' ? '' : `<h1 class="h1">${esc(contentTitle(it))}</h1>`}
+    <div id="cmd"></div>${body}<p class="mute c-foot mt">${mt([it.code, it.publish_at ? fmtDate(it.publish_at) : ''])}</p>`;
   contentMedia($('#cmd', el), it.media_path);
 }
 
@@ -810,7 +814,7 @@ async function viewProgress(el) {
   const habits = hr.data || [], wkBy = {}; (lr.data || []).forEach(l => { wkBy[l.habit_id] = (wkBy[l.habit_id] || 0) + 1; });
   const since = (S.profile && S.profile.created_at) || S.user.created_at, st = (v, l, c = '') => `<div class="stat${c}"><b>${v}</b><span>${l}</span></div>`;
   pg.innerHTML = `<div class="stats">${st(p.streak ?? H.best_streak ?? 0, 'Dagen reeks', ' hot')}${st(`${H.done_today || 0}/${H.active || 0}`, 'Habits vandaag')}${st(H.checks_7d || 0, 'Checks 7 dagen')}</div>
-    <div class="stats">${st(T.open || 0, T.overdue ? `Open · ${T.overdue} te laat` : 'To do open')}${st(T.done_7d || 0, "To do's klaar 7d")}${st(+p.notes || 0, 'Notes')}</div>
+    <div class="stats">${st(T.open || 0, T.overdue ? `Open, ${T.overdue} te laat` : 'To do open')}${st(T.done_7d || 0, "To do's klaar 7d")}${st(+p.notes || 0, 'Notes')}</div>
     <div class="stats">${st(`${Co.lessons_done || 0}/${Co.lessons_total || 0}`, 'Lessen klaar')}${st(items, 'THP Tools-items')}${st(Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5)), 'Dagen lid')}</div>
     <div class="sec">Habits deze week</div>${habits.length ? `<div class="list">${habits.map(h => { const n = wkBy[h.id] || 0, t = h.target_per_week || 7; return `<a class="li" href="#/a/habits"><span class="li-tx"><b>${esc(h.title)}</b><span class="bar"><i style="width:${Math.min(100, Math.round(n / t * 100))}%"></i></span></span><span class="li-meta num">${n}/${t}</span></a>`; }).join('')}</div>` : empty('habit', 'Nog geen habits')}
     <div class="sec">THP Tools</div><div class="list">${tools.map(t => `<a class="li" href="#/academy/${t.id.replace('academy-', '')}"><span class="li-ic">${ic(t.icon)}</span><span class="li-tx"><b>${esc(t.name)}</b></span><span class="li-meta num">${counts[t.tool] || 0}</span></a>`).join('')}</div>

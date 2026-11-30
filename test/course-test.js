@@ -53,6 +53,13 @@ let n = 0, fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
     await go('#/academy/courses/the-pulse-within/l20');
     await p.click('.ls-wb a.li.ws[href="#/academy/timeline"]'); await p.waitForTimeout(500);
     ok(await p.evaluate(() => location.hash) === '#/academy/timeline', 'lezer: werkblad-rij navigeert');
+    // werkblad-doelen uit de THP Database-drafts openen echt een scherm (niet Home, geen foutmelding)
+    for (const h of ['#/academy/map', '#/academy/challenges', '#/academy/timeline', '#/academy/triggers', '#/academy/shock', '#/academy/story', '#/academy/daily', '#/a/habits', '#/a/todo', '#/a/notes']) {
+      await p.evaluate(x => { const l = window.FAKE_DB.course_lessons.find(y => y.id === 'l22'); l.body = '## Werkbladen\n\n- Doel: ' + x + ', voor vraag 1'; }, h);
+      await go('#/academy/courses/the-pulse-within/l22'); await p.click('.ls-wb a.li.ws'); await p.waitForTimeout(900);
+      const r = await p.evaluate(() => ({ h: location.hash, h1: ((document.querySelector('#app h1') || {}).textContent || '').trim(), err: /Er ging iets mis|Binnenkort|niet laden/.test(document.querySelector('#app').innerText) }));
+      ok(r.h === h && r.h1 && !r.err, `werkblad-route ${h} opent (${r.h1})`);
+    }
     await go('#/profiel');
     ok(await p.$('a[href="https://www.instagram.com/projectthp/"][rel=noopener]') && await p.$('a[href="https://truziqscripting.github.io/thp-website/"]'), 'profiel: website + Instagram');
   } finally { await b.close(); srv.close && srv.close(); }
