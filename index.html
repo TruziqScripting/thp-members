@@ -2,24 +2,27 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com; font-src 'self' data: https://cdn.fontshare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://jspsfhpuxuqzimhobhfv.supabase.co; media-src 'self' blob: https://jspsfhpuxuqzimhobhfv.supabase.co; connect-src 'self' https://jspsfhpuxuqzimhobhfv.supabase.co wss://jspsfhpuxuqzimhobhfv.supabase.co https://api.pwnedpasswords.com; frame-src https://truziqscripting.github.io https://www.youtube-nocookie.com https://player.vimeo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>THP Members</title>
 <meta name="description" content="THP – The Heart Pulse · ledenplatform">
-<meta name="theme-color" content="#ffffff">
-<link rel="manifest" href="manifest.webmanifest?v=7">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest?v=8">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32-v4.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v4.png">
 <link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167-v4.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152-v4.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="THP Leden">
 <link rel="preconnect" href="https://jspsfhpuxuqzimhobhfv.supabase.co">
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles.css?v=7">
-<script>try{if(localStorage.getItem('thpm-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="tiles.css?v=8">
+<script src="theme.js?v=8"></script>
 </head>
 <body>
 <div class="shell">
@@ -31,13 +34,11 @@
 </div>
 <nav class="tabbar" id="tabbar" hidden></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
-function thpHardReload(){var d=function(){location.reload()};try{Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0]).then(d,d)}catch(e){d()}}
-window.addEventListener('error',function(e){var a=document.getElementById('app');if(a&&a.querySelector('.boot')){a.innerHTML='<div class="boot"><b>App kon niet starten</b><button type="button" class="btn" onclick="thpHardReload()">↻ Vernieuwen</button></div>'}});
-</script>
-<script src="config.js?v=7"></script>
+<script src="boot.js?v=8"></script>
+<script src="config.js?v=8"></script>
 <script src="vendor/supabase-2.120.0.js"></script>
-<script src="addons.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="ui.js?v=8"></script>
+<script src="addons.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

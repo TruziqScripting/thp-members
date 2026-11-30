@@ -48,6 +48,12 @@ const P = {
   pin: '<path d="M9 4h6l-1 5 3 3H7l3-3zM12 12v8"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/>'
 };
+Object.assign(P, {
+  bell: '<path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M14 9l2 2"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>', back: '<path d="m14.5 5-7 7 7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  tools: '<path d="M14.5 6.5a4 4 0 0 0 5 5L13 18a2.1 2.1 0 0 1-3-3z"/><path d="m4 20 4-4"/>' });
 const ic = (k, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k] || P.info}</svg>`;
 
 /* ---------- helpers ---------- */
@@ -89,6 +95,7 @@ async function loadProfile() {
 sb.auth.onAuthStateChange((ev, session) => {
   const u = session ? session.user : null, changed = (u && u.id) !== (S.user && S.user.id);
   S.user = u;
+  if (ev === 'PASSWORD_RECOVERY') { S.recovery = true; if (S.booted) setTimeout(() => go('#/wachtwoord'), 0); }
   if (!S.booted) return;
   if (ev === 'SIGNED_OUT') { S.profile = null; go('#/login'); return; }
   if (changed) setTimeout(async () => { await loadProfile(); if (/^#\/(login)?$/.test(location.hash || '#/')) location.hash = '#/home'; else render(); }, 0);
@@ -102,7 +109,7 @@ const ROUTES = [
   [/^#\/pulse$/, viewPulse, { tab: 'feed' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'feed' }],
   [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chat(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }],
   [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'feed' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
-  [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/a\/([\w-]+)((?:\/[\w-]+)*)$/, viewAddon, { tab: 'home' }]
+  [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/instellingen$/, viewSettings, { tab: 'profiel' }], [/^#\/instellingen\/meldingen$/, viewNotifications, { tab: 'profiel' }], [/^#\/wachtwoord$/, viewPassword, { tab: 'profiel' }], [/^#\/a\/([\w-]+)((?:\/[\w-]+)*)$/, viewAddon, { tab: 'home' }]
 ];
 let renderSeq = 0, prevHash = '';
 const CLEAN = [];
@@ -128,35 +135,72 @@ function renderTabs(active) {
   $('#tabbar').innerHTML = tabs.map(t => `<a href="${t[2]}" class="${t[0] === active ? 'active' : ''}">${ic(t[3])}<span>${t[1]}</span></a>`).join('');
 }
 
-/* ---------- login ---------- */
+/* ---------- login (v8): link per e-mail (primair), code (optioneel), wachtwoord (inloggen / account maken) ---------- */
+const RATE_MSG = 'De e-maildienst heeft zijn limiet bereikt (een paar e-mails per uur). Probeer het later opnieuw of log in met je wachtwoord.';
+const authErr = (error, kind) => {
+  const m = String(error && error.message || '');
+  if (error && (error.status === 429 || /rate limit|too many/i.test(m))) return kind === 'password' && !/email/i.test(m) ? 'Te veel pogingen. Wacht even en probeer het opnieuw.' : RATE_MSG;
+  if (/invalid login credentials/i.test(m)) return 'E-mail of wachtwoord klopt niet';
+  if (/email not confirmed/i.test(m)) return 'Bevestig eerst je e-mailadres via de link in je mail';
+  if (/already registered|already exists/i.test(m)) return 'Er bestaat al een account met dit e-mailadres. Log in met je wachtwoord of via een link.';
+  if (/not authorized/i.test(m)) return 'Dit e-mailadres kan nog geen e-mail ontvangen';
+  if (/signups? not allowed|disabled/i.test(m)) return 'Aanmelden staat uit';
+  if (/weak|pwned|leaked/i.test(m)) return 'Kies een sterker wachtwoord';
+  return kind === 'password' ? 'Inloggen mislukt' : 'Versturen mislukt';
+};
+/* Have I Been Pwned k-anonymity: alleen de eerste 5 tekens van de SHA-1 gaan de deur uit. */
+async function pwnedCount(pw) {
+  try {
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(pw)))].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const r = await fetch('https://api.pwnedpasswords.com/range/' + h.slice(0, 5), { headers: { 'Add-Padding': 'true' }, cache: 'no-store', referrerPolicy: 'no-referrer' });
+    if (!r.ok) return -1;
+    const line = (await r.text()).split('\n').find(l => l.slice(0, 35) === h.slice(5));
+    return line ? parseInt(line.split(':')[1], 10) || 0 : 0;
+  } catch (e) { return -1; }
+}
+async function checkNewPassword(pw, pw2) {
+  if (pw.length < 10) return 'Minimaal 10 tekens';
+  if (pw2 != null && pw !== pw2) return 'De wachtwoorden zijn niet gelijk';
+  const n = await pwnedCount(pw);
+  if (n > 0) return `Dit wachtwoord komt ${n.toLocaleString('nl-NL')} keer voor in gelekte wachtwoordlijsten. Kies een ander.`;
+  return '';
+}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 function viewLogin(el) {
   const pending = sessionStorage.getItem('thpm-email');
   el.className = 'page login';
-  el.innerHTML = `<div class="login-brand"><span class="logo login-mark" aria-hidden="true"></span><span class="logo logo-wordmark login-word" aria-hidden="true"></span><span class="eyebrow">Members</span></div><div id="lf"></div>`;
-  const lf = $('#lf', el);
+  el.innerHTML = `<div class="login-brand"><span class="logo login-mark" aria-hidden="true"></span><span class="logo logo-wordmark login-word" aria-hidden="true"></span><span class="eyebrow">Members</span></div>
+    <div class="seg login-seg" role="tablist"><button type="button" role="tab" data-m="link">Link per e-mail</button><button type="button" role="tab" data-m="pw">Wachtwoord</button></div><div id="lf"></div>`;
+  const lf = $('#lf', el), seg = $('.login-seg', el);
+  const setMode = m => { seg.querySelectorAll('button').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); try { localStorage.setItem('thpm-login', m); } catch (e) {} };
+  seg.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; const v = (lf.querySelector('[name=email]') || {}).value || ''; b.dataset.m === 'pw' ? stepPw(v) : stepEmail(v); };
   const stepEmail = (val = '') => {
+    setMode('link');
     lf.innerHTML = `<form class="card form" id="fEmail" novalidate>
       <label class="fl"><span>E-mail</span><input type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required placeholder="naam@voorbeeld.nl" value="${esc(val)}"></label>
-      <button class="btn btn-primary btn-block" type="submit">Stuur code</button><p class="err" hidden></p></form>`;
+      <button class="btn btn-primary btn-block" type="submit">Stuur inloglink</button><p class="err" hidden></p></form>`;
     const f = $('#fEmail', lf), err = $('.err', f);
     f.onsubmit = async e => {
       e.preventDefault(); const email = f.email.value.trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.hidden = false; err.textContent = 'Vul een geldig e-mailadres in'; return; }
+      if (!EMAIL_RE.test(email)) { err.hidden = false; err.textContent = 'Vul een geldig e-mailadres in'; return; }
       const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Versturen…'; err.hidden = true;
-      const ok = await sendCode(email, err); b.disabled = false; b.textContent = 'Stuur code';
-      if (ok) stepCode(email);
+      const ok = await sendCode(email, err); b.disabled = false; b.textContent = 'Stuur inloglink';
+      if (ok) stepSent(email);
     };
   };
-  const stepCode = email => {
-    sessionStorage.setItem('thpm-email', email);
+  const stepSent = email => {
+    setMode('link'); sessionStorage.setItem('thpm-email', email);
     lf.innerHTML = `<form class="card form" id="fCode" novalidate>
       <div class="sent">${ic('mail')}<span>${esc(email)}</span></div>
-      <label class="fl"><span>Code</span><input name="code" class="code-in" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required placeholder="••••••"></label>
-      <button class="btn btn-primary btn-block" type="submit">Inloggen</button><p class="err" hidden></p>
+      <p class="sent-tx">Open de link in je e-mail op dit apparaat.</p>
+      <details class="code-alt"><summary>Code invoeren</summary>
+        <label class="fl"><span>Code</span><input name="code" class="code-in" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="••••••"></label>
+        <button class="btn btn-primary btn-block" type="submit">Inloggen</button></details>
+      <p class="err" hidden></p>
       <div class="row-btns"><button type="button" class="btn btn-ghost btn-sm" data-a="resend">Opnieuw sturen</button><button type="button" class="btn btn-ghost btn-sm" data-a="other">Ander e-mailadres</button></div></form>`;
     const f = $('#fCode', lf), err = $('.err', f), rs = f.querySelector('[data-a=resend]');
-    const cool = () => { let n = 60; rs.disabled = true; const t = setInterval(() => { rs.textContent = `Opnieuw sturen (${--n})`; if (n <= 0) { clearInterval(t); rs.disabled = false; rs.textContent = 'Opnieuw sturen'; } }, 1000); };
-    cool(); setTimeout(() => f.code.focus(), 50);
+    const cool = () => { let n = 60; rs.disabled = true; const t = setInterval(() => { rs.textContent = `Opnieuw sturen (${--n})`; if (n <= 0 || !rs.isConnected) { clearInterval(t); rs.disabled = false; rs.textContent = 'Opnieuw sturen'; } }, 1000); };
+    cool();
     f.code.oninput = () => { f.code.value = f.code.value.replace(/\D/g, ''); };
     f.onsubmit = async e => {
       e.preventDefault(); const token = f.code.value.trim();
@@ -167,21 +211,140 @@ function viewLogin(el) {
       if (error) { err.hidden = false; err.textContent = /expired|invalid/i.test(error.message) ? 'Code ongeldig of verlopen' : 'Inloggen mislukt'; return; }
       sessionStorage.removeItem('thpm-email'); S.user = data.user; await loadProfile(); location.hash = '#/home';
     };
-    rs.onclick = async () => { if (await sendCode(email, err)) { toast('Nieuwe code verstuurd'); cool(); } };
+    rs.onclick = async () => { if (await sendCode(email, err)) { toast('Nieuwe link verstuurd'); cool(); } };
     f.querySelector('[data-a=other]').onclick = () => { sessionStorage.removeItem('thpm-email'); stepEmail(email); };
   };
-  pending ? stepCode(pending) : stepEmail();
+  const stepPw = (val = '', signup = false) => {
+    setMode('pw');
+    lf.innerHTML = `<form class="card form" id="fPw" novalidate>
+      <label class="fl"><span>E-mail</span><input type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required placeholder="naam@voorbeeld.nl" value="${esc(val)}"></label>
+      <label class="fl"><span>Wachtwoord</span><input type="password" name="pw" autocomplete="${signup ? 'new-password' : 'current-password'}" required minlength="${signup ? 10 : 1}" placeholder="${signup ? 'Minimaal 10 tekens' : ''}"></label>
+      ${signup ? '<label class="fl"><span>Herhaal wachtwoord</span><input type="password" name="pw2" autocomplete="new-password" required></label>' : ''}
+      <button class="btn btn-primary btn-block" type="submit">${signup ? 'Account maken' : 'Inloggen'}</button><p class="err" hidden></p>
+      <div class="row-btns"><button type="button" class="btn btn-ghost btn-sm" data-a="mode">${signup ? 'Ik heb al een account' : 'Account maken'}</button>${signup ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-a="forgot">Wachtwoord vergeten</button>'}</div></form>`;
+    const f = $('#fPw', lf), err = $('.err', f), say = t => { err.hidden = !t; err.textContent = t || ''; };
+    f.querySelector('[data-a=mode]').onclick = () => stepPw(f.email.value, !signup);
+    const fg = f.querySelector('[data-a=forgot]');
+    if (fg) fg.onclick = async () => {
+      const email = f.email.value.trim().toLowerCase(); if (!EMAIL_RE.test(email)) return say('Vul eerst je e-mailadres in');
+      fg.disabled = true; const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + '#/wachtwoord' }); fg.disabled = false;
+      if (error) return say(authErr(error, 'mail')); say(''); toast('Herstellink verstuurd');
+    };
+    f.onsubmit = async e => {
+      e.preventDefault(); const email = f.email.value.trim().toLowerCase(), pw = f.pw.value;
+      if (!EMAIL_RE.test(email)) return say('Vul een geldig e-mailadres in');
+      if (!pw) return say('Vul je wachtwoord in');
+      const b = f.querySelector('[type=submit]'), lbl = b.textContent; b.disabled = true; b.textContent = signup ? 'Controleren…' : 'Inloggen…'; say('');
+      try {
+        if (signup) {
+          const bad = await checkNewPassword(pw, f.pw2.value); if (bad) return say(bad);
+          const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) return say(authErr(error, 'mail'));
+          if (!data.session) { lf.innerHTML = `<div class="card form"><div class="sent">${ic('mail')}<span>${esc(email)}</span></div><p class="sent-tx">Bevestig je account via de link in je e-mail en log daarna in.</p></div>`; return; }
+          S.user = data.user;
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+          if (error) return say(authErr(error, 'password'));
+          S.user = data.user;
+        }
+        await loadProfile(); location.hash = '#/home';
+      } finally { if (b.isConnected) { b.disabled = false; b.textContent = lbl; } }
+    };
+  };
+  let m = 'link'; try { m = localStorage.getItem('thpm-login') || 'link'; } catch (e) {}
+  pending ? stepSent(pending) : m === 'pw' ? stepPw() : stepEmail();
 }
 async function sendCode(email, err) {
   const redirect = location.origin + location.pathname;
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirect } });
   if (!error) return true;
-  err.hidden = false;
-  err.textContent = (error.status === 429 || /rate limit/i.test(error.message)) ? 'Te veel aanvragen. Probeer het later opnieuw.'
-    : /not authorized/i.test(error.message) ? 'Dit e-mailadres kan nog niet inloggen'
-    : /signups? not allowed|disabled/i.test(error.message) ? 'Aanmelden staat uit' : 'Versturen mislukt';
+  err.hidden = false; err.textContent = authErr(error, 'mail');
   console.warn('otp', error.status, error.message);
   return false;
+}
+/* wachtwoord instellen / wijzigen (ook na een herstellink) */
+function viewPassword(el) {
+  if (!S.user) { go('#/login'); return; }
+  el.innerHTML = backBtn('#/instellingen', 'Instellingen') + `<h1 class="h1">Wachtwoord</h1>
+    <form class="card form" id="fNp" novalidate>
+      <input type="email" name="u" autocomplete="username" value="${esc(S.user.email || '')}" hidden>
+      <label class="fl"><span>Nieuw wachtwoord</span><input type="password" name="pw" autocomplete="new-password" minlength="10" required placeholder="Minimaal 10 tekens"></label>
+      <label class="fl"><span>Herhaal</span><input type="password" name="pw2" autocomplete="new-password" required></label>
+      <button class="btn btn-primary btn-block" type="submit">Opslaan</button><p class="err" hidden></p></form>`;
+  const f = $('#fNp', el), err = $('.err', f), say = t => { err.hidden = !t; err.textContent = t || ''; };
+  f.onsubmit = async e => {
+    e.preventDefault(); const b = f.querySelector('[type=submit]'); b.disabled = true; say('');
+    const bad = await checkNewPassword(f.pw.value, f.pw2.value); if (bad) { b.disabled = false; return say(bad); }
+    const { error } = await sb.auth.updateUser({ password: f.pw.value }); b.disabled = false;
+    if (error) return say(/reauth|recent/i.test(error.message) ? 'Log opnieuw in en probeer het nog eens' : /same|different/i.test(error.message) ? 'Kies een ander wachtwoord dan je huidige' : authErr(error, 'password'));
+    f.reset(); toast('Wachtwoord opgeslagen'); go('#/instellingen');
+  };
+}
+
+/* ---------- instellingen + meldingen (web push) ---------- */
+const TOPICS = [['announcements', 'Aankondigingen'], ['chat', 'Chat'], ['habits', 'Habits'], ['todo_due', "To do's met deadline"], ['daily_reflection', 'Daily Reflection'], ['daily_pulse', 'Daily Pulse']];
+const VAPID_PUBLIC = 'BPieTjf93-6cOZRnk-e6IiqPb-p5vk8idfRIkoNtNCs3fBzsro1iWSUGjjO9usTghCfNPcK-ktd-Iv6yTWZOCDo';
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const u8b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function pushReg() { if (!pushSupported()) return null; return Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 4000))]); }
+async function pushSub() { const r = await pushReg(); return r ? r.pushManager.getSubscription() : null; }
+async function pushSubscribe(topics) {
+  if (await Notification.requestPermission() !== 'granted') throw new Error('denied');
+  const reg = await pushReg(); if (!reg) throw new Error('nosw');
+  let key = VAPID_PUBLIC; const k = await q(sb.rpc('push_public_key')); if (!k.error && typeof k.data === 'string' && k.data.length > 40) key = k.data;
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+  const device = (isIOS() ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : 'Web') + (standalone() ? ' app' : ' browser');
+  const r = await q(sb.from('push_subscriptions').upsert({ member_id: S.user.id, endpoint: sub.endpoint, p256dh: u8b64u(sub.getKey('p256dh')), auth: u8b64u(sub.getKey('auth')), app: 'members', device, topics }, { onConflict: 'endpoint' }));
+  if (r.error) throw r.error;
+  return sub;
+}
+async function pushUnsubscribe() { const sub = await pushSub(); if (!sub) return; await q(sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)); await sub.unsubscribe().catch(() => {}); }
+function viewSettings(el) {
+  el.innerHTML = backBtn('#/profiel', 'Profiel') + `<h1 class="h1">Instellingen</h1>
+    <div class="list">
+      <a class="li" href="#/instellingen/meldingen"><span class="li-ic">${ic('bell')}</span><span class="li-tx"><b>Meldingen</b></span>${ic('chev')}</a>
+      <a class="li" href="#/wachtwoord"><span class="li-ic">${ic('key')}</span><span class="li-tx"><b>Wachtwoord</b></span>${ic('chev')}</a>
+      <a class="li" href="#/werkwijze"><span class="li-ic">${ic('info')}</span><span class="li-tx"><b>Werkwijze</b></span>${ic('chev')}</a>
+    </div>`;
+}
+async function viewNotifications(el) {
+  el.innerHTML = backBtn('#/instellingen', 'Instellingen') + `<h1 class="h1">Meldingen</h1><div id="nt"><div class="skel"></div></div>`;
+  const [ns, sub] = await Promise.all([q(sb.from('notification_settings').select('*').eq('member_id', S.user.id).maybeSingle()), pushSub().catch(() => null)]);
+  const box = $('#nt', el); if (!box) return;
+  const D = { enabled: true, habit_time: '20:00', reflection_time: '08:00', daily_pulse_time: '08:00', pulse_lang: 'nl', quiet_start: '22:00', quiet_end: '07:00' };
+  const st = Object.assign({}, D, ns.data || {}); ['habit_time', 'reflection_time', 'daily_pulse_time', 'quiet_start', 'quiet_end'].forEach(k => { st[k] = st[k] ? String(st[k]).slice(0, 5) : ''; });
+  let row = null; if (sub) { const r = await q(sb.from('push_subscriptions').select('topics').eq('endpoint', sub.endpoint).maybeSingle()); row = r.data; }
+  const topics = new Set(row ? row.topics : TOPICS.map(t => t[0]));
+  const canPush = pushSupported() && !(isIOS() && !standalone()), denied = 'Notification' in window && Notification.permission === 'denied';
+  const sw = (id, on, dis) => `<span class="switch"><input type="checkbox" id="${id}"${on ? ' checked' : ''}${dis ? ' disabled' : ''}><i></i></span>`;
+  const tm = (k, l) => `<label class="li"><span class="li-tx"><b>${l}</b></span><input class="time-in" type="time" data-k="${k}" value="${esc(st[k])}"></label>`;
+  box.innerHTML = `<div class="list">
+      <label class="li"><span class="li-ic">${ic('bell')}</span><span class="li-tx"><b>Op dit apparaat</b><small>${!pushSupported() ? 'Niet ondersteund in deze browser' : isIOS() && !standalone() ? 'Open de app vanaf je beginscherm' : denied ? 'Geblokkeerd in je instellingen' : sub && row ? 'Aan' : 'Uit'}</small></span>${sw('pdev', !!(sub && row), !canPush || denied)}</label>
+      <label class="li"><span class="li-tx"><b>Alle meldingen</b></span>${sw('pall', st.enabled)}</label></div>
+    <div class="sec">Onderwerpen</div><div class="list" id="ptop">${TOPICS.map(t => `<label class="li"><span class="li-tx"><b>${t[1]}</b></span>${sw('t-' + t[0], topics.has(t[0]), !(sub && row))}</label>`).join('')}</div>
+    <div class="sec">Tijden</div><div class="list">${tm('habit_time', 'Habits')}${tm('reflection_time', 'Daily Reflection')}${tm('daily_pulse_time', 'Daily Pulse')}
+      <div class="li"><span class="li-tx"><b>Daily Pulse-taal</b></span><div class="seg seg-sm" id="plang"><button type="button" data-l="nl" class="${st.pulse_lang === 'nl' ? 'on' : ''}">NL</button><button type="button" data-l="en" class="${st.pulse_lang === 'en' ? 'on' : ''}">EN</button></div></div></div>
+    <div class="sec">Stil</div><div class="list">${tm('quiet_start', 'Vanaf')}${tm('quiet_end', 'Tot')}</div>`;
+  const save = async patch => { Object.assign(st, patch); const r = await q(sb.from('notification_settings').upsert({ member_id: S.user.id, ...patch, updated_at: new Date().toISOString() }, { onConflict: 'member_id' })); if (r.error) toast('Opslaan mislukt'); return !r.error; };
+  $('#pall', box).onchange = e => save({ enabled: e.target.checked });
+  box.querySelectorAll('.time-in').forEach(i => { i.onchange = () => save({ [i.dataset.k]: i.value || null }); });
+  $('#plang', box).onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; box.querySelectorAll('#plang button').forEach(x => x.classList.toggle('on', x === b)); save({ pulse_lang: b.dataset.l }); };
+  $('#ptop', box).onchange = async e => {
+    const k = e.target.id.slice(2); e.target.checked ? topics.add(k) : topics.delete(k);
+    const s = await pushSub(); if (!s) return;
+    const r = await q(sb.from('push_subscriptions').update({ topics: [...topics] }).eq('endpoint', s.endpoint)); if (r.error) { toast('Opslaan mislukt'); e.target.checked = !e.target.checked; }
+  };
+  $('#pdev', box).onchange = async e => {
+    const on = e.target.checked; e.target.disabled = true;
+    try {
+      if (on) { await pushSubscribe([...topics]); if (!ns.data) await save({ enabled: true }); toast('Meldingen aan'); }
+      else { await pushUnsubscribe(); toast('Meldingen uit'); }
+    } catch (x) { e.target.checked = !on; toast(x && x.message === 'denied' ? 'Meldingen geweigerd' : 'Lukt niet op dit apparaat'); console.warn('push', x); }
+    viewNotifications(el);
+  };
 }
 
 /* ---------- onboarding ---------- */
@@ -220,8 +383,8 @@ async function viewHome(el) {
   const hr = new Date().getHours(), greet = hr < 6 ? 'Goedenacht' : hr < 12 ? 'Goedemorgen' : hr < 18 ? 'Goedemiddag' : 'Goedenavond';
   const tiles = THPM_ADDONS.filter(a => a.placement === 'home' || a.home);
   el.innerHTML = `<div class="hub-head"><div><span class="eyebrow">${esc(fmtDate(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span><h1 class="h1">${greet}, ${esc(nameOf().split(' ')[0])}</h1></div>${roleOf() !== 'lid' ? `<span class="badge">${esc(roleOf())}</span>` : ''}</div>
-    <div class="hub-grid">${tiles.map(a => `<a class="hub-tile${a.wide ? ' wide' : ''}" href="${a.route || '#/a/' + a.id}" data-id="${a.id}"><span class="ht-ic">${ic(a.icon)}</span><span class="ht-tx"><b>${esc(a.name)}</b><small data-line></small></span>${a.wide ? `<span class="ht-go">${ic('chev')}</span>` : ''}</a>`).join('')}
-    ${RANK[roleOf()] >= 2 ? `<a class="hub-tile" href="${C.adminUrl}" target="_blank" rel="noopener"><span class="ht-ic">${ic('shield')}</span><span class="ht-tx"><b>Command Center</b><small>Admin</small></span></a>` : ''}</div>`;
+    <div class="thp-grid">${tiles.map(a => `<a class="thp-tile${a.wide ? ' thp-tile--wide' : ''}" href="${a.route || '#/a/' + a.id}" data-id="${a.id}"><span class="thp-tile__icon">${ic(a.icon)}</span><span class="thp-tile__label">${esc(a.name)}</span><span class="thp-tile__sub" data-line></span></a>`).join('')}
+    ${RANK[roleOf()] >= 2 ? `<a class="thp-tile" href="${C.adminUrl}" target="_blank" rel="noopener"><span class="thp-tile__icon">${ic('shield')}</span><span class="thp-tile__label">Command Center</span><span class="thp-tile__sub">Admin</span></a>` : ''}</div>`;
   const lines = homeLines();
   tiles.forEach(async a => {
     const fn = a.line || lines[a.id]; if (!fn) return;
@@ -231,7 +394,7 @@ async function viewHome(el) {
 function homeLines() {
   const today = isoDay(Date.now());
   return {
-    academy: async () => { const r = await q(sb.from('courses').select('id', { count: 'exact', head: true })); return `${r.error ? '' : (r.count || 0) + ' courses · '}THP Tools`; },
+    academy: async () => { const r = await q(sb.from('courses').select('id', { count: 'exact', head: true })); return `${r.error ? '' : (r.count || 0) + ' courses · '}9 tools`; },
     feed: async () => { const r = await q(sb.from('feed_posts').select('created_at').order('created_at', { ascending: false }).limit(1)); return r.data && r.data[0] ? timeAgo(r.data[0].created_at) : ''; },
     chat: async () => { const r = await q(sb.from('chat_channels').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} kanalen`; },
     habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
@@ -255,38 +418,21 @@ async function mountAddon(a, el, extra) {
 }
 async function viewAcademy(el, m) {
   const sub = m && m[1] ? m[1].slice(1) : '';
+  if (sub === 'tools') { location.replace('#/academy'); return; }
   const main = THPM_ADDONS.find(a => a.id === 'academy');
-  if (!sub) {
-    el.innerHTML = `<h1 class="h1">THP Academy</h1><div class="hub-grid">
-      <a class="hub-tile wide" href="#/academy/courses"><span class="ht-ic">${ic('book')}</span><span class="ht-tx"><b>Courses</b><small data-l="c"></small></span><span class="ht-go">${ic('chev')}</span></a>
-      <a class="hub-tile wide alt" href="#/academy/tools"><span class="ht-ic">${ic('tools')}</span><span class="ht-tx"><b>THP Tools</b><small data-l="t"></small></span><span class="ht-go">${ic('chev')}</span></a></div>`;
-    const [cr, pr, ar] = await Promise.all([q(sb.from('courses').select('id', { count: 'exact', head: true })), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
-    const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
-    if (lc) lc.textContent = cr.error ? '' : `${cr.count || 0} courses · ${pr.count || 0} lessen klaar`;
-    if (lt) lt.textContent = `6 tools${ar.error ? '' : ' · ' + (ar.count || 0) + ' items'} · Habits · To do · Notes`;
-    return;
-  }
   if (main && (main.mount || main.src)) {
     const host = document.createElement('div'); el.appendChild(host);
-    if (await mountAddon(main, host, { route: sub })) {
-      if (sub === 'tools') {
-        const sl = THPM_ADDONS.filter(a => ['habits', 'todo', 'notes'].includes(a.id));
-        const box = document.createElement('div');
-        box.innerHTML = `<div class="sec">Persoonlijk</div><div class="hub-grid">${sl.map(a => `<a class="hub-tile${a.mount || a.src ? '' : ' soon'}" href="${a.route}"><span class="ht-ic">${ic(a.icon)}</span><span class="ht-tx"><b>${esc(a.name)}</b><small>${a.mount || a.src ? '' : 'Binnenkort'}</small></span></a>`).join('')}</div>`;
-        el.appendChild(box);
-      }
-      return;
-    }
+    if (await mountAddon(main, host, { route: sub })) return;
     host.remove();
   }
-  el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">THP Tools</h1>` + empty('tools', 'Binnenkort');
+  el.innerHTML = (sub ? backBtn('#/academy', 'THP Academy') : '') + `<h1 class="h1">THP Academy</h1>` + empty('academy', 'Binnenkort');
 }
 
 /* ---------- courses (THP Academy) ---------- */
 const ytId = u => { const x = String(u || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/); return x && x[1]; };
 const vimeoId = u => { const x = String(u || '').match(/vimeo\.com\/(?:video\/)?(\d+)/); return x && x[1]; };
 function mediaHtml(url, kind) {
-  if (!url) return '';
+  if (!url || !/^https:\/\//.test(url)) return '';
   const y = ytId(url), v = vimeoId(url);
   if (y) return `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${y}" title="Video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
   if (v) return `<div class="vid"><iframe src="https://player.vimeo.com/video/${v}" title="Video" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
@@ -330,14 +476,16 @@ async function viewCourses(el, m) {
     <button class="btn btn-block ${done.has(l.id) ? 'btn-outline' : 'btn-primary'}" type="button" id="md">${ic('check')}${done.has(l.id) ? 'Gedaan' : 'Markeer als gedaan'}</button>
     <div class="row-btns lesson-nav">${prev ? `<a class="btn btn-ghost btn-sm" href="${base}${prev.id}">${ic('back')}Vorige</a>` : '<span></span>'}${next ? `<a class="btn btn-ghost btn-sm" href="${base}${next.id}">Volgende${ic('chev')}</a>` : ''}</div>`;
   if (l.file_path) {
-    const s = await sb.storage.from('course-media').createSignedUrl(l.file_path, 3600);
-    const lf = $('#lf', el); if (lf) lf.innerHTML = s.error ? '' : mediaHtml(s.data.signedUrl, 'file');
+    let s; try { s = await sb.storage.from('course-media').createSignedUrl(l.file_path, 3600); } catch (e) { s = { error: e }; }
+    const lf = $('#lf', el);
+    if (lf) lf.innerHTML = !s.error && s.data && s.data.signedUrl ? mediaHtml(s.data.signedUrl, 'file') : `<div class="locked">${ic('lock')}<b>Vergrendeld</b></div>`;
   }
   let isDone = done.has(l.id);
   $('#md', el).onclick = async e => {
     const b = e.currentTarget; b.disabled = true;
     const r = isDone ? await q(sb.from('course_progress').delete().eq('lesson_id', l.id).eq('member_id', S.user.id)) : await q(sb.from('course_progress').insert({ member_id: S.user.id, lesson_id: l.id }));
-    b.disabled = false; if (r.error) { toast('Mislukt'); return; }
+    b.disabled = false;
+    if (r.error) { if (/42501|row-level|permission|violates/i.test((r.error.code || '') + ' ' + (r.error.message || ''))) { b.disabled = true; b.innerHTML = ic('lock') + 'Vergrendeld'; } return; }
     isDone = !isDone; b.className = 'btn btn-block ' + (isDone ? 'btn-outline' : 'btn-primary'); b.innerHTML = ic('check') + (isDone ? 'Gedaan' : 'Markeer als gedaan');
     if (isDone && next) toast('Gedaan · volgende les klaar');
   };
@@ -383,7 +531,7 @@ async function viewContent(el, m) {
     if (!x) { el.innerHTML += empty('content', 'Niet gevonden'); return; }
     const b = x.body || {};
     el.innerHTML += `<span class="eyebrow">${esc(x.kind)}${x.published_at ? ' · ' + esc(fmtDate(x.published_at)) : ''}</span><h1 class="h1">${esc(x.title)}</h1>
-      ${b.image ? `<img class="hero" src="${esc(b.image)}" alt="">` : ''}${bodyText(b) ? `<div class="prose allow-select">${esc(bodyText(b)).replace(/\n/g, '<br>')}</div>` : ''}
+      ${b.image && /^https:\/\//.test(b.image) ? `<img class="hero" src="${esc(b.image)}" alt="">` : ''}${bodyText(b) ? `<div class="prose allow-select">${esc(bodyText(b)).replace(/\n/g, '<br>')}</div>` : ''}
       ${b.url && /^https:\/\//.test(b.url) ? `<a class="btn btn-primary btn-block" href="${esc(b.url)}" target="_blank" rel="noopener">${ic('link')}Openen</a>` : ''}`;
     return;
   }
@@ -630,7 +778,7 @@ const isoDay = d => { const x = new Date(d); return x.getFullYear() + '-' + Stri
 async function viewPillar(el, m) {
   const P = m[1] === 'movement' ? 'Movement' : 'Lifestyle', slug = P.toLowerCase();
   el.innerHTML = backBtn() + `<span class="eyebrow">Pijler</span><h1 class="h1">${P}</h1>
-    <div class="row-tiles"><a class="mini-tile" href="#/chat/${slug}">${ic('chat')}<span>Chat</span></a><a class="mini-tile" href="#/a/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/a/todo">${ic('check')}<span>To do</span></a></div>
+    <div class="row-tiles"><a class="mini-tile" href="#/chat/${slug}">${ic('chat')}<span>Chat</span></a><a class="mini-tile" href="#/academy/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/academy/todo">${ic('check')}<span>To do</span></a></div>
     <div class="sec">Habits</div><div id="ph"><div class="skel"></div></div><div class="sec">To do</div><div id="pt"></div><div class="sec">Feed</div><div id="pf"><div class="skel"></div></div>`;
   const ws = isoDay(weekStart());
   const [hr, lr, tr] = await Promise.all([
@@ -639,36 +787,42 @@ async function viewPillar(el, m) {
     q(sb.from('todos').select('id,title,done,due_date').eq('pillar', P).eq('done', false).order('sort').limit(20))]);
   const cnt = {}; (lr.data || []).forEach(l => { cnt[l.habit_id] = (cnt[l.habit_id] || 0) + 1; });
   const hs = hr.data || [], ts = tr.data || [];
-  $('#ph', el).innerHTML = hs.length ? `<div class="list">${hs.map(h => `<a class="li" href="#/a/habits"><span class="li-ic">${ic('habit')}</span><span class="li-tx"><b>${esc(h.title)}</b></span><span class="li-meta num">${cnt[h.id] || 0}${h.target_per_week ? '/' + h.target_per_week : ''}</span></a>`).join('')}</div>` : empty('habit', 'Nog geen habits');
-  $('#pt', el).innerHTML = ts.length ? `<div class="list">${ts.map(t => `<a class="li" href="#/a/todo"><span class="li-ic">${ic('check')}</span><span class="li-tx"><b>${esc(t.title)}</b>${t.due_date ? `<small>${esc(fmtDate(t.due_date, { day: 'numeric', month: 'short' }))}</small>` : ''}</span></a>`).join('')}</div>` : empty('check', 'Niets te doen');
+  $('#ph', el).innerHTML = hs.length ? `<div class="list">${hs.map(h => `<a class="li" href="#/academy/habits"><span class="li-ic">${ic('habit')}</span><span class="li-tx"><b>${esc(h.title)}</b></span><span class="li-meta num">${cnt[h.id] || 0}${h.target_per_week ? '/' + h.target_per_week : ''}</span></a>`).join('')}</div>` : empty('habit', 'Nog geen habits');
+  $('#pt', el).innerHTML = ts.length ? `<div class="list">${ts.map(t => `<a class="li" href="#/academy/todo"><span class="li-ic">${ic('check')}</span><span class="li-tx"><b>${esc(t.title)}</b>${t.due_date ? `<small>${esc(fmtDate(t.due_date, { day: 'numeric', month: 'short' }))}</small>` : ''}</span></a>`).join('')}</div>` : empty('check', 'Niets te doen');
   const items = await feedItems(P), pf = $('#pf', el); if (!pf) return;
   pf.innerHTML = items.length ? items.map(it => postHtml(it)).join('') : empty('feed', 'Nog geen berichten');
   bindPosts(pf, items, () => viewPillar(el, m));
 }
 
 /* ---------- progress ---------- */
+async function myProgress() {   // 1) rpc my_progress (THP Database)  2) THPM.toolsProgress (THP Tools)  3) leeg
+  const r = await q(sb.rpc('my_progress'));
+  if (!r.error && r.data) return { src: 'rpc', ...r.data };
+  try {
+    if (!THPM.toolsProgress) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: 'tools/progress.js?v=' + C.version, onload: ok, onerror: no })));
+    const p = await THPM.toolsProgress(sb), [ar, cr, lr] = await Promise.all([q(sb.from('member_academy_entries').select('tool').eq('deleted', false)), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('course_lessons').select('id', { count: 'exact', head: true }))]);
+    const counts = {}; (ar.data || []).forEach(x => { counts[x.tool] = (counts[x.tool] || 0) + 1; });
+    return { src: 'tools', counts, streak: p.best_streak, notes: p.notes, habits: { active: p.habits_total, done_today: p.habits_done_today, best_streak: p.best_streak, checks_7d: p.checks_7d },
+      todos: { open: p.todos_open, overdue: p.todos_overdue, done_7d: p.todos_done_7d }, courses: { lessons_done: cr.count || 0, lessons_total: lr.count || 0 } };
+  } catch (e) { return { src: 'none', counts: {}, habits: {}, todos: {}, courses: {} }; }
+}
 async function viewProgress(el) {
-  const tools = THPM_ADDONS.filter(a => a.placement === 'academy');
+  const tools = THPM_ADDONS.filter(a => a.placement === 'academy' && a.tool);
   el.innerHTML = backBtn() + `<h1 class="h1">Voortgang</h1><div id="pg"><div class="skel"></div></div>`;
-  const ws = weekStart(), since30 = isoDay(Date.now() - 60 * 864e5);
-  const [ar, hr, lr, tr] = await Promise.all([
-    q(sb.from('member_academy_entries').select('tool,updated_at').eq('deleted', false)),
-    q(sb.from('habits').select('id,title,target_per_week,pillar').eq('archived', false).order('sort')),
-    q(sb.from('habit_logs').select('habit_id,done_on').gte('done_on', since30)),
-    q(sb.from('todos').select('done,done_at'))]);
-  const cp = await q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true }));
-  const rows = ar.data || [], counts = {}; rows.forEach(x => { counts[x.tool] = (counts[x.tool] || 0) + 1; });
-  const logs = lr.data || [], habits = hr.data || [], todos = tr.data || [];
-  const days = new Set(logs.map(l => l.done_on)); let streak = 0; const d = new Date(); if (!days.has(isoDay(d))) d.setDate(d.getDate() - 1);
-  while (days.has(isoDay(d))) { streak++; d.setDate(d.getDate() - 1); }
-  const wk = logs.filter(l => l.done_on >= isoDay(ws)), wkBy = {}; wk.forEach(l => { wkBy[l.habit_id] = (wkBy[l.habit_id] || 0) + 1; });
-  const todoDone = todos.filter(t => t.done && t.done_at && new Date(t.done_at) >= ws).length, todoOpen = todos.filter(t => !t.done).length;
-  const since = (S.profile && S.profile.created_at) || S.user.created_at;
-  $('#pg', el).innerHTML = `<div class="stats"><div class="stat hot"><b>${streak}</b><span>Dagen reeks</span></div><div class="stat"><b>${wk.length}</b><span>Habits deze week</span></div><div class="stat"><b>${rows.length}</b><span>THP Tools-items</span></div></div>
-    <div class="stats"><div class="stat"><b>${todoDone}</b><span>To do's klaar</span></div><div class="stat"><b>${cp.count || 0}</b><span>Lessen klaar</span></div><div class="stat"><b>${Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5))}</b><span>Dagen lid</span></div></div>
-    <div class="sec">Habits deze week</div>${habits.length ? `<div class="list">${habits.map(h => { const n = wkBy[h.id] || 0, t = h.target_per_week || 7; return `<a class="li" href="#/a/habits"><span class="li-tx"><b>${esc(h.title)}</b><span class="bar"><i style="width:${Math.min(100, Math.round(n / t * 100))}%"></i></span></span><span class="li-meta num">${n}/${t}</span></a>`; }).join('')}</div>` : empty('habit', 'Nog geen habits')}
-    <div class="sec">Academy</div><div class="list">${tools.map(t => `<a class="li" href="#/academy/${t.id.replace('academy-', '')}"><span class="li-ic">${ic(t.icon)}</span><span class="li-tx"><b>${esc(t.name)}</b></span><span class="li-meta num">${counts[t.tool] || 0}</span></a>`).join('')}</div>
-    ${pillarsOf().length ? `<div class="sec">Pijlers</div><div class="chips">${pillarsOf().map(p => `<span class="chip on">${esc(p)}</span>`).join('')}</div>` : ''}`;
+  const ws = weekStart();
+  const [p, hr, lr] = await Promise.all([myProgress(),
+    q(sb.from('habits').select('id,title,target_per_week').eq('archived', false).order('sort')),
+    q(sb.from('habit_logs').select('habit_id,done_on').gte('done_on', isoDay(ws)))]);
+  const pg = $('#pg', el); if (!pg) return;
+  const H = p.habits || {}, T = p.todos || {}, Co = p.courses || {}, counts = p.counts || {}, items = Object.values(counts).reduce((a, b) => a + (+b || 0), 0);
+  const habits = hr.data || [], wkBy = {}; (lr.data || []).forEach(l => { wkBy[l.habit_id] = (wkBy[l.habit_id] || 0) + 1; });
+  const since = (S.profile && S.profile.created_at) || S.user.created_at, st = (v, l, c = '') => `<div class="stat${c}"><b>${v}</b><span>${l}</span></div>`;
+  pg.innerHTML = `<div class="stats">${st(p.streak ?? H.best_streak ?? 0, 'Dagen reeks', ' hot')}${st(`${H.done_today || 0}/${H.active || 0}`, 'Habits vandaag')}${st(H.checks_7d || 0, 'Checks 7 dagen')}</div>
+    <div class="stats">${st(T.open || 0, T.overdue ? `Open · ${T.overdue} te laat` : 'To do open')}${st(T.done_7d || 0, "To do's klaar 7d")}${st(+p.notes || 0, 'Notes')}</div>
+    <div class="stats">${st(`${Co.lessons_done || 0}/${Co.lessons_total || 0}`, 'Lessen klaar')}${st(items, 'THP Tools-items')}${st(Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5)), 'Dagen lid')}</div>
+    <div class="sec">Habits deze week</div>${habits.length ? `<div class="list">${habits.map(h => { const n = wkBy[h.id] || 0, t = h.target_per_week || 7; return `<a class="li" href="#/academy/habits"><span class="li-tx"><b>${esc(h.title)}</b><span class="bar"><i style="width:${Math.min(100, Math.round(n / t * 100))}%"></i></span></span><span class="li-meta num">${n}/${t}</span></a>`; }).join('')}</div>` : empty('habit', 'Nog geen habits')}
+    <div class="sec">THP Tools</div><div class="list">${tools.map(t => `<a class="li" href="#/academy/${t.id.replace('academy-', '')}"><span class="li-ic">${ic(t.icon)}</span><span class="li-tx"><b>${esc(t.name)}</b></span><span class="li-meta num">${counts[t.tool] || 0}</span></a>`).join('')}</div>
+    ${pillarsOf().length ? `<div class="sec">Pijlers</div><div class="chips">${pillarsOf().map(x => `<span class="chip on">${esc(x)}</span>`).join('')}</div>` : ''}`;
 }
 
 /* ---------- profile ---------- */
@@ -690,7 +844,7 @@ async function viewProfile(el) {
     <div class="list">
       <label class="li"><span class="li-ic">${ic('moon')}</span><span class="li-tx"><b>Donker</b></span><span class="switch"><input type="checkbox" id="dk"${dark ? ' checked' : ''}><i></i></span></label>
       ${slots.map(a => `<a class="li" href="#/a/${a.id}"><span class="li-ic">${ic(a.icon)}</span><span class="li-tx"><b>${esc(a.name)}</b></span>${a.mount || a.src ? ic('chev') : '<span class="li-meta">Binnenkort</span>'}</a>`).join('')}
-      <a class="li" href="#/werkwijze"><span class="li-ic">${ic('info')}</span><span class="li-tx"><b>Werkwijze</b></span>${ic('chev')}</a>
+      <a class="li" href="#/instellingen"><span class="li-ic">${ic('gear')}</span><span class="li-tx"><b>Instellingen</b></span>${ic('chev')}</a>
     </div>
     <div class="sec">Account</div>
     <div class="list">
@@ -725,10 +879,13 @@ function viewWerkwijze(el) {
     ['Feed', 'Bovenaan de Daily Pulse-quote en de komende events. Daaronder berichten van THP en leaders, plus lessen en artikelen. Filter op pijler. Tik op het hartje om te liken en op het tekstballonnetje om te reageren. Aankondigingen staan altijd bovenaan. Leaders en admins plaatsen berichten via het invoerveld bovenaan.'],
     ['Chat', 'Kies een kanaal: Algemeen, Lifestyle, Movement (en Leaders voor leaders). Berichten komen direct binnen. Tik op je eigen bericht om het te verwijderen. Admins kunnen elk bericht verwijderen.'],
     ['Lifestyle & Movement', 'Per pijler je habits van deze week, je open to do\'s met die pijler en de berichten en content uit die pijler. Via de knoppen bovenaan ga je naar de chat, habits of to do.'],
-    ['Habit tracker, To do & Notes', 'Je eigen habits, taken en notities. Alleen jij ziet ze. Deze tools worden binnenkort toegevoegd.'],
-    ['Tools', 'Extra THP-tools. Worden binnenkort toegevoegd.'],
-    ['THP Academy', 'Twee onderdelen: Courses (cursussen met lessen per module; tik op Markeer als gedaan om je voortgang bij te houden) en THP Tools (de zes Academy-tools plus Habit tracker, To do en Notes).'],
-    ['THP Tools', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Trigger Journal, Story Reflection en Daily Reflection. Wat je invult wordt automatisch bewaard en is alleen voor jou zichtbaar.'],
+    ['THP Academy', 'Twee onderdelen: Courses (cursussen met lessen per module; tik op Markeer als gedaan om je voortgang bij te houden) en THP Tools (de zes Academy-tools plus Habit tracker, To do en Notes). Alles wordt meteen bewaard en alleen jij ziet het.'],
+    ['Courses', 'Kies een course en daarna een les. Lessen staan per module. Tik op Markeer als gedaan als je een les af hebt (nog een keer tikken zet hem terug); met Vorige en Volgende blader je door de lessen. Op de course-pagina zie je hoeveel lessen je klaar hebt en brengt Verder je naar de eerste open les.'],
+    ['THP Tools', 'THP Tools zijn de zes Academy-tools plus Habit tracker, To do en Notes. Alles wordt meteen bewaard en alleen jij ziet het.'],
+    ['Habit tracker', 'Voeg een habit toe en tik op het rondje als je hem vandaag gedaan hebt. In de week eronder kun je eerdere dagen afvinken; met de pijlen ga je naar vorige weken. Het vlammetje is je reeks: het aantal dagen achter elkaar. Tik op een habit om de naam, pijler of het doel per week te wijzigen, of om hem te archiveren of te verwijderen.'],
+    ['To do', 'Typ een taak en kies eventueel een deadline en pijler. Tik op het rondje om een taak af te vinken (nog een keer tikken zet hem terug). Open, Vandaag en Gedaan filteren je lijst; taken over de deadline worden rood. Tik op een taak om hem te wijzigen of te verwijderen. Onder Gedaan kun je alle voltooide taken in een keer wissen.'],
+    ['Notes', 'Tik op Nieuw en begin te schrijven: je note wordt automatisch opgeslagen. Met de punaise zet je een note bovenaan. Zoeken doorzoekt titels en tekst. Een lege note wordt vanzelf opgeruimd.'],
+    ['Academy-tools', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Trigger Journal, Story Reflection en Daily Reflection. Wat je invult wordt automatisch bewaard en is alleen voor jou zichtbaar.'],
     ['Pulse Mapping', 'Maak per onderwerp een map met gedachten (rondje), gevoelens, ervaringen (vierkant) en patronen (ruit). Hoe groter het punt, hoe sterker. Sleep punten om ze te ordenen. Tik op Verbinden en daarna op twee punten om ze te koppelen (nog een keer tikken ontkoppelt). Tik op een punt om het te bewerken.'],
     ['Challenges', 'Opdrachten om uit je comfortzone te stappen, in categorieën en drie niveaus. Tik op Start en daarna op Voltooid, en schrijf op wat je hebt geleerd. Verras me kiest een willekeurige challenge. Je kunt ook eigen challenges toevoegen en challenges verbergen.'],
     ['Moment Timeline', 'Leg belangrijke momenten vast met datum, soort (Moment, Shock, Verandering, Mijlpaal, Inzicht), impact van −5 tot +5 en wat je ervan leerde. Reflecteer maakt er een Story Reflection van.'],
@@ -747,17 +904,19 @@ function viewWerkwijze(el) {
 window.addEventListener('hashchange', render);
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); }, { passive: false });
+THPM.register({ id: 'courses', name: 'Courses', icon: 'book', placement: 'academy', mount: (t, c) => { const p = String(c.route || '').split('/'); return viewCourses(t, [0, p[0] ? '/' + p[0] : '', p[1] ? '/' + p[1] : '']); } });
 window.THPM.onRegister = () => { if (S.booted && /^#\/(home|academy|profiel|a\/)/.test(location.hash)) render(); };
 (async function boot() {
   const qs = new URLSearchParams(location.search);
-  if (qs.get('token_hash')) { const r = await sb.auth.verifyOtp({ token_hash: qs.get('token_hash'), type: qs.get('type') || 'email' }); if (r.error) console.warn('link', r.error.message); }
+  if (qs.get('token_hash')) { const r = await sb.auth.verifyOtp({ token_hash: qs.get('token_hash'), type: qs.get('type') || 'email' }); if (r.error) console.warn('link', r.error.message); else if (qs.get('type') === 'recovery') location.hash = '#/wachtwoord'; }
   const { data } = await sb.auth.getSession();
   S.user = data.session ? data.session.user : null;
   if (/[?&](code|error|token_hash)=/.test(location.search)) history.replaceState(null, '', location.pathname + (location.hash || '#/home'));
   if (S.user) await loadProfile();
   S.booted = true;
+  if (S.recovery && S.user) location.replace('#/wachtwoord');
   if (!location.hash) location.replace(S.user ? '#/home' : '#/login');
   render();
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=7').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js?v=' + C.version).catch(() => {});
 })();

@@ -163,8 +163,14 @@
         });
       }).catch(function () { st.msg = u().errMake; }).then(function () { st.busy = ''; render(); });
     }
-    function revoke(id) {
-      if (!sb || st.busy || !root.confirm(u().confirm)) return; st.busy = id; st.msg = ''; render();
+    function revoke(id) {   /* in-app THP-dialoog (ui.js) i.p.v. native confirm() */
+      if (!sb || st.busy) return;
+      var ui = root.THPM && root.THPM.ui;
+      if (!ui) return;
+      ui.confirm({ title: u().confirm, confirm: u().revoke, danger: true }).then(function (ok) { if (ok) doRevoke(id); });
+    }
+    function doRevoke(id) {
+      if (!sb || st.busy) return; st.busy = id; st.msg = ''; render();
       var mine = st.keys.some(function (k) { return k.id === id && k._mine; });
       /* revoke_widget_key(p_id) (THP Database): revokes only the member's own active key; returns true when a key was revoked. */
       sb.rpc('revoke_widget_key', { p_id: id }).then(function (r) {

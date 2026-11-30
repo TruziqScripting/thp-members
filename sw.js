@@ -1,6 +1,6 @@
 /* THP Members service worker: app-shell cache, network-first voor pagina's. Supabase/fonts (cross-origin) worden nooit gecachet. */
-const CACHE = 'thp-members-v7';
-const SHELL = ['./', 'index.html', 'styles.css?v=7', 'config.js?v=7', 'addons.js?v=7', 'app.js?v=7', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=7',
+const CACHE = 'thp-members-v8';
+const SHELL = ['./', 'index.html', 'boot.js?v=8', 'theme.js?v=8', 'styles.css?v=8', 'tiles.css?v=8', 'config.js?v=8', 'ui.js?v=8', 'addons.js?v=8', 'app.js?v=8', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=8',
   'assets/brand/thp-mark.svg', 'assets/brand/the-heart-pulse-wordmark.svg', 'icons/icon-192-v4.png', 'icons/apple-touch-icon-v4.png', 'icons/favicon-32-v4.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
@@ -9,4 +9,24 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET' || u.origin !== location.origin) return;
   if (r.mode === 'navigate') { e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(CACHE).then(x => x.put('index.html', c)); return res; }).catch(() => caches.match('index.html'))); return; }
   e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); } return res; })));
+});
+
+/* Web Push (thp-push): payload { title, body, url, topic, badge, tag } */
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
+  const opts = { body: d.body || '', tag: d.tag || d.topic || 'thp', data: { url: d.url || './' }, icon: 'icons/icon-192-v4.png', badge: 'icons/icon-192-v4.png', renotify: !!d.tag };
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'THP', opts),
+    typeof d.badge === 'number' && self.navigator && 'setAppBadge' in self.navigator ? (d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(() => {}) : null]));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const raw = (e.notification.data && e.notification.data.url) || './';
+  const target = new URL(raw === '/' ? './' : raw.startsWith('#') ? './' + raw : raw, self.registration.scope);
+  if (target.origin !== location.origin) target.href = self.registration.scope;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.startsWith(self.registration.scope));
+    if (c) { c.focus(); return c.navigate ? c.navigate(target.href).catch(() => {}) : null; }
+    return self.clients.openWindow(target.href);
+  }));
 });

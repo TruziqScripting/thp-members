@@ -14,14 +14,13 @@
    Zonder mount (en zonder src) toont de app een lege 'Binnenkort'-slot. */
 'use strict';
 window.THPM_ADDONS = [
-  { id: 'academy', name: 'THP Academy', icon: 'academy', route: '#/academy', placement: 'home', wide: true, src: 'academy/thpm-academy.js?v=7' }, // THP Academy: Courses (app) + THP Tools (module van THP Tools, lazy)
+  { id: 'academy', name: 'THP Academy', icon: 'academy', route: '#/academy', placement: 'home', wide: true, src: 'academy/thpm-academy.js?v=8' }, // THP Academy: Courses (app) + THP Tools (module van THP Tools, lazy)
   { id: 'feed', name: 'Feed', icon: 'feed', route: '#/feed', placement: 'home', core: true },
   { id: 'chat', name: 'Chat', icon: 'chat', route: '#/chat', placement: 'home', core: true },
   /* Slots voor THP Tools (THPM.register({ id, mount })). Tabellen: habits + habit_logs, todos, notes (zie docs/DATA-CONTRACT.md). */
-  { id: 'tools', name: 'Tools', icon: 'tools', route: '#/a/tools', placement: 'home' },
-  { id: 'habits', name: 'Habit tracker', icon: 'habit', route: '#/a/habits', placement: 'home' },
-  { id: 'todo', name: 'To do', icon: 'check', route: '#/a/todo', placement: 'home' },
-  { id: 'notes', name: 'Notes', icon: 'notes', route: '#/a/notes', placement: 'home' },
+  { id: 'habits', name: 'Habit tracker', icon: 'habit', route: '#/academy/habits', placement: 'home' },
+  { id: 'todo', name: 'To do', icon: 'check', route: '#/academy/todo', placement: 'home' },
+  { id: 'notes', name: 'Notes', icon: 'notes', route: '#/academy/notes', placement: 'home' },
   { id: 'lifestyle', name: 'Lifestyle', icon: 'leaf', route: '#/pijler/lifestyle', placement: 'home', core: true },
   { id: 'movement', name: 'Movement', icon: 'run', route: '#/pijler/movement', placement: 'home', core: true },
   { id: 'progress', name: 'Voortgang', icon: 'progress', route: '#/voortgang', placement: 'home', core: true },
@@ -36,7 +35,7 @@ window.THPM_ADDONS = [
   { id: 'academy-daily', tool: 'daily', name: 'Daily Reflection', icon: 'sun', placement: 'academy' },
 
   /* Profiel-slot: leden-widgetblok van THP Widget (sleutel maken/intrekken, opties met live voorbeeld, script kopiëren). Code in widget/. */
-  { id: 'widget', name: 'Widget', icon: 'phone', placement: 'profile', home: true, route: '#/a/widget', src: 'widget/member-widget.addon.js?v=7' }
+  { id: 'widget', name: 'Widget', icon: 'phone', placement: 'profile', home: true, route: '#/a/widget', src: 'widget/member-widget.addon.js?v=8' }
 ];
 window.THPM = window.THPM || {};
 window.THPM.register = function (a) {
@@ -45,3 +44,9 @@ window.THPM.register = function (a) {
   if (i >= 0) list[i] = Object.assign({}, list[i], a); else list.push(a);
   if (window.THPM.onRegister) window.THPM.onRegister(a);
 };
+/* THP Tools: Habit tracker, To do en Notes zitten in Academy › THP Tools (#/academy/habits|todo|notes), code lazy in tools/.
+   De slots tools/habits/todo/notes (#/a/<id>[/<sub>]) sturen door naar die routes. */
+window.THPM_ADDONS.push({ id: 'thp-tools', name: 'THP Tools', icon: 'tools', placement: 'tools', src: 'tools/thpm-tools.js?v=2', progress: 'tools/progress.js?v=2' });
+['tools', 'habits', 'todo', 'notes'].forEach(function (id) {
+  window.THPM.register({ id: id, mount: function (el, c) { location.replace('#/academy' + (id === 'tools' ? '' : '/' + id) + (c.route ? '/' + c.route : '')); } });
+});
