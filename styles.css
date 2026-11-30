@@ -313,3 +313,4 @@ body::before{content:'';position:fixed;top:-6px;left:0;right:0;height:calc(var(-
 .lq-qs{list-style:none;padding:0!important;counter-reset:q}.lq-qs li{counter-increment:q;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);margin:0}
 .lq-qs li:first-child{border-top:0}.lq-qs li::before{content:counter(q);display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:800}
 .lesson-nav{margin-top:14px}.lesson-nav .li-tx small{order:-1}
+.ws-list{margin:4px 0 14px;font-size:15px;line-height:1.3}.li.ws{min-height:56px}.ws-a{font-weight:700;text-decoration:underline;text-underline-offset:3px}

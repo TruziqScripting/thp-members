@@ -407,7 +407,7 @@ function homeLines() {
     habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
     todo: async () => { const r = await q(sb.from('todos').select('id', { count: 'exact', head: true }).eq('done', false)); return r.error ? '' : `${r.count || 0} open`; },
     notes: async () => { const r = await q(sb.from('notes').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} notes`; },
-    lifestyle: async () => { const r = await q(sb.from('content_items').select('title,sections').eq('category', 'daily').order('publish_at', { ascending: false }).limit(1)); const d = r.data && r.data[0]; return d ? contentTitle(d) : 'Daily · Quotes · Insights'; },
+    lifestyle: async () => { const r = await q(sb.from('content_items').select('title,sections').eq('category', 'daily').order('publish_at', { ascending: false }).limit(1)); const d = r.data && r.data[0]; return d ? contentTitle(d) : 'Daily, Quotes, Insights'; },
     movement: () => pillarsOf().includes('Movement') ? 'Jouw pijler' : '',
     progress: () => { const d = Math.max(1, Math.ceil((Date.now() - new Date((S.profile && S.profile.created_at) || S.user.created_at)) / 864e5)); return `${d} ${d === 1 ? 'dag' : 'dagen'} lid`; },
     profile: () => roleOf() === 'lid' ? 'Lid' : roleOf().charAt(0).toUpperCase() + roleOf().slice(1)
@@ -478,19 +478,25 @@ function mediaHtml(url, kind) {
   return `<a class="btn btn-outline btn-block" href="${esc(url)}" target="_blank" rel="noopener">${ic(kind === 'file' ? 'notes' : 'link')}${kind === 'file' ? 'Bestand openen' : 'Openen'}</a>`;
 }
 /* Lestekst (THP Database-drafts): "> quote", alinea's, "- " en "1. " lijsten, "## " secties. Alles ge-escaped; secties inklapbaar, Jouw opdracht open. */
+/* Werkblad-regel: "Naam: #/route, voor vraag N"; alleen in-app #/-routes */
+const WS_RE = /^(.+?):\s*(#\/[a-z0-9][a-z0-9\/_-]*)\s*(?:,\s*voor\s+(vraag(?:en)?\s+[\d\s,en]+?))?\s*\.?$/i;
 function lessonBody(src) {
   const lines = String(src || '').replace(/\r/g, '').split('\n'), head = [], secs = []; let cur = null;
   lines.forEach(ln => { const m = ln.match(/^#{2,4}\s+(.+)$/); if (m) secs.push(cur = { t: m[1].trim(), l: [] }); else (cur ? cur.l : head).push(ln); });
   const blocks = ls => { const out = []; let list = null, para = [];
     const flushP = () => { if (para.length) out.push(`<p>${para.map(esc).join('<br>')}</p>`); para = []; };
-    const flushL = () => { if (list) out.push(`<${list.t} class="${list.t === 'ol' ? 'lq-qs' : ''}">${list.i.map(x => `<li>${esc(x)}</li>`).join('')}</${list.t}>`); list = null; };
+    const flushL = () => { if (!list) return;
+      const ws = list.t === 'ul' && list.i.map(x => x.match(WS_RE));
+      if (ws && ws.every(Boolean)) out.push(`<div class="list ws-list">${ws.map(w => `<a class="li ws" href="${esc(w[2])}"><span class="li-ic">${ic('notes')}</span><span class="li-tx"><b>${esc(w[1].trim())}</b>${w[3] ? `<small>${esc(w[3].replace(/^v/, 'V'))}</small>` : ''}</span>${ic('chev')}</a>`).join('')}</div>`);
+      else out.push(`<${list.t} class="${list.t === 'ol' ? 'lq-qs' : ''}">${list.i.map((x, k) => { const w = ws && ws[k]; return `<li>${w ? `<a class="ws-a" href="${esc(w[2])}">${esc(w[1].trim())}</a>${w[3] ? ` <small class="mute">${esc(w[3])}</small>` : ''}` : esc(x)}</li>`; }).join('')}</${list.t}>`);
+      list = null; };
     ls.forEach(ln => { const s = ln.trim(); let m;
       if (!s) { flushP(); flushL(); return; }
       if ((m = s.match(/^>\s?(.*)$/))) { flushP(); flushL(); out.push(`<blockquote class="lq">${esc(m[1])}</blockquote>`); return; }
       if ((m = s.match(/^[-*]\s+(.+)$/)) || (m = s.match(/^\d+[.)]\s+(.+)$/))) { flushP(); const t = /^\d/.test(s) ? 'ol' : 'ul'; if (!list || list.t !== t) { flushL(); list = { t, i: [] }; } list.i.push(m[1]); return; }
       flushL(); para.push(s); });
     flushP(); flushL(); return out.join(''); };
-  return blocks(head) + secs.map((s, i) => { const task = /^jouw opdracht/i.test(s.t); return `<details class="ls${task ? ' ls-task' : ''}"${task || i === 0 ? ' open' : ''}><summary><span>${esc(s.t)}</span>${ic('chev')}</summary><div class="ls-b">${blocks(s.l)}</div></details>`; }).join('');
+  return blocks(head) + secs.map((s, i) => { const task = /^jouw opdracht/i.test(s.t), wb = /^werkblad/i.test(s.t); return `<details class="ls${task ? ' ls-task' : ''}${wb ? ' ls-wb' : ''}"${task || wb || i === 0 ? ' open' : ''}><summary><span>${esc(s.t)}</span>${ic('chev')}</summary><div class="ls-b">${blocks(s.l)}</div></details>`; }).join('');
 }
 async function setLessonDone(id, on) {
   const r = on ? await q(sb.from('course_progress').insert({ member_id: S.user.id, lesson_id: id })) : await q(sb.from('course_progress').delete().eq('lesson_id', id).eq('member_id', S.user.id));

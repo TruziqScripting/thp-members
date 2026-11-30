@@ -1,0 +1,62 @@
+/* Courses v17: verder, voortgang per module, één-tik afvinken, lezer (quote, inklapbare secties, Jouw opdracht), escaping. Nep-Supabase met FAKE_COURSES, SW geblokkeerd, geen netwerk.
+   NODE_PATH=/workspace/thp/node_modules node test/course-test.js [repo-map] */
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { start } = require('/workspace/thp/serve.js');
+const APP = path.resolve(process.argv[2] || path.join(__dirname, '..')), PORT = +(process.env.PORT || 8963);
+let n = 0, fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
+(async () => {
+  const srv = start(APP, PORT, '/'), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await ctx.route(/vendor\/supabase-[\d.]+\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, 'fake-supabase.js'), 'utf8') }));
+  await ctx.addInitScript(() => { window.FAKE_COURSES = true; });
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const go = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(600); };
+  try {
+    await p.goto(`http://127.0.0.1:${PORT}/index.html#/home`); await p.waitForSelector('#hc .cont');
+    ok(/De THP-mentaliteit/.test(await p.textContent('#hc .cont')), 'home: Verder naar volgende open les');
+    await go('#/academy/courses');
+    ok(await p.$$eval('#app .li.crs', a => a.length) === 2, 'courses: 2 rijen');
+    ok(/1 van 3 lessen/.test(await p.textContent('#app .list')), 'courses: voortgang per course');
+    ok(/De THP-mentaliteit/.test(await p.textContent('#app .cont')), 'courses: Verder-kaart');
+    await go('#/academy/courses/the-pulse-within');
+    ok(await p.$$eval('.mod-h', a => a.map(x => x.textContent).join('|')) === 'Bewustwording0/2|Transformatie0/2', 'course: modulekoppen met teller');
+    await p.click('[data-ck="l21"]'); await p.waitForSelector('[data-ck="l21"].on');
+    ok(await p.evaluate(() => document.querySelector('.mod-h .mod-n').textContent) === '1/2', 'course: één tik vinkt af, moduleteller 1/2');
+    ok(await p.evaluate(() => document.querySelector('.mod-bar i').style.width) === '50%', 'course: modulebalk 50%');
+    ok(await p.evaluate(() => window.FAKE_DB.course_progress.some(r => r.lesson_id === 'l21')), 'course: voortgang opgeslagen');
+    await p.click('[data-ck="l21"]'); await p.waitForSelector('[data-ck="l21"]:not(.on)');
+    ok(!(await p.evaluate(() => window.FAKE_DB.course_progress.some(r => r.lesson_id === 'l21'))), 'course: nogmaals tikken maakt ongedaan');
+    const tgt = await p.evaluate(() => { const r = document.querySelector('[data-ck="l20"]').getBoundingClientRect(); return [r.width, r.height]; });
+    ok(tgt[0] >= 44 && tgt[1] >= 44, 'course: vinkje 44px');
+    await p.click('a.les-a[href$="/l20"]'); await p.waitForSelector('.reader');
+    const R = await p.evaluate(() => ({ q: (document.querySelector('.lq') || {}).textContent, d: [...document.querySelectorAll('.ls')].map(d => d.querySelector('summary').textContent + (d.open ? '+' : '-')), qs: document.querySelectorAll('.ls-task .lq-qs li').length, raw: /(^|\n)\s*(##|>)/.test(document.querySelector('.lesson').innerText), w: getComputedStyle(document.querySelector('.reader')).maxWidth }));
+    ok(R.q === 'Jij bent het beginpunt.', 'lezer: quote');
+    ok(R.d.join('|') === 'Het thema+|Wat je ontvangt-|Zo werk je deze week-|In één zin-|Werkbladen in THP Tools+|Jouw opdracht+', 'lezer: secties inklapbaar, Jouw opdracht open (' + R.d.join('|') + ')');
+    const W = await p.evaluate(() => [...document.querySelectorAll('.ls-wb a.li.ws')].map(a => [a.getAttribute('href'), a.querySelector('b').textContent, (a.querySelector('small') || {}).textContent || ''].join('|')));
+    ok(W.join(';') === '#/academy/timeline|Moment Timeline|Vraag 2;#/a/notes|Notes|', 'lezer: werkbladen als rijen (' + W.join(';') + ')');
+    ok(!/#\/academy\/timeline|#\/a\/notes/.test(await p.evaluate(() => document.querySelector('.lesson').innerText)), 'lezer: geen ruwe route-tekst');
+    ok(R.qs === 3, 'lezer: 3 vragen');
+    ok(!R.raw, 'lezer: geen ruwe markdown-tekens');
+    ok(/ch|px/.test(R.w) && R.w !== 'none', 'lezer: leesbare regellengte');
+    await p.click('.ls:nth-of-type(2) summary'); ok(await p.evaluate(() => document.querySelectorAll('.ls')[1].open), 'lezer: sectie openklappen');
+    await p.click('#md'); await p.waitForFunction(() => /Gedaan/.test(document.querySelector('#md').textContent));
+    ok(await p.evaluate(() => window.FAKE_DB.course_progress.some(r => r.lesson_id === 'l20')), 'lezer: markeer als gedaan');
+    ok(await p.$('#nx') !== null, 'lezer: volgende les');
+    await p.evaluate(() => { const l = window.FAKE_DB.course_lessons.find(x => x.id === 'l23'); l.title = '<img src=x onerror="window.__x=1">'; l.body = '> <b>q</b>\n\n## <i>h</i>\n\n- <script>window.__x=1</script>'; });
+    await go('#/academy/courses/the-pulse-within/l23'); await p.waitForTimeout(300);
+    ok(!(await p.evaluate(() => window.__x)) && !(await p.$('.lesson b, .lesson i, .lesson script, h1 img')), 'lezer: inhoud ge-escaped');
+    await p.evaluate(() => { const l = window.FAKE_DB.course_lessons.find(x => x.id === 'l22'); l.body = '## Werkbladen\n\n- Slecht: javascript:alert(1)\n- Extern: https://x.nl, voor vraag 1\n- Goed: #/a/todo, voor vraag 3'; });
+    await go('#/academy/courses/the-pulse-within/l22');
+    ok(await p.evaluate(() => [...document.querySelectorAll('.lesson a')].map(a => a.getAttribute('href')).join(',')) === '#/a/todo', 'lezer: alleen in-app #/-routes worden links');
+    await p.click('.lesson a.ws-a'); await p.waitForTimeout(500);
+    ok(await p.evaluate(() => location.hash) === '#/a/todo', 'lezer: werkblad-link navigeert');
+    await go('#/academy/courses/the-pulse-within/l20');
+    await p.click('.ls-wb a.li.ws[href="#/academy/timeline"]'); await p.waitForTimeout(500);
+    ok(await p.evaluate(() => location.hash) === '#/academy/timeline', 'lezer: werkblad-rij navigeert');
+    await go('#/profiel');
+    ok(await p.$('a[href="https://www.instagram.com/projectthp/"][rel=noopener]') && await p.$('a[href="https://truziqscripting.github.io/thp-website/"]'), 'profiel: website + Instagram');
+  } finally { await b.close(); srv.close && srv.close(); }
+  if (errs.length) fail.push('console: ' + errs.join('; '));
+  if (fail.length) { console.log('FAIL: ' + fail.join('; ')); process.exit(1); }
+  console.log(`  ✓ courses ${n}/${n}`);
+})().catch(e => { console.log('FAIL: ' + e.message); process.exit(1); });

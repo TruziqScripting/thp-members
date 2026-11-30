@@ -41,7 +41,7 @@ const DB = window.FAKE_DB = {
 };
 // Courses (alleen met window.FAKE_COURSES = true; tekststructuur zoals de THP Database-drafts: quote, intro, ##-secties, Jouw opdracht)
 if (window.FAKE_COURSES) {
-  const body = (q, intro, vr) => `> ${q}\n\n${intro}\n\n## Het thema\n\nJe staat stil bij waar je nu staat.\n\n## Wat je ontvangt\n\n- Een introvideo\n- Een werkblad\n\n## Zo werk je deze week\n\n- Dag 1: bekijk de video\n- Dag 2: vul het werkblad in\n\n## In één zin\n\n${q}\n\n## Jouw opdracht\n\n` + vr.map((v, i) => `${i + 1}. ${v}`).join('\n');
+  const body = (q, intro, vr) => `> ${q}\n\n${intro}\n\n## Het thema\n\nJe staat stil bij waar je nu staat.\n\n## Wat je ontvangt\n\n- Een introvideo\n- Een werkblad\n\n## Zo werk je deze week\n\n- Dag 1: bekijk de video\n- Dag 2: vul het werkblad in\n\n## In één zin\n\n${q}\n\n## Werkbladen in THP Tools\n\n- Moment Timeline: #/academy/timeline, voor vraag 2\n- Notes: #/a/notes\n\n## Jouw opdracht\n\n` + vr.map((v, i) => `${i + 1}. ${v}`).join('\n');
   DB.courses = [{ id: 'c1', slug: 'intro-protocol', title: 'Intro Protocol', description: 'Drie dagen kennismaken met THP.', cover_url: null, pillar: 'Academy', min_membership: 'free', sort: 1 },
     { id: 'c2', slug: 'the-pulse-within', title: 'The Pulse Within', description: 'Acht weken van bewustwording naar integratie.', cover_url: null, pillar: 'Academy', min_membership: 'free', sort: 2 }];
   DB.course_lessons = [
