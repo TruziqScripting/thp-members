@@ -966,8 +966,7 @@ async function viewProfile(el) {
     <div class="list">
       <button class="li" type="button" id="lo"><span class="li-ic">${ic('out')}</span><span class="li-tx"><b>Uitloggen</b></span></button>
       <button class="li danger" type="button" id="del"${delReq ? ' disabled' : ''}><span class="li-ic">${ic('trash')}</span><span class="li-tx"><b>Account verwijderen</b>${delReq ? `<small>Aangevraagd ${esc(fmtDate(delReq))}</small>` : ''}</span></button>
-    </div>
-    <p class="ver mute">THP Members v${esc(C.version)}</p>`;
+    </div>`;
   $('#pp', el).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; b.classList.toggle('on'); sel.has(b.dataset.p) ? sel.delete(b.dataset.p) : sel.add(b.dataset.p); };
   $('#fP', el).onsubmit = async e => {
     e.preventDefault(); const name = e.target.name.value.trim().slice(0, 60);
