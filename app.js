@@ -257,7 +257,7 @@ async function viewAcademy(el, m) {
   const sub = m && m[1] ? m[1].slice(1) : '';
   const main = THPM_ADDONS.find(a => a.id === 'academy');
   if (!sub) {
-    el.innerHTML = `<span class="eyebrow">THP Academy</span><h1 class="h1">Academy</h1><div class="hub-grid">
+    el.innerHTML = `<h1 class="h1">THP Academy</h1><div class="hub-grid">
       <a class="hub-tile wide" href="#/academy/courses"><span class="ht-ic">${ic('book')}</span><span class="ht-tx"><b>Courses</b><small data-l="c"></small></span><span class="ht-go">${ic('chev')}</span></a>
       <a class="hub-tile wide alt" href="#/academy/tools"><span class="ht-ic">${ic('tools')}</span><span class="ht-tx"><b>THP Tools</b><small data-l="t"></small></span><span class="ht-go">${ic('chev')}</span></a></div>`;
     const [cr, pr, ar] = await Promise.all([q(sb.from('courses').select('id', { count: 'exact', head: true })), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
@@ -664,7 +664,7 @@ async function viewProgress(el) {
   const wk = logs.filter(l => l.done_on >= isoDay(ws)), wkBy = {}; wk.forEach(l => { wkBy[l.habit_id] = (wkBy[l.habit_id] || 0) + 1; });
   const todoDone = todos.filter(t => t.done && t.done_at && new Date(t.done_at) >= ws).length, todoOpen = todos.filter(t => !t.done).length;
   const since = (S.profile && S.profile.created_at) || S.user.created_at;
-  $('#pg', el).innerHTML = `<div class="stats"><div class="stat hot"><b>${streak}</b><span>Dagen reeks</span></div><div class="stat"><b>${wk.length}</b><span>Habits deze week</span></div><div class="stat"><b>${rows.length}</b><span>Academy-items</span></div></div>
+  $('#pg', el).innerHTML = `<div class="stats"><div class="stat hot"><b>${streak}</b><span>Dagen reeks</span></div><div class="stat"><b>${wk.length}</b><span>Habits deze week</span></div><div class="stat"><b>${rows.length}</b><span>THP Tools-items</span></div></div>
     <div class="stats"><div class="stat"><b>${todoDone}</b><span>To do's klaar</span></div><div class="stat"><b>${cp.count || 0}</b><span>Lessen klaar</span></div><div class="stat"><b>${Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5))}</b><span>Dagen lid</span></div></div>
     <div class="sec">Habits deze week</div>${habits.length ? `<div class="list">${habits.map(h => { const n = wkBy[h.id] || 0, t = h.target_per_week || 7; return `<a class="li" href="#/a/habits"><span class="li-tx"><b>${esc(h.title)}</b><span class="bar"><i style="width:${Math.min(100, Math.round(n / t * 100))}%"></i></span></span><span class="li-meta num">${n}/${t}</span></a>`; }).join('')}</div>` : empty('habit', 'Nog geen habits')}
     <div class="sec">Academy</div><div class="list">${tools.map(t => `<a class="li" href="#/academy/${t.id.replace('academy-', '')}"><span class="li-ic">${ic(t.icon)}</span><span class="li-tx"><b>${esc(t.name)}</b></span><span class="li-meta num">${counts[t.tool] || 0}</span></a>`).join('')}</div>
