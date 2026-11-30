@@ -32,10 +32,12 @@ Trigger `on_auth_user_created` maakt de rij in `profiles` (role `lid`).
 | `feed_likes` | `post_id, member_id` (tellen + eigen like); **Realtime** | insert/delete eigen like | app |
 | `feed_comments` | `*` per post (verborgen alleen voor eigenaar/admin); **Realtime** | insert eigen; eigen of admin `delete`; admin `update hidden` | app |
 | `content` | ook `pillar` → Feed en Lifestyle/Movement-feed filteren op pijler | — | app |
-| `habits` | `id, title, pillar, target_per_week, archived, sort` (eigen) | — (THP Tools) | app leest voor Voortgang/pijlers/Home; **Habit tracker-module (THP Tools)** schrijft |
-| `habit_logs` | `habit_id, done_on` (eigen) | — (THP Tools) | idem; Voortgang = `member_academy_entries` + `habit_logs` (reeks, deze week) |
-| `todos` | `id, title, done, due_date, pillar, sort, done_at` (eigen) | — (THP Tools) | app leest voor Home/Voortgang/pijlers; **To do-module (THP Tools)** schrijft |
-| `notes` | `id, title, body, pinned, sort, created_at, updated_at` (eigen) | — (THP Tools) | app telt voor Home; **Notes-module (THP Tools)** schrijft |
+| `habits` | `id, title, pillar, target_per_week, archived, sort` (eigen) | THP Tools: insert/update/delete eigen habits (`tools/`) | app leest voor Voortgang/pijlers/Home; **Habit tracker-module (THP Tools)** schrijft |
+| `habit_logs` | `habit_id, done_on` (eigen) | THP Tools: upsert/delete eigen log per dag | idem; Voortgang = `member_academy_entries` + `habit_logs` (reeks, deze week) |
+| `todos` | `id, title, done, due_date, pillar, sort, done_at, priority, list_id` (eigen) | THP Tools: insert/update/delete (`done` alleen; `done_at` via trigger `todos_done_sync`) | app leest voor Home/Voortgang/pijlers; **To do-module (THP Tools)** schrijft |
+| `notes` | `id, title, body, pinned, sort, tags, pillar, created_at, updated_at` (eigen) | THP Tools: insert/update (autosave)/delete | app telt voor Home; **Notes-module (THP Tools)** schrijft |
+| `todo_lists` | `id, title, sort` (eigen) | THP Tools: insert/update (hernoemen, volgorde)/delete (taken blijven, `list_id` → null) | To do-module |
+| `my_progress()` | voortgang van het ingelogde lid (habits, todos, notes, streak, counts) | — | THP Tools (`THPM.toolsProgress`, met browser-fallback) |
 | `widget_today(p_key)`, `widget_check_habit(p_key, p_habit_id, p_done)` | RPC's voor de iPhone-widget (anon + widget-sleutel) | — | THP Widget |
 
 ### THP Academy → Courses (v7)
@@ -50,7 +52,7 @@ Trigger `on_auth_user_created` maakt de rij in `profiles` (role `lid`).
 Routes: `#/academy` (hub: Courses + THP Tools), `#/academy/courses[/<slug>[/<lesson-id>]]`, `#/academy/tools` (Academy-module van THP Tools, hernoemd; data-sleutels en ids ongewijzigd) met slots Habit tracker, To do en Notes.
 Let op (voor THP Database): de storage-policy `course_media_read` laat elke ingelogde gebruiker elk bestand in `course-media` lezen, ook van lessen of paid-courses die hij niet mag zien. Overweeg de policy te koppelen aan `course_lessons.file_path` + `can_see_course`.
 
-Add-on-slots (`addons.js`): `tools`, `habits`, `todo`, `notes` (Home-tegels, route `#/a/<id>[/<sub>]`, `ctx.route` = sub, `ctx.onLeave(fn)` voor opruimen, bijv. Realtime). Modules registreren met `THPM.register({ id, mount })` en gebruiken exact bovenstaande tabellen.
+Add-on-slots (`addons.js`): `tools`, `habits`, `todo`, `notes` (Home-tegels, route `#/a/<id>[/<sub>]`, `ctx.route` = sub, `ctx.onLeave(fn)` voor opruimen, bijv. Realtime). Modules registreren met `THPM.register({ id, mount })` en gebruiken exact bovenstaande tabellen. THP Tools vult `habits`, `todo` en `notes` (lazy `tools/thpm-tools.js`, zie `tools/README.md`); `#/a/tools` stuurt door naar `#/academy/tools`.
 
 **Namen van andere leden:** `profiles` is alleen leesbaar voor jezelf en admins, dus leden zien bij anderen in Chat/Feed "Lid". Voorstel aan THP Database: een RPC `member_names(p_ids uuid[]) returns table(id uuid, display_name text, role text)` (security definer in `private`-stijl, alleen naam + rol). De app gebruikt die zodra hij bestaat.
 **Feed-posten:** RLS staat elk lid toe een post te plaatsen; de app toont het invoerveld alleen aan leader/admin. Als alleen leaders/admins mogen posten, moet `feed_posts_insert` dat ook in de database afdwingen.

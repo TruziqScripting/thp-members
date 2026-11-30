@@ -45,3 +45,8 @@ window.THPM.register = function (a) {
   if (i >= 0) list[i] = Object.assign({}, list[i], a); else list.push(a);
   if (window.THPM.onRegister) window.THPM.onRegister(a);
 };
+/* THP Tools (tools/, lazy): Habit tracker, To do en Notes in de slots habits/todo/notes (#/a/<id>[/<sub>], ook via THP Academy › THP Tools).
+   'thp-tools' = dezelfde module met eigen routes onder ctx.base (bijv. Command Center); progress = THPM.toolsProgress. */
+['habits', 'todo', 'notes'].forEach(function (id) { window.THPM.register({ id: id, src: 'tools/thpm-tools.js?v=1' }); });
+window.THPM.register({ id: 'tools', mount: function () { location.replace('#/academy/tools'); } });
+window.THPM_ADDONS.push({ id: 'thp-tools', name: 'THP Tools', icon: 'tools', placement: 'tools', src: 'tools/thpm-tools.js?v=1', progress: 'tools/progress.js?v=1' });
