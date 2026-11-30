@@ -13,7 +13,7 @@
             · appTheme: true = use the host app's CSS variables (THP members app) · hideTitle: true = host already shows a heading.
    `supabase` = the app's signed-in supabase-js v2 client. Uses only:
      rpc('create_widget_key', { p_label })      → raw key (shown once; kept in memory only, never stored)
-     from('widget_keys').select + revoke (rpc 'revoke_widget_key' when present, else update({ revoked_at }) on own row via RLS)
+     from('widget_keys').select (own rows) + rpc('revoke_widget_key', { p_id }) → true when revoked
      rpc('widget_progress', { p_key })           → preview with the member's real data once a key exists
    No service key, no other members' data. */
 (function (root) {
@@ -152,13 +152,10 @@
     function revoke(id) {
       if (!sb || st.busy || !root.confirm(u().confirm)) return; st.busy = id; st.msg = ''; render();
       var mine = st.keys.some(function (k) { return k.id === id && k._mine; });
-      /* revoke_widget_key RPC if THP Database adds it (proposal), else the live RLS route: update own row's revoked_at */
+      /* revoke_widget_key(p_id) (THP Database): revokes only the member's own active key; returns true when a key was revoked. */
       sb.rpc('revoke_widget_key', { p_id: id }).then(function (r) {
-        if (r.error && (r.error.code === 'PGRST202' || /could not find|does not exist/i.test(r.error.message || '')))
-          return sb.from('widget_keys').update({ revoked_at: new Date().toISOString() }).eq('id', id);
-        return r;
-      }).then(function (r) {
-        if (r.error) throw r.error; if (mine) { st.key = null; st.live = null; } return loadKeys();
+        if (r.error) throw r.error; if (r.data !== true) throw new Error('not revoked');
+        if (mine) { st.key = null; st.live = null; } return loadKeys();
       }).catch(function () { st.msg = u().errRevoke; }).then(function () { st.busy = ''; render(); });
     }
     host.addEventListener('click', function (e) {

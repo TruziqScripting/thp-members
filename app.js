@@ -257,7 +257,9 @@ async function viewAcademy(el, m) {
 }
 async function viewAddon(el, m) {
   const a = THPM_ADDONS.find(x => x.id === m[1]);
-  el.innerHTML = backBtn() + `<h1 class="h1">${esc(a ? a.name : 'Add-on')}</h1><div id="slot"></div>`;
+  const fromProfile = a && a.placement === 'profile';
+  if (fromProfile) renderTabs('profiel');
+  el.innerHTML = (fromProfile ? backBtn('#/profiel', 'Profiel') : backBtn()) + `<h1 class="h1">${esc(a ? a.name : 'Add-on')}</h1><div id="slot"></div>`;
   if (!a || !(await mountAddon(a, $('#slot', el)))) $('#slot', el).innerHTML = empty(a ? a.icon : 'info', 'Binnenkort');
 }
 
@@ -417,5 +419,5 @@ window.THPM.onRegister = () => { if (S.booted && /^#\/(home|academy|profiel|a\/)
   if (!location.hash) location.replace(S.user ? '#/home' : '#/login');
   render();
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=4').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=5').catch(() => {});
 })();

@@ -1,6 +1,6 @@
 # iPhone-widget voor leden (THP Widget)
 
-Add-on voor het Profiel-slot (`addons.js` → `{ id: 'widget', src: 'widget/member-widget.addon.js?v=1' }`), lazy geladen.
+Add-on voor het Profiel-slot (`addons.js` → `{ id: 'widget', src: 'widget/member-widget.addon.js?v=5' }`), lazy geladen.
 Bron en tests: `/workspace/thp-member-widget` (build: `node src/build.js <deze repo>`; niet hier met de hand bewerken).
 
 | Bestand | Wat |
@@ -12,5 +12,5 @@ Bron en tests: `/workspace/thp-member-widget` (build: `node src/build.js <deze r
 | `THP-Member.js` | het Scriptable-script zelf (zonder sleutel), ook als download |
 
 Supabase: `create_widget_key(p_label)` (ingelogd), `widget_keys` select/update eigen rijen (RLS), `widget_progress(p_key)`.
-Intrekken probeert eerst `revoke_widget_key(p_id)` (voorstel aan THP Database) en valt terug op `update({ revoked_at })`.
+Intrekken: `revoke_widget_key(p_id)` (live). Let op: in thp-members is member-widget.js hierop aangepast (geen update-fallback meer).
 De ruwe sleutel staat alleen in het geheugen van de pagina en in het gekopieerde script; nooit in localStorage.
