@@ -37,6 +37,8 @@ const P = {
   trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  insta: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   shield: '<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
@@ -109,7 +111,7 @@ const ROUTES = [
   [/^#\/login$/, viewLogin, { open: true }], [/^#\/werkwijze$/, viewWerkwijze, { open: true, tab: 'profiel' }],
   [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy\/courses(\/[\w-]+)?(\/[\w-]+)?$/, viewCourses, { tab: 'academy' }], [/^#\/academy((?:\/[\w-]+){0,2})$/, viewAcademy, { tab: 'academy' }],
   [/^#\/pulse$/, viewPulse, { tab: 'feed' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'feed' }],
-  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chat(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
+  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chats?(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
   [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'feed' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
   [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/instellingen$/, viewSettings, { tab: 'profiel' }], [/^#\/instellingen\/meldingen$/, viewNotifications, { tab: 'profiel' }], [/^#\/wachtwoord$/, viewPassword, { tab: 'profiel' }], [/^#\/a\/([\w-]+)((?:\/[\w-]+)*)$/, viewAddon, { tab: 'home' }]
 ];
@@ -185,7 +187,7 @@ function viewLogin(el) {
     f.onsubmit = async e => {
       e.preventDefault(); const email = f.email.value.trim().toLowerCase();
       if (!EMAIL_RE.test(email)) { err.hidden = false; err.textContent = 'Vul een geldig e-mailadres in'; return; }
-      const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Versturen…'; err.hidden = true;
+      const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Versturen'; err.hidden = true;
       const ok = await sendCode(email, err); b.disabled = false; b.textContent = 'Stuur inloglink';
       if (ok) stepSent(email);
     };
@@ -196,7 +198,7 @@ function viewLogin(el) {
       <div class="sent">${ic('mail')}<span>${esc(email)}</span></div>
       <p class="sent-tx">Open de link in je e-mail op dit apparaat.</p>
       <details class="code-alt"><summary>Code invoeren</summary>
-        <label class="fl"><span>Code</span><input name="code" class="code-in" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="••••••"></label>
+        <label class="fl"><span>Code</span><input name="code" class="code-in" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="000000"></label>
         <button class="btn btn-primary btn-block" type="submit">Inloggen</button></details>
       <p class="err" hidden></p>
       <div class="row-btns"><button type="button" class="btn btn-ghost btn-sm" data-a="resend">Opnieuw sturen</button><button type="button" class="btn btn-ghost btn-sm" data-a="other">Ander e-mailadres</button></div></form>`;
@@ -207,7 +209,7 @@ function viewLogin(el) {
     f.onsubmit = async e => {
       e.preventDefault(); const token = f.code.value.trim();
       if (token.length < 6) { err.hidden = false; err.textContent = 'Vul de code uit de e-mail in'; return; }
-      const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Controleren…'; err.hidden = true;
+      const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Controleren'; err.hidden = true;
       const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
       b.disabled = false; b.textContent = 'Inloggen';
       if (error) { err.hidden = false; err.textContent = /expired|invalid/i.test(error.message) ? 'Code ongeldig of verlopen' : 'Inloggen mislukt'; return; }
@@ -236,7 +238,7 @@ function viewLogin(el) {
       e.preventDefault(); const email = f.email.value.trim().toLowerCase(), pw = f.pw.value;
       if (!EMAIL_RE.test(email)) return say('Vul een geldig e-mailadres in');
       if (!pw) return say('Vul je wachtwoord in');
-      const b = f.querySelector('[type=submit]'), lbl = b.textContent; b.disabled = true; b.textContent = signup ? 'Controleren…' : 'Inloggen…'; say('');
+      const b = f.querySelector('[type=submit]'), lbl = b.textContent; b.disabled = true; b.textContent = signup ? 'Controleren' : 'Inloggen'; say('');
       try {
         if (signup) {
           const bad = await checkNewPassword(pw, f.pw2.value); if (bad) return say(bad);
@@ -385,9 +387,11 @@ async function saveProfile({ name, pillars }) {
 async function viewHome(el) {
   const hr = new Date().getHours(), greet = hr < 6 ? 'Goedenacht' : hr < 12 ? 'Goedemorgen' : hr < 18 ? 'Goedemiddag' : 'Goedenavond';
   const tiles = THPM_ADDONS.filter(a => a.placement === 'home' || a.home);
-  el.innerHTML = `<div class="hub-head"><div><span class="eyebrow">${esc(fmtDate(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span><h1 class="h1">${greet}, ${esc(nameOf().split(' ')[0])}</h1></div>${roleOf() !== 'lid' ? `<span class="badge">${esc(roleOf())}</span>` : ''}</div>
+  el.innerHTML = `<div class="hub-head"><div><span class="eyebrow">${esc(fmtDate(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span><h1 class="h1">${greet}, ${esc(nameOf().split(' ')[0])}</h1></div>${roleOf() !== 'lid' ? `<span class="badge">${esc(roleOf())}</span>` : ''}</div><div id="hc"></div>
     <div class="thp-grid">${tiles.map(a => `<a class="thp-tile${a.wide ? ' thp-tile--wide' : ''}" href="${a.route || '#/a/' + a.id}" data-id="${a.id}"><span class="thp-tile__icon">${ic(a.icon)}</span><span class="thp-tile__label">${esc(a.name)}</span><span class="thp-tile__sub" data-line></span></a>`).join('')}
     ${RANK[roleOf()] >= 2 ? `<a class="thp-tile" href="${C.adminUrl}" target="_blank" rel="noopener"><span class="thp-tile__icon">${ic('shield')}</span><span class="thp-tile__label">Command Center</span><span class="thp-tile__sub">Admin</span></a>` : ''}</div>`;
+  (async () => { const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title').order('sort')), q(sb.from('course_lessons').select('id,course_id,title,sort').order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
+    if (cr.error || lr.error || pr.error) return; const hc = $('#hc', el); if (hc) hc.innerHTML = contHtml(findContinue(cr.data || [], lr.data || [], pr.data || [])); })().catch(() => {});
   const lines = homeLines();
   tiles.forEach(async a => {
     const fn = a.line || lines[a.id]; if (!fn) return;
@@ -397,13 +401,13 @@ async function viewHome(el) {
 function homeLines() {
   const today = isoDay(Date.now());
   return {
-    academy: async () => { const r = await q(sb.from('courses').select('id', { count: 'exact', head: true })); return `${r.error ? '' : (r.count || 0) + ' courses · '}THP Tools`; },
+    academy: async () => { const r = await q(sb.from('courses').select('id', { count: 'exact', head: true })); return `${r.error ? '' : (r.count || 0) + ' courses en '}THP Tools`; },
     feed: async () => { const r = await q(sb.from('feed_posts').select('created_at').order('created_at', { ascending: false }).limit(1)); return r.data && r.data[0] ? timeAgo(r.data[0].created_at) : ''; },
-    chat: async () => { const r = await q(sb.from('chat_channels').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} kanalen`; },
+    chat: () => ['leader', 'admin'].includes(roleOf()) ? 'Gesprekken' : 'Leader',
     habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
     todo: async () => { const r = await q(sb.from('todos').select('id', { count: 'exact', head: true }).eq('done', false)); return r.error ? '' : `${r.count || 0} open`; },
     notes: async () => { const r = await q(sb.from('notes').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} notes`; },
-    lifestyle: async () => { const r = await q(sb.from('content_items').select('title,sections').eq('category', 'daily').order('publish_at', { ascending: false }).limit(1)); const d = r.data && r.data[0]; return d ? contentTitle(d) : 'Daily · Quotes · Insights'; },
+    lifestyle: async () => { const r = await q(sb.from('content_items').select('title,sections').eq('category', 'daily').order('publish_at', { ascending: false }).limit(1)); const d = r.data && r.data[0]; return d ? contentTitle(d) : 'Daily, Quotes, Insights'; },
     movement: () => pillarsOf().includes('Movement') ? 'Jouw pijler' : '',
     progress: () => { const d = Math.max(1, Math.ceil((Date.now() - new Date((S.profile && S.profile.created_at) || S.user.created_at)) / 864e5)); return `${d} ${d === 1 ? 'dag' : 'dagen'} lid`; },
     profile: () => roleOf() === 'lid' ? 'Lid' : roleOf().charAt(0).toUpperCase() + roleOf().slice(1)
@@ -439,8 +443,8 @@ async function viewAcademy(el, m) {
       <a class="thp-tile thp-tile--wide thp-tile--alt" href="#/academy/tools"><span class="thp-tile__icon">${ic('tools')}</span><span class="thp-tile__label">THP Tools</span><span class="thp-tile__sub" data-l="t"></span></a></div>`;
     const [cr, pr, ar] = await Promise.all([q(sb.from('courses').select('id', { count: 'exact', head: true })), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
     const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
-    if (lc) lc.textContent = cr.error ? '' : `${cr.count || 0} courses · ${pr.count || 0} lessen klaar`;
-    if (lt) lt.textContent = `${ar.error ? "" : (ar.count || 0) + (ar.count === 1 ? " item · " : " items · ")}Habits · To do · Notes`;
+    if (lc) lc.textContent = cr.error ? '' : `${cr.count || 0} courses, ${pr.count || 0} lessen klaar`;
+    if (lt) lt.textContent = `${ar.error ? "" : (ar.count || 0) + (ar.count === 1 ? " item, " : " items, ")}Habits, To do, Notes`;
     return;
   }
   if (main && (main.mount || main.src)) {
@@ -473,39 +477,82 @@ function mediaHtml(url, kind) {
   if (/\.(jpe?g|png|gif|webp|avif)$/.test(path)) return `<img class="hero" src="${esc(url)}" alt="">`;
   return `<a class="btn btn-outline btn-block" href="${esc(url)}" target="_blank" rel="noopener">${ic(kind === 'file' ? 'notes' : 'link')}${kind === 'file' ? 'Bestand openen' : 'Openen'}</a>`;
 }
+/* Lestekst (THP Database-drafts): "> quote", alinea's, "- " en "1. " lijsten, "## " secties. Alles ge-escaped; secties inklapbaar, Jouw opdracht open. */
+/* Werkblad-regel: "Naam: #/route, voor vraag N"; alleen in-app #/-routes */
+const WS_RE = /^(.+?):\s*(#\/[a-z0-9][a-z0-9\/_-]*)\s*(?:,\s*voor\s+(vraag(?:en)?\s+[\d\s,en]+?))?\s*\.?$/i;
+function lessonBody(src) {
+  const lines = String(src || '').replace(/\r/g, '').split('\n'), head = [], secs = []; let cur = null;
+  lines.forEach(ln => { const m = ln.match(/^#{2,4}\s+(.+)$/); if (m) secs.push(cur = { t: m[1].trim(), l: [] }); else (cur ? cur.l : head).push(ln); });
+  const blocks = ls => { const out = []; let list = null, para = [];
+    const flushP = () => { if (para.length) out.push(`<p>${para.map(esc).join('<br>')}</p>`); para = []; };
+    const flushL = () => { if (!list) return;
+      const ws = list.t === 'ul' && list.i.map(x => x.match(WS_RE));
+      if (ws && ws.every(Boolean)) out.push(`<div class="list ws-list">${ws.map(w => `<a class="li ws" href="${esc(w[2])}"><span class="li-ic">${ic('notes')}</span><span class="li-tx"><b>${esc(w[1].trim())}</b>${w[3] ? `<small>${esc(w[3].replace(/^v/, 'V'))}</small>` : ''}</span>${ic('chev')}</a>`).join('')}</div>`);
+      else out.push(`<${list.t} class="${list.t === 'ol' ? 'lq-qs' : ''}">${list.i.map((x, k) => { const w = ws && ws[k]; return `<li>${w ? `<a class="ws-a" href="${esc(w[2])}">${esc(w[1].trim())}</a>${w[3] ? ` <small class="mute">${esc(w[3])}</small>` : ''}` : esc(x)}</li>`; }).join('')}</${list.t}>`);
+      list = null; };
+    ls.forEach(ln => { const s = ln.trim(); let m;
+      if (!s) { flushP(); flushL(); return; }
+      if ((m = s.match(/^>\s?(.*)$/))) { flushP(); flushL(); out.push(`<blockquote class="lq">${esc(m[1])}</blockquote>`); return; }
+      if ((m = s.match(/^[-*]\s+(.+)$/)) || (m = s.match(/^\d+[.)]\s+(.+)$/))) { flushP(); const t = /^\d/.test(s) ? 'ol' : 'ul'; if (!list || list.t !== t) { flushL(); list = { t, i: [] }; } list.i.push(m[1]); return; }
+      flushL(); para.push(s); });
+    flushP(); flushL(); return out.join(''); };
+  return blocks(head) + secs.map((s, i) => { const task = /^jouw opdracht/i.test(s.t), wb = /^werkblad/i.test(s.t); return `<details class="ls${task ? ' ls-task' : ''}${wb ? ' ls-wb' : ''}"${task || wb || i === 0 ? ' open' : ''}><summary><span>${esc(s.t)}</span>${ic('chev')}</summary><div class="ls-b">${blocks(s.l)}</div></details>`; }).join('');
+}
+async function setLessonDone(id, on) {
+  const r = on ? await q(sb.from('course_progress').insert({ member_id: S.user.id, lesson_id: id })) : await q(sb.from('course_progress').delete().eq('lesson_id', id).eq('member_id', S.user.id));
+  if (r.error) return /42501|row-level|permission|violates/i.test((r.error.code || '') + ' ' + (r.error.message || '')) ? 'locked' : 'err';
+  return 'ok';
+}
+/* Verder: volgende open les in de course waar het laatst iets is afgerond */
+function findContinue(cs, ls, prog) {
+  const done = new Set(prog.map(p => p.lesson_id)), by = id => ls.filter(l => l.course_id === id);
+  const last = prog.slice().sort((a, b) => String(b.completed_at).localeCompare(String(a.completed_at)))[0], lastL = last && ls.find(l => l.id === last.lesson_id);
+  for (const c of (lastL ? [cs.find(c => c.id === lastL.course_id)].concat(cs) : cs.filter(c => by(c.id).some(l => done.has(l.id))))) { if (!c) continue; const n = by(c.id).find(l => !done.has(l.id)); if (n) return { c, l: n }; }
+  return null;
+}
+const contHtml = k => k ? `<a class="card cont" href="#/academy/courses/${esc(k.c.slug)}/${esc(k.l.id)}"><span class="cont-tx"><span class="eyebrow">Verder</span><b>${esc(k.l.title)}</b><small>${esc(k.c.title)}</small></span><span class="cont-go">${ic('chev')}</span></a>` : '';
+const pct = (d, t) => t ? Math.round(d / t * 100) : 0;
+const coverHtml = c => c.cover_url && /^https:\/\//.test(c.cover_url) ? `<img class="li-cover" src="${esc(c.cover_url)}" alt="" loading="lazy">` : `<span class="li-cover ph">${ic('book')}</span>`;
 async function viewCourses(el, m) {
   const slug = m[1] ? m[1].slice(1) : '', lid = m[2] ? m[2].slice(1) : '';
   if (!slug) {
     el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">Courses</h1><div id="cl"><div class="skel"></div></div>`;
-    const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership').order('sort')), q(sb.from('course_lessons').select('id,course_id')), q(sb.from('course_progress').select('lesson_id'))]);
-    const done = new Set((pr.data || []).map(p => p.lesson_id)), tot = {}, dn = {};
-    (lr.data || []).forEach(l => { tot[l.course_id] = (tot[l.course_id] || 0) + 1; if (done.has(l.id)) dn[l.course_id] = (dn[l.course_id] || 0) + 1; });
-    const cs = cr.data || [];
-    $('#cl', el).innerHTML = cs.length ? cs.map(c => { const t = tot[c.id] || 0, d = dn[c.id] || 0; return `<a class="course" href="#/academy/courses/${esc(c.slug)}">${c.cover_url && /^https:\/\//.test(c.cover_url) ? `<img class="course-cover" src="${esc(c.cover_url)}" alt="" loading="lazy">` : `<span class="course-cover ph">${ic('book')}</span>`}<span class="course-tx"><span class="post-meta">${c.pillar ? `<span class="badge soft">${esc(c.pillar)}</span>` : ''}${c.min_membership === 'paid' ? '<span class="badge">Paid</span>' : ''}</span><b>${esc(c.title)}</b>${c.description ? `<small>${esc(c.description.slice(0, 110))}</small>` : ''}<span class="bar"><i style="width:${t ? Math.round(d / t * 100) : 0}%"></i></span><small class="mute">${d}/${t} lessen</small></span></a>`; }).join('') : empty('book', 'Nog geen courses');
+    const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership').order('sort')), q(sb.from('course_lessons').select('id,course_id,title,module,sort').order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
+    const prog = pr.data || [], done = new Set(prog.map(p => p.lesson_id)), ls = lr.data || [], cs = cr.data || [];
+    const by = id => ls.filter(l => l.course_id === id), cont = findContinue(cs, ls, prog);
+    $('#cl', el).innerHTML = contHtml(cont)
+      + (cs.length ? `<div class="list">${cs.map(c => { const t = by(c.id).length, d = by(c.id).filter(l => done.has(l.id)).length; return `<a class="li crs" href="#/academy/courses/${esc(c.slug)}">${coverHtml(c)}<span class="li-tx"><b>${esc(c.title)}</b><small>${d === t && t ? 'Afgerond' : `${d} van ${t} lessen`}${c.min_membership === 'paid' ? '<span class="badge">Paid</span>' : ''}</small><span class="bar"><i style="width:${pct(d, t)}%"></i></span></span>${ic('chev')}</a>`; }).join('')}</div>` : empty('book', 'Nog geen courses'));
     return;
   }
   const cr = await q(sb.from('courses').select('id,slug,title,description,cover_url,pillar').eq('slug', slug).maybeSingle());
   const c = cr.data;
   if (!c) { el.innerHTML = backBtn('#/academy/courses', 'Courses') + empty('book', 'Niet gevonden'); return; }
   const [lr, pr] = await Promise.all([q(sb.from('course_lessons').select('id,module,title,body,video_url,file_path,duration_min,sort').eq('course_id', c.id).order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
-  const ls = lr.data || [], done = new Set((pr.data || []).map(p => p.lesson_id));
+  const ls = lr.data || [], done = new Set((pr.data || []).map(p => p.lesson_id)), base = '#/academy/courses/' + esc(c.slug) + '/';
   if (!lid) {
     const mods = []; ls.forEach(l => { const k = l.module || ''; let g = mods.find(x => x.k === k); if (!g) mods.push(g = { k, ls: [] }); g.ls.push(l); });
-    const d = ls.filter(l => done.has(l.id)).length, next = ls.find(l => !done.has(l.id));
-    el.innerHTML = backBtn('#/academy/courses', 'Courses') + `${c.pillar ? `<span class="eyebrow">${esc(c.pillar)}</span>` : ''}<h1 class="h1">${esc(c.title)}</h1>
-      ${c.description ? `<p class="prose allow-select">${text(c.description)}</p>` : ''}
-      <div class="card course-prog"><span class="bar"><i style="width:${ls.length ? Math.round(d / ls.length * 100) : 0}%"></i></span><div class="compose-row"><b>${d}/${ls.length} lessen</b>${next ? `<a class="btn btn-primary btn-sm" href="#/academy/courses/${esc(c.slug)}/${next.id}">${d ? 'Verder' : 'Start'}</a>` : ''}</div></div>
-      ${mods.length ? mods.map(g => `${g.k ? `<div class="sec">${esc(g.k)}</div>` : '<div class="sec">Lessen</div>'}<div class="list">${g.ls.map(l => `<a class="li" href="#/academy/courses/${esc(c.slug)}/${l.id}"><span class="li-ic${done.has(l.id) ? ' done' : ''}">${ic(done.has(l.id) ? 'check' : l.video_url ? 'content' : 'book')}</span><span class="li-tx"><b>${esc(l.title)}</b>${l.duration_min ? `<small>${l.duration_min} min</small>` : ''}</span>${ic('chev')}</a>`).join('')}</div>`).join('') : empty('book', 'Nog geen lessen')}`;
-    return;
+    const paint = () => {
+      const d = ls.filter(l => done.has(l.id)).length, next = ls.find(l => !done.has(l.id));
+      el.innerHTML = backBtn('#/academy/courses', 'Courses') + `<h1 class="h1">${esc(c.title)}</h1>
+      ${c.description ? `<p class="lead allow-select">${esc(c.description)}</p>` : ''}
+      <div class="card course-prog"><div class="cp-row"><b>${d === ls.length && ls.length ? 'Afgerond' : `${d} van ${ls.length}`}</b><span class="mute">${pct(d, ls.length)}%</span></div><span class="bar"><i style="width:${pct(d, ls.length)}%"></i></span>${next ? `<a class="btn btn-primary btn-block" href="${base}${esc(next.id)}">${d ? 'Verder' : 'Start'}</a>` : ''}</div>
+      ${mods.length ? mods.map(g => { const gd = g.ls.filter(l => done.has(l.id)).length; return `<div class="mod-h"><span class="sec">${esc(g.k || 'Lessen')}</span><span class="mod-n">${gd}/${g.ls.length}</span></div><span class="bar mod-bar"><i style="width:${pct(gd, g.ls.length)}%"></i></span><div class="list">${g.ls.map(l => `<div class="li les${done.has(l.id) ? ' is-done' : ''}"><a class="les-a" href="${base}${esc(l.id)}"><span class="li-tx"><b>${esc(l.title)}</b>${l.duration_min ? `<small>${l.duration_min} min</small>` : ''}</span></a><button class="ck${done.has(l.id) ? ' on' : ''}" type="button" data-ck="${esc(l.id)}" aria-pressed="${done.has(l.id)}" aria-label="${done.has(l.id) ? 'Gedaan' : 'Markeer als gedaan'}">${ic('check')}</button></div>`).join('')}</div>`; }).join('') : empty('book', 'Nog geen lessen')}`;
+      el.querySelectorAll('[data-ck]').forEach(b => b.onclick = async () => {
+        const id = b.dataset.ck, on = !done.has(id); b.disabled = true;
+        const r = await setLessonDone(id, on);
+        if (r === 'ok') { on ? done.add(id) : done.delete(id); paint(); } else { b.disabled = false; toast(r === 'locked' ? 'Vergrendeld' : 'Niet opgeslagen'); }
+      });
+    };
+    paint(); return;
   }
   const i = ls.findIndex(l => l.id === lid), l = ls[i];
   if (!l) { el.innerHTML = backBtn('#/academy/courses/' + c.slug, c.title) + empty('book', 'Niet gevonden'); return; }
-  const prev = ls[i - 1], next = ls[i + 1], base = '#/academy/courses/' + esc(c.slug) + '/';
-  el.innerHTML = backBtn('#/academy/courses/' + c.slug, c.title) + `<span class="eyebrow">${esc(l.module || c.title)} · ${i + 1}/${ls.length}</span><h1 class="h1">${esc(l.title)}</h1>
+  const prev = ls[i - 1], next = ls[i + 1];
+  el.innerHTML = backBtn('#/academy/courses/' + c.slug, c.title) + `<article class="reader"><div class="rd-meta"><span class="eyebrow">${esc(l.module || c.title)}</span><span class="eyebrow">${i + 1}/${ls.length}</span></div><span class="bar rd-bar"><i style="width:${pct(i + 1, ls.length)}%"></i></span><h1 class="h1">${esc(l.title)}</h1>
     <div id="lm">${mediaHtml(l.video_url, 'video')}</div><div id="lf"></div>
-    ${l.body ? `<div class="prose allow-select">${text(l.body)}</div>` : ''}
-    <button class="btn btn-block ${done.has(l.id) ? 'btn-outline' : 'btn-primary'}" type="button" id="md">${ic('check')}${done.has(l.id) ? 'Gedaan' : 'Markeer als gedaan'}</button>
-    <div class="row-btns lesson-nav">${prev ? `<a class="btn btn-ghost btn-sm" href="${base}${prev.id}">${ic('back')}Vorige</a>` : '<span></span>'}${next ? `<a class="btn btn-ghost btn-sm" href="${base}${next.id}">Volgende${ic('chev')}</a>` : ''}</div>`;
+    ${l.body ? `<div class="lesson allow-select">${lessonBody(l.body)}</div>` : ''}
+    <button class="btn btn-block ${done.has(l.id) ? 'btn-outline' : 'btn-primary'}" type="button" id="md" aria-pressed="${done.has(l.id)}">${ic('check')}${done.has(l.id) ? 'Gedaan' : 'Markeer als gedaan'}</button>
+    ${prev || next ? `<div class="list lesson-nav">${prev ? `<a class="li" href="${base}${esc(prev.id)}">${ic('back')}<span class="li-tx"><small>Vorige</small><b>${esc(prev.title)}</b></span></a>` : ''}${next ? `<a class="li" href="${base}${esc(next.id)}" id="nx"><span class="li-tx"><small>Volgende</small><b>${esc(next.title)}</b></span>${ic('chev')}</a>` : ''}</div>` : ''}</article>`;
   if (l.file_path) {
     let s; try { s = await sb.storage.from('course-media').createSignedUrl(l.file_path, 3600); } catch (e) { s = { error: e }; }
     const lf = $('#lf', el);
@@ -514,11 +561,12 @@ async function viewCourses(el, m) {
   let isDone = done.has(l.id);
   $('#md', el).onclick = async e => {
     const b = e.currentTarget; b.disabled = true;
-    const r = isDone ? await q(sb.from('course_progress').delete().eq('lesson_id', l.id).eq('member_id', S.user.id)) : await q(sb.from('course_progress').insert({ member_id: S.user.id, lesson_id: l.id }));
+    const r = await setLessonDone(l.id, !isDone);
     b.disabled = false;
-    if (r.error) { if (/42501|row-level|permission|violates/i.test((r.error.code || '') + ' ' + (r.error.message || ''))) { b.disabled = true; b.innerHTML = ic('lock') + 'Vergrendeld'; } return; }
-    isDone = !isDone; b.className = 'btn btn-block ' + (isDone ? 'btn-outline' : 'btn-primary'); b.innerHTML = ic('check') + (isDone ? 'Gedaan' : 'Markeer als gedaan');
-    if (isDone && next) toast('Gedaan · volgende les klaar');
+    if (r === 'locked') { b.disabled = true; b.innerHTML = ic('lock') + 'Vergrendeld'; return; }
+    if (r !== 'ok') { toast('Niet opgeslagen'); return; }
+    isDone = !isDone; b.className = 'btn btn-block ' + (isDone ? 'btn-outline' : 'btn-primary'); b.setAttribute('aria-pressed', isDone); b.innerHTML = ic('check') + (isDone ? 'Gedaan' : 'Markeer als gedaan');
+    if (isDone) toast('Gedaan');
   };
 }
 async function viewAddon(el, m) {
@@ -624,184 +672,12 @@ function mountPulse(pw, retry) {
   f.src = C.pulseWidget + (document.documentElement.dataset.theme === 'dark' ? '&theme=dark' : ''); pw.replaceChildren(f);
 }
 
-/* ---------- feed ---------- */
-const PILL = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
-const pinnedOf = p => !!(p.announcement || p.is_announcement || p.pinned);
-async function feedItems(pillar) {
-  let pq = sb.from('feed_posts').select('*').order('created_at', { ascending: false }).limit(50);
-  let cq = sb.from('content').select('id,kind,title,body,pillar,published_at').order('published_at', { ascending: false }).limit(30);
-  if (pillar) { pq = pq.eq('pillar', pillar); cq = cq.eq('pillar', pillar); }
-  const [pr, cr] = await Promise.all([q(pq), q(cq)]);
-  const posts = pr.data || [], ids = posts.map(p => p.id);
-  const likes = {}, mine = new Set(), comm = {};
-  if (ids.length) {
-    const [lr, kr] = await Promise.all([q(sb.from('feed_likes').select('post_id,member_id').in('post_id', ids)), q(sb.from('feed_comments').select('post_id,hidden').in('post_id', ids))]);
-    (lr.data || []).forEach(l => { likes[l.post_id] = (likes[l.post_id] || 0) + 1; if (l.member_id === S.user.id) mine.add(l.post_id); });
-    (kr.data || []).filter(c => !c.hidden).forEach(c => { comm[c.post_id] = (comm[c.post_id] || 0) + 1; });
-    await names(posts.map(p => p.member_id));
-  }
-  const items = posts.map(p => ({ t: 'post', at: p.created_at, pin: pinnedOf(p), p, likes: likes[p.id] || 0, liked: mine.has(p.id), comments: comm[p.id] || 0 }))
-    .concat((cr.data || []).map(c => ({ t: 'content', at: c.published_at, pin: false, c })));
-  return items.sort((a, b) => (b.pin - a.pin) || (new Date(b.at) - new Date(a.at)));
-}
-function postHtml(it, detail) {
-  if (it.t === 'content') {
-    const c = it.c, b = c.body || {};
-    return `<a class="post cpost" href="#/content/${c.id}"><div class="post-meta"><span class="badge soft">${esc(c.kind)}</span>${c.pillar ? `<span class="mute">${esc(c.pillar)}</span>` : ''}<span class="mute">${c.published_at ? esc(timeAgo(c.published_at)) : ''}</span></div><b class="post-title">${esc(c.title)}</b>${bodyText(b) ? `<p class="post-snip">${esc(bodyText(b).slice(0, 140))}</p>` : ''}</a>`;
-  }
-  const p = it.p, mod = isAdmin() || p.member_id === S.user.id;
-  return `<article class="post${it.pin ? ' pinned' : ''}${p.hidden ? ' hid' : ''}" data-id="${p.id}">
-    <header class="post-head"><span class="avatar sm">${esc(initials(nm(p.member_id)))}</span><div class="ph-tx"><b>${esc(nm(p.member_id))}</b><small>${esc(timeAgo(p.created_at))}${p.pillar ? ' · ' + esc(p.pillar) : ''}</small></div>
-      ${it.pin ? `<span class="badge">${ic('pin')}Aankondiging</span>` : ''}${p.hidden ? '<span class="badge soft">Verborgen</span>' : ''}${mod ? `<button class="icon-btn" type="button" data-act="pmenu" aria-label="Meer">${ic('more')}</button>` : ''}</header>
-    <div class="post-body allow-select">${text(p.body)}</div>
-    ${p.image_url && /^https:\/\//.test(p.image_url) ? `<img class="post-img" src="${esc(p.image_url)}" alt="" loading="lazy">` : ''}
-    <footer class="post-foot"><button type="button" data-act="like" class="${it.liked ? 'on' : ''}" aria-label="Like">${ic('heart')}<span>${it.likes || ''}</span></button>${detail ? '' : `<a href="#/feed/${p.id}" aria-label="Reacties">${ic('comment')}<span>${it.comments || ''}</span></a>`}</footer></article>`;
-}
-function bindPosts(root, items, reload) {
-  root.onclick = async e => {
-    const b = e.target.closest('[data-act]'); if (!b) return;
-    const card = b.closest('[data-id]'), it = items.find(x => x.t === 'post' && x.p.id === card.dataset.id); if (!it) return;
-    e.preventDefault();
-    if (b.dataset.act === 'like') {
-      const on = !it.liked; it.liked = on; it.likes += on ? 1 : -1; b.classList.toggle('on', on); b.querySelector('span').textContent = it.likes || '';
-      const r = on ? await q(sb.from('feed_likes').insert({ post_id: it.p.id, member_id: S.user.id })) : await q(sb.from('feed_likes').delete().eq('post_id', it.p.id).eq('member_id', S.user.id));
-      if (r.error) { toast('Mislukt'); reload(); }
-    } else if (b.dataset.act === 'pmenu') {
-      const p = it.p, opts = [];
-      if (isAdmin()) opts.push(p.hidden ? ['unhide', 'Zichtbaar maken'] : ['hide', 'Verbergen']);
-      opts.push(['del', 'Verwijderen']);
-      const v = await sheet(opts.map(o => `<button class="btn ${o[0] === 'del' ? 'btn-danger' : 'btn-outline'} btn-block" data-v="${o[0]}">${o[1]}</button>`).join('') + `<button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
-      if (!v) return;
-      const r = v === 'del' ? await q(sb.from('feed_posts').delete().eq('id', p.id)) : await q(sb.from('feed_posts').update({ hidden: v === 'hide' }).eq('id', p.id));
-      toast(r.error ? 'Mislukt' : v === 'del' ? 'Verwijderd' : 'Bijgewerkt'); reload();
-    }
-  };
-}
-function eventsStrip(rows) {
-  if (!rows || !rows.length) return '';
-  return `<div class="sec">Events</div><div class="ev-strip">${rows.map(x => { const d = new Date(x.starts_at); return `<a class="ev-card" href="#/events/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small>${esc(hhmm(x.starts_at))}${x.location ? ' · ' + esc(x.location) : ''}</small></span></a>`; }).join('')}</div>`;
-}
-async function viewFeed(el, m) {
-  const id = m && m[1] ? m[1].slice(1) : '';
-  if (id) return viewPost(el, id);
-  const pill = sessionStorage.getItem('thpm-pill') || '';
-  el.innerHTML = `<h1 class="h1">Feed</h1><div class="pulse-card" id="pw"><div class="skel"></div></div><div id="evs"></div>
-    ${canPost() ? `<form class="card compose" id="cp"><textarea name="b" rows="2" maxlength="5000" placeholder="Nieuw bericht"></textarea><div class="compose-row"><div class="chips mini" id="cpp">${PILL.map(p => `<button type="button" class="chip" data-p="${p}">${p}</button>`).join('')}</div><button class="btn btn-primary btn-sm" type="submit">Plaatsen</button></div></form>` : ''}
-    <div class="chips scroll" id="pf">${[''].concat(PILL).map(p => `<button type="button" class="chip${p === pill ? ' on' : ''}" data-p="${p}">${p || 'Alles'}</button>`).join('')}</div><div id="fl"><div class="skel"></div></div>`;
-  mountPulse($('#pw', el));
-  q(sb.from('events').select('id,title,starts_at,location').gte('starts_at', new Date().toISOString()).order('starts_at').limit(10)).then(r => { const e = $('#evs', el); if (e) e.innerHTML = eventsStrip(r.data); });
-  const fl = $('#fl', el); let items = [];
-  const load = async () => { items = await feedItems(pill); if (!fl.isConnected) return; fl.innerHTML = items.length ? items.map(it => postHtml(it)).join('') : empty('feed', 'Nog geen berichten'); };
-  const reload = debounce(() => load().then(() => bindPosts(fl, items, reload)), 400);
-  await load(); bindPosts(fl, items, reload);
-  $('#pf', el).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; sessionStorage.setItem('thpm-pill', b.dataset.p); viewFeed(el); };
-  const cp = $('#cp', el);
-  if (cp) {
-    let sel = '';
-    $('#cpp', el).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; sel = sel === b.dataset.p ? '' : b.dataset.p; $('#cpp', el).querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.p === sel)); };
-    cp.onsubmit = async e => {
-      e.preventDefault(); const body = cp.b.value.trim(); if (!body) return;
-      const btn = cp.querySelector('[type=submit]'); btn.disabled = true;
-      const r = await q(sb.from('feed_posts').insert({ member_id: S.user.id, body, pillar: sel || null }));
-      btn.disabled = false; if (r.error) { toast('Plaatsen mislukt'); return; }
-      cp.b.value = ''; toast('Geplaatst'); reload();
-    };
-  }
-  live('feed', [{ table: 'feed_posts' }, { table: 'feed_likes' }, { table: 'feed_comments' }], reload);
-}
-async function viewPost(el, id) {
-  el.innerHTML = backBtn('#/feed', 'Feed') + `<div id="pp"><div class="skel"></div></div><div class="sec">Reacties</div><div id="cm"></div>
-    <form class="composer inline" id="cf"><input name="m" maxlength="2000" autocomplete="off" placeholder="Reageer"><button class="btn btn-primary send" type="submit" aria-label="Versturen">${ic('send')}</button></form>`;
-  const pp = $('#pp', el), cm = $('#cm', el);
-  let items = [];
-  const loadPost = async () => {
-    const r = await q(sb.from('feed_posts').select('*').eq('id', id).maybeSingle());
-    if (!r.data) { pp.innerHTML = empty('feed', 'Niet gevonden'); $('#cf', el).hidden = true; return; }
-    const lr = await q(sb.from('feed_likes').select('member_id').eq('post_id', id));
-    await names([r.data.member_id]);
-    items = [{ t: 'post', p: r.data, pin: pinnedOf(r.data), likes: (lr.data || []).length, liked: (lr.data || []).some(l => l.member_id === S.user.id) }];
-    pp.innerHTML = postHtml(items[0], true); bindPosts(pp, items, () => loadPost());
-  };
-  const loadComments = async () => {
-    const r = await q(sb.from('feed_comments').select('*').eq('post_id', id).order('created_at'));
-    const rows = r.data || []; await names(rows.map(c => c.member_id));
-    if (!cm.isConnected) return;
-    cm.innerHTML = rows.length ? `<div class="list">${rows.map(c => `<div class="li cmt${c.hidden ? ' hid' : ''}" data-cid="${c.id}"><span class="avatar sm">${esc(initials(nm(c.member_id)))}</span><span class="li-tx wrap"><b>${esc(nm(c.member_id))} <small class="mute">${esc(timeAgo(c.created_at))}${c.hidden ? ' · Verborgen' : ''}</small></b><span class="allow-select">${text(c.body)}</span></span>${isAdmin() || c.member_id === S.user.id ? `<button class="icon-btn" type="button" data-cm="${c.id}" aria-label="Meer">${ic('more')}</button>` : ''}</div>`).join('')}</div>` : empty('comment', 'Nog geen reacties');
-    cm.onclick = async e => {
-      const b = e.target.closest('[data-cm]'); if (!b) return; const c = rows.find(x => x.id === b.dataset.cm); if (!c) return;
-      const opts = []; if (isAdmin()) opts.push(c.hidden ? ['unhide', 'Zichtbaar maken'] : ['hide', 'Verbergen']); opts.push(['del', 'Verwijderen']);
-      const v = await sheet(opts.map(o => `<button class="btn ${o[0] === 'del' ? 'btn-danger' : 'btn-outline'} btn-block" data-v="${o[0]}">${o[1]}</button>`).join('') + `<button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
-      if (!v) return;
-      const x = v === 'del' ? await q(sb.from('feed_comments').delete().eq('id', c.id)) : await q(sb.from('feed_comments').update({ hidden: v === 'hide' }).eq('id', c.id));
-      toast(x.error ? 'Mislukt' : 'Bijgewerkt'); loadComments();
-    };
-  };
-  await Promise.all([loadPost(), loadComments()]);
-  const cf = $('#cf', el);
-  cf.onsubmit = async e => {
-    e.preventDefault(); const body = cf.m.value.trim(); if (!body) return;
-    const r = await q(sb.from('feed_comments').insert({ post_id: id, member_id: S.user.id, body }));
-    if (r.error) { toast('Reageren mislukt'); return; } cf.m.value = ''; loadComments();
-  };
-  live('post', [{ table: 'feed_comments', filter: 'post_id=eq.' + id }], debounce(loadComments, 300));
-  live('postl', [{ table: 'feed_likes', filter: 'post_id=eq.' + id }], debounce(loadPost, 300));
-}
-
-/* ---------- chat ---------- */
-async function viewChat(el, m) {
-  const slug = m && m[1] ? m[1].slice(1) : '';
-  const r = await q(sb.from('chat_channels').select('id,slug,name,min_role').order('created_at'));
-  const chans = r.data || [];
-  if (!slug) {
-    el.innerHTML = `<h1 class="h1">Chat</h1>` + (chans.length ? `<div class="list">${chans.map(c => `<a class="li" href="#/chat/${esc(c.slug)}"><span class="li-ic">${ic(c.slug === 'lifestyle' ? 'leaf' : c.slug === 'movement' ? 'run' : c.slug === 'leaders' ? 'shield' : 'chat')}</span><span class="li-tx"><b>${esc(c.name)}</b><small data-last="${c.id}"></small></span>${ic('chev')}</a>`).join('')}</div>` : empty('chat', 'Nog geen kanalen'));
-    chans.forEach(async c => {
-      const x = await q(sb.from('chat_messages').select('member_id,body,created_at').eq('channel_id', c.id).eq('deleted', false).order('created_at', { ascending: false }).limit(1));
-      const s = el.querySelector(`[data-last="${c.id}"]`), l = x.data && x.data[0];
-      if (s && l) { await names([l.member_id]); s.textContent = `${nm(l.member_id)}: ${l.body.slice(0, 60)}`; }
-    });
-    return;
-  }
-  const c = chans.find(x => x.slug === slug);
-  if (!c) { el.innerHTML = backBtn('#/chat', 'Chat') + empty('chat', 'Niet gevonden'); return; }
-  el.className = 'page chat';
-  el.innerHTML = `${backBtn('#/chat', 'Chat')}<h1 class="h1 chat-title">${esc(c.name)}</h1><div class="msgs" id="msgs"><div class="skel"></div></div>
-    <form class="composer" id="cmp"><input name="m" maxlength="2000" autocomplete="off" enterkeyhint="send" placeholder="Bericht"><button class="btn btn-primary send" type="submit" aria-label="Versturen">${ic('send')}</button></form>`;
-  const fc = $('#cmp', el); fc.classList.add('fixed'); document.body.appendChild(fc);
-  document.body.classList.add('has-composer'); CLEAN.push(() => { document.body.classList.remove('has-composer'); fc.remove(); });
-  const box = $('#msgs', el), msgs = new Map();
-  const draw = (stick) => {
-    const list = [...msgs.values()].filter(x => !x.deleted).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-    let day = '', prev = '';
-    box.innerHTML = list.length ? list.map(x => {
-      const d = new Date(x.created_at).toDateString(), own = x.member_id === S.user.id, sep = d !== day; day = d;
-      const showName = !own && (sep || prev !== x.member_id); prev = x.member_id;
-      return `${sep ? `<div class="day">${esc(fmtDate(x.created_at, { weekday: 'short', day: 'numeric', month: 'short' }))}</div>` : ''}<div class="msg${own ? ' own' : ''}" data-mid="${x.id}">${showName ? `<b class="who">${esc(nm(x.member_id))}</b>` : ''}<div class="bubble allow-select">${text(x.body)}</div><small>${esc(hhmm(x.created_at))}</small></div>`;
-    }).join('') : empty('chat', 'Nog geen berichten');
-    const near = stick || (window.innerHeight + window.scrollY >= document.body.scrollHeight - 160);
-    if (near) requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
-  };
-  const r2 = await q(sb.from('chat_messages').select('id,member_id,body,deleted,created_at').eq('channel_id', c.id).eq('deleted', false).order('created_at', { ascending: false }).limit(100));
-  (r2.data || []).forEach(x => msgs.set(x.id, x)); await names([...msgs.values()].map(x => x.member_id)); draw(true);
-  live('chat', [{ table: 'chat_messages', filter: 'channel_id=eq.' + c.id }], async pl => {
-    if (pl.eventType === 'DELETE') msgs.delete(pl.old.id); else { await names([pl.new.member_id]); msgs.set(pl.new.id, pl.new); }
-    if (box.isConnected) draw(pl.new && pl.new.member_id === S.user.id);
-  });
-  box.onclick = async e => {
-    const mEl = e.target.closest('[data-mid]'); if (!mEl) return; const x = msgs.get(mEl.dataset.mid); if (!x) return;
-    if (!(isAdmin() || x.member_id === S.user.id)) return;
-    const v = await sheet(`<button class="btn btn-danger btn-block" data-v="del">Verwijderen</button><button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
-    if (v !== 'del') return;
-    const rr = await q(sb.from('chat_messages').update({ deleted: true }).eq('id', x.id));
-    if (rr.error) toast('Mislukt'); else { x.deleted = true; draw(); }
-  };
-  const f = fc;
-  f.onsubmit = async e => {
-    e.preventDefault(); const body = f.m.value.trim(); if (!body) return;
-    f.m.value = ''; const rr = await q(sb.from('chat_messages').insert({ channel_id: c.id, member_id: S.user.id, body }).select('id,member_id,body,deleted,created_at').single());
-    if (rr.error) { toast('Versturen mislukt'); f.m.value = body; return; }
-    msgs.set(rr.data.id, rr.data); draw(true); f.m.focus();
-  };
-}
+/* ---------- feed + chat (modules feed.js / chat.js) ---------- */
+let _comm = null;
+const COMM = () => _comm || (_comm = (() => { const c = { sb, S, $, q, esc, ic, empty, backBtn, sheet, toast, go, names, nm, isAdmin, timeAgo, hhmm, text, live, debounce, fmtDate, initials, bodyText, CLEAN }; const f = window.THPM_FEED(c); return { ...f, ...window.THPM_CHAT({ ...c, ...f }) }; })());
+function viewFeed(el, m) { return COMM().viewFeed(el, m); }
+function viewChat(el, m) { return COMM().viewChat(el, m); }
+const feedItems = p => COMM().feedItems(p), postHtml = (it, d) => COMM().postHtml(it, d), bindPosts = (r, i, f) => COMM().bindPosts(r, i, f);
 
 /* ---------- pillars ---------- */
 const weekStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -809,7 +685,7 @@ const isoDay = d => { const x = new Date(d); return x.getFullYear() + '-' + Stri
 async function viewPillar(el, m) {
   const P = m[1] === 'movement' ? 'Movement' : 'Lifestyle', slug = P.toLowerCase();
   el.innerHTML = (slug === 'lifestyle' ? backBtn('#/lifestyle', 'THP Lifestyle') : backBtn()) + `<span class="eyebrow">Pijler</span><h1 class="h1">${P}</h1>
-    <div class="row-tiles"><a class="mini-tile" href="#/chat/${slug}">${ic('chat')}<span>Chat</span></a><a class="mini-tile" href="#/a/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/a/todo">${ic('check')}<span>To do</span></a></div>
+    <div class="row-tiles"><a class="mini-tile" href="#/chat">${ic('chat')}<span>Leader</span></a><a class="mini-tile" href="#/a/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/a/todo">${ic('check')}<span>To do</span></a></div>
     <div class="sec">Habits</div><div id="ph"><div class="skel"></div></div><div class="sec">To do</div><div id="pt"></div><div class="sec">Feed</div><div id="pf"><div class="skel"></div></div>`;
   const ws = isoDay(weekStart());
   const [hr, lr, tr] = await Promise.all([
@@ -861,7 +737,7 @@ async function viewLifestyle(el, m) {
 async function viewLifestyleHub(el) {
   el.innerHTML = backBtn() + `<span class="eyebrow">Pijler</span><h1 class="h1">THP Lifestyle</h1>
     <div class="thp-grid">${Object.entries(CSECT).map(([k, s]) => `<a class="thp-tile" href="#/lifestyle/${k}" data-id="${k}"><span class="thp-tile__icon">${ic(s.icon)}</span><span class="thp-tile__label">${s.name}</span><span class="thp-tile__sub" data-line></span></a>`).join('')}
-    <a class="thp-tile" href="#/pijler/lifestyle"><span class="thp-tile__icon">${ic('leaf')}</span><span class="thp-tile__label">Habits & to do</span><span class="thp-tile__sub">Chat · Feed</span></a></div>
+    <a class="thp-tile" href="#/pijler/lifestyle"><span class="thp-tile__icon">${ic('leaf')}</span><span class="thp-tile__label">Habits & to do</span><span class="thp-tile__sub">Lifestyle</span></a></div>
     <div class="sec">Vandaag</div><div id="ltd"><div class="skel"></div></div>`;
   const [dr, lang] = await Promise.all([q(sb.from('content_items').select(CCOLS).eq('category', 'daily').order('publish_at', { ascending: false }).limit(1)), pulseLang()]);
   const qr = await q(sb.rpc('daily_pulse_quote', { p_lang: lang }));
@@ -948,7 +824,7 @@ async function viewProfile(el) {
   const dr = await q(sb.from('deletion_requests').select('requested_at').eq('member_id', S.user.id).maybeSingle());
   const delReq = dr.data && dr.data.requested_at;
   const pf = S.profile || {}, paid = pf.membership === 'paid' && (!pf.membership_until || new Date(pf.membership_until) > new Date());
-  const memTxt = paid ? 'Betaald' + (pf.membership_until ? ' · tot ' + fmtDate(pf.membership_until) : '') : 'Gratis';
+  const memTxt = paid ? 'Betaald' + (pf.membership_until ? ' tot ' + fmtDate(pf.membership_until) : '') : 'Gratis';
   el.innerHTML = `<div class="prof-head"><span class="avatar lg">${esc(initials(nameOf()))}</span><div><h1 class="h1">${esc(nameOf())}</h1><span class="mute">${esc(S.user.email || '')}</span></div><span class="badge">${esc(roleOf())}</span></div>
     <form class="card form" id="fP" novalidate>
       <label class="fl"><span>Naam</span><input name="name" maxlength="60" value="${esc(nameOf())}"></label>
@@ -961,6 +837,11 @@ async function viewProfile(el) {
       <label class="li"><span class="li-ic">${ic('moon')}</span><span class="li-tx"><b>Donker</b></span><span class="switch"><input type="checkbox" id="dk"${dark ? ' checked' : ''}><i></i></span></label>
       ${slots.map(a => `<a class="li" href="#/a/${a.id}"><span class="li-ic">${ic(a.icon)}</span><span class="li-tx"><b>${esc(a.name)}</b></span>${a.mount || a.src ? ic('chev') : '<span class="li-meta">Binnenkort</span>'}</a>`).join('')}
       <a class="li" href="#/instellingen"><span class="li-ic">${ic('gear')}</span><span class="li-tx"><b>Instellingen</b></span>${ic('chev')}</a>
+    </div>
+    <div class="sec">Project THP</div>
+    <div class="list">
+      <a class="li" href="https://truziqscripting.github.io/thp-website/" target="_blank" rel="noopener"><span class="li-ic">${ic('globe')}</span><span class="li-tx"><b>Website</b></span>${ic('chev')}</a>
+      <a class="li" href="https://www.instagram.com/projectthp/" target="_blank" rel="noopener"><span class="li-ic">${ic('insta')}</span><span class="li-tx"><b>Instagram</b><small>@projectthp</small></span>${ic('chev')}</a>
     </div>
     <div class="sec">Account</div>
     <div class="list">

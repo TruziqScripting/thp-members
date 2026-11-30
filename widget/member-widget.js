@@ -23,29 +23,29 @@
   /* gedeelde dialogen uit ui.js (THPM.ui); de eigen fallback is weg sinds ui.js in de app zit */
   function thpUi() { return (window.THPM && window.THPM.ui) || (window.THP && window.THP.ui); }
   var UI = {
-    en: { title: 'Your iPhone widget', lead: 'Your THP Tools progress, today\'s habits and to-do\'s, your next event and the Daily Pulse on your home and lock screen.',
+    en: { title: 'Your iPhone widget', lead: 'Your progress, today and the Daily Pulse on your home and lock screen.',
       s1: 'Options', s2: 'Widget key', s3: 'Install', type: 'Widget', types: { progress: 'Progress', today: 'Today', combo: 'Both' },
-      typeHint: { progress: 'THP Tools progress, Courses (once available), next event and the Daily Pulse.', today: 'Today\'s habits and open to-do\'s. Tap a habit in the widget to tick it off.', combo: 'Large widget: progress + today. Small and medium show Today.' }, lang: 'Language', theme: 'Colour', quote: 'Daily Pulse quote', size: 'Preview',
+      typeHint: { progress: 'THP Tools progress, Courses (once available), next event and the Daily Pulse.', today: 'Today\'s habits and open to-do\'s. Tap a habit in the widget to tick it off.', combo: 'Large shows progress and today. Small and medium show today.' }, lang: 'Language', theme: 'Colour', quote: 'Daily Pulse', size: 'Size',
       themes: { auto: 'Auto', dark: 'Black', light: 'White' }, on: 'On', off: 'Off', lock: 'Lock',
-      sample: 'Example data — create a key to see your own.', live: 'Your real data', make: 'Create widget key', making: 'Creating…',
-      keyReady: 'Key ready. It goes into your script and is shown only now — copy the script before you leave this page.',
-      keyHint: 'A widget key can only read your own progress, habits and to-do\'s, and tick today\'s habits on or off. Nothing else. Revoke it any time, e.g. for a lost phone.',
+      sample: 'Example data. Create a key to see your own.', live: 'Your real data', make: 'Create widget key', making: 'Creating…',
+      keyReady: 'Key ready. Copy your script now. The key is shown only once.',
+      keyHint: 'A key only reads your own progress, habits and to-do\'s and can tick today\'s habits. Revoke it any time.',
       keys: 'Your keys', none: 'No keys yet.', active: 'Active', revoked: 'Revoked', revoke: 'Revoke', revoking: 'Revoking…',
-      confirm: 'Widgets that use it stop updating straight away. This can\'t be undone.', confirmTitle: 'Revoke this key?', cancel: 'Cancel', thisOne: 'in this script',
-      copy: 'Copy my script', needKey: 'Create a widget key first', ok: 'Copied ✓ — paste it in Scriptable', err: 'Copy failed — try again',
-      steps: ['Install the free app <b>Scriptable</b> from the App Store.', 'In Scriptable tap <b>+</b>, name it exactly <b>THP-Member</b> and paste.', 'Run it once. Then long-press your home screen → <b>+</b> → Scriptable → pick a size → <b>Edit widget</b> → Script: THP-Member.'],
+      confirm: 'Widgets that use it stop updating straight away. This can\'t be undone.', confirmTitle: 'Revoke this key?', cancel: 'Cancel', how: 'How to install', thisOne: 'in this script',
+      copy: 'Copy my script', needKey: 'Create a widget key first', ok: 'Copied. Paste it in Scriptable.', err: 'Copy failed. Try again.',
+      steps: ['Install the free app <b>Scriptable</b> from the App Store.', 'In Scriptable tap <b>+</b>, name it exactly <b>THP-Member</b> and paste.', 'Run it once. Long-press your home screen, tap <b>+</b>, choose Scriptable and a size, then <b>Edit widget</b> and pick THP-Member as the script.'],
       errLoad: 'Could not load your keys.', errMake: 'Could not create a key. Are you signed in?', errRevoke: 'Could not revoke the key.', created: 'Created ' },
-    nl: { title: 'Jouw iPhone-widget', lead: 'Je THP Tools-voortgang, je habits en to-do\'s van vandaag, je volgende event en de Daily Pulse op je beginscherm en vergrendelscherm.',
+    nl: { title: 'Jouw iPhone-widget', lead: 'Je voortgang, je dag en de Daily Pulse op je begin- en vergrendelscherm.',
       s1: 'Opties', s2: 'Widget-sleutel', s3: 'Installeren', type: 'Widget', types: { progress: 'Voortgang', today: 'Vandaag', combo: 'Beide' },
-      typeHint: { progress: 'THP Tools-voortgang, Courses (zodra beschikbaar), volgende event en de Daily Pulse.', today: 'Je habits van vandaag en open to-do\'s. Tik in de widget op een habit om hem af te vinken.', combo: 'Grote widget: voortgang + vandaag. Klein en middel tonen Vandaag.' }, lang: 'Taal', theme: 'Kleur', quote: 'Daily Pulse-quote', size: 'Voorbeeld',
+      typeHint: { progress: 'THP Tools-voortgang, Courses (zodra beschikbaar), volgende event en de Daily Pulse.', today: 'Je habits van vandaag en open to-do\'s. Tik in de widget op een habit om hem af te vinken.', combo: 'Groot toont voortgang en vandaag. Klein en middel tonen vandaag.' }, lang: 'Taal', theme: 'Kleur', quote: 'Daily Pulse', size: 'Formaat',
       themes: { auto: 'Auto', dark: 'Zwart', light: 'Wit' }, on: 'Aan', off: 'Uit', lock: 'Lock',
-      sample: 'Voorbeelddata — maak een sleutel om je eigen data te zien.', live: 'Jouw echte data', make: 'Maak widget-sleutel', making: 'Bezig…',
-      keyReady: 'Sleutel klaar. Hij gaat in je script en wordt alleen nu getoond — kopieer het script voordat je deze pagina verlaat.',
-      keyHint: 'Een widget-sleutel kan alleen je eigen voortgang, habits en to-do\'s lezen en de habits van vandaag aan- of uitvinken. Verder niets. Trek hem in wanneer je wilt, bijvoorbeeld bij een verloren telefoon.',
+      sample: 'Voorbeelddata. Maak een sleutel om je eigen data te zien.', live: 'Jouw echte data', make: 'Maak widget-sleutel', making: 'Bezig…',
+      keyReady: 'Sleutel klaar. Kopieer nu je script. De sleutel zie je maar één keer.',
+      keyHint: 'Een sleutel leest alleen je eigen voortgang, habits en to-do\'s en kan de habits van vandaag afvinken. Intrekken kan altijd.',
       keys: 'Jouw sleutels', none: 'Nog geen sleutels.', active: 'Actief', revoked: 'Ingetrokken', revoke: 'Intrekken', revoking: 'Intrekken…',
-      confirm: 'Widgets die hem gebruiken stoppen meteen met bijwerken. Dit kun je niet terugdraaien.', confirmTitle: 'Deze sleutel intrekken?', cancel: 'Annuleren', thisOne: 'in dit script',
-      copy: 'Kopieer mijn script', needKey: 'Maak eerst een widget-sleutel', ok: 'Gekopieerd ✓ — plak het in Scriptable', err: 'Kopiëren mislukt — probeer opnieuw',
-      steps: ['Installeer de gratis app <b>Scriptable</b> uit de App Store.', 'Tik in Scriptable op <b>+</b>, noem het precies <b>THP-Member</b> en plak.', 'Voer het één keer uit. Houd dan je beginscherm ingedrukt → <b>+</b> → Scriptable → kies een formaat → <b>Wijzig widget</b> → Script: THP-Member.'],
+      confirm: 'Widgets die hem gebruiken stoppen meteen met bijwerken. Dit kun je niet terugdraaien.', confirmTitle: 'Deze sleutel intrekken?', cancel: 'Annuleren', how: 'Zo installeer je hem', thisOne: 'in dit script',
+      copy: 'Kopieer mijn script', needKey: 'Maak eerst een widget-sleutel', ok: 'Gekopieerd. Plak het in Scriptable.', err: 'Kopiëren mislukt. Probeer opnieuw.',
+      steps: ['Installeer de gratis app <b>Scriptable</b> uit de App Store.', 'Tik in Scriptable op <b>+</b>, noem het precies <b>THP-Member</b> en plak.', 'Voer het één keer uit. Houd je beginscherm ingedrukt, tik op <b>+</b>, kies Scriptable en een formaat, dan <b>Wijzig widget</b> en kies THP-Member als script.'],
       errLoad: 'Je sleutels konden niet geladen worden.', errMake: 'Sleutel maken lukte niet. Ben je ingelogd?', errRevoke: 'Intrekken lukte niet.', created: 'Gemaakt ' }
   };
   var MONTHS = { en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], nl: ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'] };
@@ -107,28 +107,29 @@
       var keys = st.keys.length ? st.keys.map(function (k) {
         var mine = st.key && k._mine;
         return '<li class="' + (k.revoked_at ? 'rev' : '') + '"><div><b>' + esc(k.label || 'iPhone') + '</b>' + (mine ? ' <span class="thpmw-tag">' + esc(t.thisOne) + '</span>' : '') +
-          '<small>' + esc(t.created + fmt(k.created_at)) + ' · ' + esc(k.revoked_at ? t.revoked : t.active) + '</small></div>' +
+          '<small>' + esc(t.created + fmt(k.created_at)) + ', ' + esc(k.revoked_at ? t.revoked : t.active).toLowerCase() + '</small></div>' +
           (k.revoked_at ? '' : '<button type="button" class="thpmw-ghost" data-revoke="' + esc(k.id) + '"' + (st.busy ? ' disabled' : '') + '>' + esc(st.busy === k.id ? t.revoking : t.revoke) + '</button>') + '</li>'; }).join('')
         : '<li class="thpmw-empty">' + esc(t.none) + '</li>';
+      var row = function (lbl, ctl, extra) { return '<li class="thpmw-row' + (extra || '') + '"><span class="thpmw-rl">' + esc(lbl) + '</span>' + ctl + '</li>'; };
       host.innerHTML =
-        '<header class="thpmw-head"><div class="thpmw-brand">' + THPMW_LOGO + '<svg class="thpmw-pulse" viewBox="0 0 120 16" aria-hidden="true"><path d="M0 8h46l5-6 6 12 5-9 3 3h55" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg></div>' +
-        (opts.hideTitle ? '' : '<h2>' + esc(t.title) + '</h2>') + '<p>' + esc(t.lead) + '</p></header>' +
-        '<section class="thpmw-card"><h3><span>01</span>' + esc(t.s1) + '</h3>' +
-        '<label>' + esc(t.type) + '</label>' + seg('type', [['progress', t.types.progress], ['today', t.types.today], ['combo', t.types.combo]]) +
-        '<p class="thpmw-note thpmw-typehint">' + esc(t.typeHint[st.type]) + '</p>' +
-        '<label>' + esc(t.lang) + '</label>' + seg('lang', [['en', 'English'], ['nl', 'Nederlands']]) +
-        '<label>' + esc(t.theme) + '</label>' + seg('theme', thm) +
-        (st.type === 'today' ? '' : '<label>' + esc(t.quote) + '</label>' + seg('quote', [['true', t.on], ['false', t.off]])) +
-        '<label>' + esc(t.size) + '</label>' + seg('size', [['small', 'S'], ['medium', 'M'], ['large', 'L'], ['lock', t.lock]]) +
+        '<header class="thpmw-head">' + (opts.hideTitle ? '' : '<div class="thpmw-brand">' + THPMW_LOGO + '<svg class="thpmw-pulse" viewBox="0 0 120 16" aria-hidden="true"><path d="M0 8h46l5-6 6 12 5-9 3 3h55" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg></div><h2>' + esc(t.title) + '</h2>') + '<p>' + esc(t.lead) + '</p></header>' +
         '<div class="thpmw-stage thpmw-stage-' + st.size + (st.theme === 'light' || (st.theme === 'auto' && !sysDark()) ? ' lightbg' : '') + '" id="thpmwStage" aria-live="polite"></div>' +
-        '<p class="thpmw-note">' + esc(st.live ? t.live : t.sample) + '</p></section>' +
-        '<section class="thpmw-card"><h3><span>02</span>' + esc(t.s2) + '</h3><p class="thpmw-note">' + esc(t.keyHint) + '</p>' +
-        (st.key ? '<p class="thpmw-ok">' + esc(t.keyReady) + '</p>' : '<button type="button" class="thpmw-btn2" data-make' + (st.busy ? ' disabled' : '') + '>' + esc(st.busy === 'make' ? t.making : t.make) + '</button>') +
+        '<p class="thpmw-note thpmw-src">' + esc(st.live ? t.live : t.sample) + '</p>' +
+        '<section class="thpmw-group"><h3>' + esc(t.s1) + '</h3><ul class="thpmw-list">' +
+        row(t.type, seg('type', [['progress', t.types.progress], ['today', t.types.today], ['combo', t.types.combo]])) +
+        '<li class="thpmw-hint">' + esc(t.typeHint[st.type]) + '</li>' +
+        row(t.size, seg('size', [['small', 'S'], ['medium', 'M'], ['large', 'L'], ['lock', t.lock]])) +
+        row(t.theme, seg('theme', thm)) +
+        row(t.lang, seg('lang', [['en', 'English'], ['nl', 'Nederlands']])) +
+        (st.type === 'today' ? '' : row(t.quote, seg('quote', [['true', t.on], ['false', t.off]]))) +
+        '</ul></section>' +
+        '<section class="thpmw-group"><h3>' + esc(t.s2) + '</h3><ul class="thpmw-list thpmw-keys">' + keys +
+        '</ul>' + (st.key ? '<p class="thpmw-ok">' + esc(t.keyReady) + '</p>' : '<button type="button" class="thpmw-btn2" data-make' + (st.busy ? ' disabled' : '') + '>' + esc(st.busy === 'make' ? t.making : t.make) + '</button>') +
         (st.msg ? '<p class="thpmw-err" role="alert">' + esc(st.msg) + '</p>' : '') +
-        '<label>' + esc(t.keys) + '</label><ul class="thpmw-keys">' + keys + '</ul></section>' +
-        '<section class="thpmw-card"><h3><span>03</span>' + esc(t.s3) + '</h3>' +
+        '<p class="thpmw-foot">' + esc(t.keyHint) + '</p></section>' +
+        '<section class="thpmw-group"><h3>' + esc(t.s3) + '</h3>' +
         '<button type="button" class="thpmw-copy" data-copy' + (st.key ? '' : ' disabled') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>' + esc(st.key ? t.copy : t.needKey) + '</span></button>' +
-        '<ol class="thpmw-steps">' + t.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol></section>';
+        '<details class="thpmw-how"' + (st.howOpen ? ' open' : '') + '><summary>' + esc(t.how) + '</summary><ol class="thpmw-steps">' + t.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol></details></section>';
       preview();
     }
     var seq = 0;
@@ -155,7 +156,7 @@
     }
     function make() {
       if (!sb || st.busy) return; st.busy = 'make'; st.msg = ''; render();
-      var n = new Date(), label = 'iPhone · ' + n.getDate() + ' ' + MONTHS[st.lang][n.getMonth()];
+      var n = new Date(), label = 'iPhone ' + n.getDate() + ' ' + MONTHS[st.lang][n.getMonth()];
       var before = st.keys.map(function (k) { return k.id; });
       sb.rpc('create_widget_key', { p_label: label }).then(function (r) {
         if (r.error || !/^[0-9a-f]{64}$/i.test(r.data || '')) throw r.error || new Error('bad key');
@@ -198,6 +199,7 @@
         });
       }
     });
+    host.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('thpmw-how')) st.howOpen = e.target.open; }, true);
     host.addEventListener('keydown', function (e) {
       var b = e.target.closest && e.target.closest('.thpmw-seg button'); if (!b || !/^Arrow(Left|Right)$/.test(e.key)) return;
       var bs = [].slice.call(b.parentNode.querySelectorAll('button')), i = bs.indexOf(b) + (e.key === 'ArrowRight' ? 1 : -1); bs[(i + bs.length) % bs.length].click(); e.preventDefault();
