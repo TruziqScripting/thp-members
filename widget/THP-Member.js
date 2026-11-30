@@ -23,7 +23,17 @@ const APP_URL = "";           // tapping the widget opens this (the THP members 
 const RPC = "https://jspsfhpuxuqzimhobhfv.supabase.co/rest/v1/rpc/"; // widget_progress · widget_today · widget_check_habit · daily_pulse_quote
 const PUBLIC_KEY = "sb_publishable_JiKTqi1h-CSCGFnQT-OyeQ_WZn5I3C2"; // public client key, not a secret
 const REFRESH_MIN = 30;
-const MARK = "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";
+// Official THP monogram (white + black 3x PNG from the official SVG), see src/mark.js
+const LOGO = {
+  markW: "iVBORw0KGgoAAAANSUhEUgAAAH4AAAA8CAYAAACgsw7vAAAFFElEQVR4nOyda4hUZRjH/2fablgG3cSiLIoukGJaFtjFL0X3qOhLRBFp0A0K8UOBZlBG0ZeIvlWYQX0oTJQKUUq671ZWWlRb1kKlJdnFtLy0jr9nztlxHXfX3Zn3PXvOO+8P/j4zZ8bZc57/ed+Zc877vKejWq12STpX5WMD2ojWoeVoSZIkGxUZFgnGv0G8XOWnip5Dc9gB/lJkSCpovcIgQTPROnbm6xQZEjP+G4XFkWgx5s9TZFCsqz+Z+IPC5Fm6/VmK7EOFxPxI/EJhMpMd+0FF9qGSxScVLo9i/gxF9sJ+EInEWOxGpypMuujZzlOkTq3FkxQ7FLpT4TKNnftqRer0dfVm/krCfQqXWxSpkzQuoGXMJzyk8NjMzn2EIjUqjQtIznzCrQqPsezUFytSozLQQsxfRDgdLVFYnKZIjcpgL2B+N7JTn1PQY2itys8ERWokI3y//QY4iXAsOgWdpfTK3iXKB+uBPkVr0GaNnPW2QzcuZJts5x6bPT0BHaWRsx19rXzYijaZ2J6/1QQjNn4gSNyFhBflr0W9hW5nI3vkAdb/I0JZj/N/R0vRa2gFOdo+nP/kxHiD5B1O6ERnyi0L2Zjb5BHWfTXhbJWfX9Fs8vXS/t7ozHiDBE4mfCZ32MWjSWzIVnmE9bZL0+MVDqvQLPL2/WBvqMgh/KHPCU/JHXf5Nj3jEIXFDLR6qLOVTo3PWCw39GL6cuXDAQoP++pdivkPD/SiD+O75Ib/FHHBPMyf3bjQufG00m2E/9U6vYq44gnMv7T/Ah8t3qgqUiTM51cw/5j+CyLtgZ2geqDvSTS+vbibVj/OHhTZ+Ph14Z6D0P32oMjGOz25FKlzrf3TIT+4aK2xxfvhDLvQ5qvF71T7sTPxAJ97KDoffSJ3XFZk42NXr/S8COpEdvm7U26Y4Kurd2H8GLqkVcqHMSoHVhvoYkDMcb6M/1etY+sWx8j1g1b/JY3BBmA0M1CkP+N9dfWxTNkfB6p1Ony1+Hie3QO09nO0Z4hYK/zmy/iIYzDdagIWyg3ReIcknoozD0NT0T3oaLmhx8shEwmwkbBTFCkqJ8YW336s4ejgp2h8+1EbgRuNby/+QE/bg2h8e7GAbr52ci0a3z7YRJDP9D3xZbyLwZYRd/yDrsoGwtbwZXycWrQ47FJq+l7zGfoyfoNax/bOx5UPNgVMiLNlWEXxjZj+TuMLRTb+u2x2Du9wwsmGI01WWHyFriGHA05e6evqnIvRItuUH90KByuTfgRNHcx0w4vx/MFlSov3y8K7CgPL+0TyP3d/dfI+D+es4PF6lYMVKhdWV7gpk7VqmylkGWb/OdwP8Gn882rN+NxG2ZKwb/me/4WHx6t1rGj0XrSWzy1s4ae3cfVs9OuED9U8eQ+2XKTWWWlTp6KuIptueE0urWg64T01x8ckb5pyIpvK5We1NsJlXFKS26N4raQhCe8TXlBz5FpQwbra2a25ap7esphu5FFCdYeamwZsNMbV25WrD9Qcu1QivBtPK9hBsLlYtqjgJOks3jap47B/HZeVXIomSahdGboA9ajgZN31DQp8KpbcqmVJqN3+ZCJ6UwWHdX2bMEnh3aipTq5l0iR0C7qChzcpnYxvKEa1WjabI87GsQd525ZRqY8nqS8rnQt3gQpcdWNz7KE5Sm/Z8qoCGmdQiIpUjqEvIlyp9HeA1YXZvePs6tx0FYxszvubla6rTXjcV3C5g/U9WCVhNwAAAP//qRclgQAAAAZJREFUAwDRbToOqpQenwAAAABJRU5ErkJggg==",
+  markB: "iVBORw0KGgoAAAANSUhEUgAAAH4AAAA8CAYAAACgsw7vAAAEt0lEQVR4nOydWYhcRRSG/5meRCUmEfeVMSgu4BKjUcEtIBJ3UcEH8UVUxA0E9cGHiIKIij4I+qaiERQXoigqOqIRxX0XUaOjo6Ixombf1//v6ml6kp7t3qqautXngy+9TBOm5/SturfqnNM9AD6hs1E9FtN/aD99g77UeGyMgS76Gj0H1WcrfYzeRpfBGJFu+hfyQB/iq+FGgIthjIgC/wPyYne6gN4BY1h0lMygvyBPHqXXwNiBGtx8qKFxX+THLLqRvgdjCLXG7Sp6CfLkTPouHYDRpKtxq7n+R3oo8kSXrCfBaNLduN1Cr0O+nEgvgNGk1nJfJ3ia789Gnkyiz8OoU9vu8cdww/8c5MeB9F4YdWptnltIf0V+iyA7wb2332A05/jtmU8Ph1v/zonDYNSpjfCz/+iz9GX6P92N7oNq8w19G0bzcm48HEz3pofQo+B29s5CHDQCfQ4XwBUYP9qXWNTmeS30TGvcP4jugfGznn6POKyGOzDlchSgSODbcRp9ivYiDDpKr0K4RZiPUN3r/H/hRuUXaR/cB3BUfAVeTIW7KjgSfnmCXomwfEGPQ/X5m95Cnx7thT4DL2bSL+EPrS0cAze0hURTwH7Ih4Vwm1M/D/eCbvjlK/oQ/HE9wgdd7Iy8mAM3ig27Wuk78GIB/LCZvok41JAfmno199/V7oe+h3qxC12D8mjHcCrioDPjaciXW+mDrU+EOOLX0k0oz2YYvrifzm19IkTgxVYYKaE4P0f3an3C6Aw0ld0++MAC31ncgEaKXcqBt+nCP5PpzbqTcuBDXHEYwEX6pwdh8HG02hEfhiPojFBH/EZ0HnrPXQHUusjJ9DP4Y27Kgbeh3rEObvNrduPWB72hhnofgZ8Ct9kQgymoBqoN/Bbl2T/UUTWAcHvzqaIP+2SER/vvRRJFWukLNdRbmXI4JqE8PaGGeltnD8MJ8LOZtCRU4A3/TIfLRvKBBd4joQpRdqXH0xvpnvDDQKiTO2XCzoKRKr12xHceSk3/3QLfedQzcC3wnYUqoh7WHQt8Z3EPGlnLFvjOQW3gHhl8ECrwPpItDX+spOfDbfjUCRV4ay2aDmpzo8KKIf0MQwV+McqjT+d9iIPSkaYjP1RRfBlc168hpBz4n+idiIPSkWYiL76De1/97X4YanfOR7bIOsRjEfJBZdJ3wy3z9g/3olCBfwVxih19kUvnS/3dj6bzMEqdfMjLOfWQr0q3zD5UC5WpDXbEUCm5OoUo6EvH+h+EDPzjKBf4mFm26ur5Jz0A5VEXzZvgUqTWIlFC5tW/Sj9EcWInW85Hed6Ca6mi4CcbdBH6j3sqis+fn8K1Io2FMlv+QLkMF3UFq8QaRuhKmvfpkyhG7IIKXfPOQ3GUblaZhasYJVTXolgbsInIq9fO1QcoxhZUiBiB12XFhXAdLlJHwdMJ6ZjPjqtKrKJJdV/SfD+A9FlCL0XiJ2dliVkt+zVc67LXkT7v0GOR3xc1NYldJq3twXPp5XDN+EZioqtltVegPPYHkCETVR//DFwvXGWEpFx1o2VnfYGhvrLlBWSUZ5BKRerp9Dy48wDVhem743TEnYL0OINeAfe7quHxYMHlBrie+JVgGwAAAP//AThPTwAAAAZJREFUAwAn6NFSMTC5dwAAAABJRU5ErkJggg=="
+};
+const LOGO_RATIO = 79.41 / 37.93; // width / height of the monogram
+// light theme → black artwork, dark/auto → white; tintColor = FG keeps "auto" following iPhone light/dark
+function markImage(theme) { return Image.fromData(Data.fromBase64String(theme === "light" ? LOGO.markB : LOGO.markW)); }
+function addMark(stack, h, color, theme) {
+  const m = stack.addImage(markImage(theme)); m.imageSize = new Size(Math.round(h * LOGO_RATIO), h); if (color) m.tintColor = color; return m;
+}
 
 // Daily Pulse: PROJECT THP — 50 Official Quotes v1.0. Live from daily_pulse_quote(p_lang, p_date) (table daily_pulse_quotes),
 // with this embedded copy as offline fallback: [chapter, English, Nederlands]. Same quote on the same day as THP-Quote and the RPC:
@@ -242,7 +252,6 @@ function font(w, s) {
   const names = { 700: "AvenirNext-Bold", 600: "AvenirNext-DemiBold", 500: "AvenirNext-Medium" };
   return new Font(names[w] || "AvenirNext-Medium", s);
 }
-function markImage() { return Image.fromData(Data.fromBase64String(MARK)); }
 // Embedded fallback (works offline): today's official quote from QUOTES.
 function quoteFallback() {
   const n = new Date(), day = Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5);
@@ -300,7 +309,7 @@ function chip(stack, s, inverted) {
 }
 function header(w, small, label) {
   const h = w.addStack(); h.centerAlignContent();
-  const m = h.addImage(markImage()); m.imageSize = new Size(26, 13); m.tintColor = FG;
+  addMark(h, 13, FG, OPT.theme); // official THP monogram
   if (label) { h.addSpacer(7); txt(h, label, 600, 10, MUTE, 1); }
   h.addSpacer();
   const n = new Date(); txt(h, (small ? "" : T.days[n.getDay()] + " ") + n.getDate() + " " + T.months[n.getMonth()], 600, 10, MUTE, 1);
@@ -356,8 +365,8 @@ function todoList(parent, td, max, fs) {
 // ---------- states without data ----------
 function messageWidget(w, family, title, long) {
   if (family === "accessoryInline") { w.addText(title === T.noKey ? T.setUpShort : "THP · " + title); return w; }
-  if (family === "accessoryCircular") { const s = w.addStack(); s.layoutVertically(); const a = s.addText("THP"); a.font = Font.boldSystemFont(13); const b = s.addText("—"); b.font = Font.boldSystemFont(11); return w; }
-  if (family === "accessoryRectangular") { const a = w.addText("THP · " + title); a.font = Font.boldSystemFont(12); const b = w.addText(long); b.font = Font.systemFont(11); b.lineLimit = 2; b.minimumScaleFactor = 0.7; return w; }
+  if (family === "accessoryCircular") { const s = w.addStack(); s.layoutVertically(); s.centerAlignContent(); const r = s.addStack(); r.addSpacer(); addMark(r, 12, Color.white(), "dark"); r.addSpacer(); const b = s.addText("—"); b.font = Font.boldSystemFont(11); b.centerAlignText(); return w; }
+  if (family === "accessoryRectangular") { const hs = w.addStack(); hs.centerAlignContent(); addMark(hs, 9, Color.white(), "dark"); hs.addSpacer(5); const a = hs.addText(title); a.font = Font.boldSystemFont(12); const b = w.addText(long); b.font = Font.systemFont(11); b.lineLimit = 2; b.minimumScaleFactor = 0.7; return w; }
   w.backgroundColor = BG; w.setPadding(15, 16, 14, 16);
   header(w, family === "small", family === "small" ? "" : T.member);
   w.addSpacer();
@@ -392,11 +401,12 @@ function build(family, res) {
   if (family === "accessoryCircular") {
     const s = w.addStack(); s.layoutVertically(); s.centerAlignContent();
     const a = s.addText(p.pct + "%"); a.font = Font.boldSystemFont(16); a.centerAlignText(); a.minimumScaleFactor = 0.6;
-    const b = s.addText("THP"); b.font = Font.semiboldSystemFont(9); b.centerAlignText();
+    s.addSpacer(2); const r = s.addStack(); r.addSpacer(); addMark(r, 8, Color.white(), "dark"); r.addSpacer();
     return w;
   }
   if (family === "accessoryRectangular") {
-    const a = w.addText("THP · " + hello); a.font = Font.boldSystemFont(12); a.lineLimit = 1;
+    const hs = w.addStack(); hs.centerAlignContent(); addMark(hs, 9, Color.white(), "dark"); hs.addSpacer(5);
+    const a = hs.addText(hello); a.font = Font.boldSystemFont(12); a.lineLimit = 1;
     const b = w.addText(T.academyW + " " + p.pct + "%" + (cr ? " · " + T.coursesW + " " + cr.done + "/" + cr.total : " · " + p.used + "/6 " + T.used)); b.font = Font.systemFont(11); b.lineLimit = 1; b.minimumScaleFactor = 0.8;
     const c = w.addText(ev ? eventWhen(ev.starts_at, true) + " " + ev.title : q.text); c.font = Font.systemFont(11); c.lineLimit = ev ? 1 : 2; c.minimumScaleFactor = 0.7;
     return w;
@@ -511,11 +521,13 @@ function buildToday(w, family, res) {
   if (family === "accessoryInline") { w.addText("THP · " + s.done + "/" + s.total + " " + T.habitsW + (s.t.length ? " · " + s.t.length + " " + T.todosW : "")); return w; }
   if (family === "accessoryCircular") {
     const c = w.addStack(); c.layoutVertically(); c.centerAlignContent();
+    const r = c.addStack(); r.addSpacer(); addMark(r, 8, Color.white(), "dark"); r.addSpacer(); c.addSpacer(1);
     const a = c.addText(s.done + "/" + s.total); a.font = Font.boldSystemFont(16); a.centerAlignText(); a.minimumScaleFactor = 0.6;
     const b = c.addText(T.habits.slice(0, 6)); b.font = Font.semiboldSystemFont(8); b.centerAlignText(); return w;
   }
   if (family === "accessoryRectangular") {
-    const a = w.addText("THP · " + T.habits[0] + T.habits.slice(1).toLowerCase() + " " + s.done + "/" + s.total); a.font = Font.boldSystemFont(12); a.lineLimit = 1;
+    const hs = w.addStack(); hs.centerAlignContent(); addMark(hs, 9, Color.white(), "dark"); hs.addSpacer(5);
+    const a = hs.addText(T.habits[0] + T.habits.slice(1).toLowerCase() + " " + s.done + "/" + s.total); a.font = Font.boldSystemFont(12); a.lineLimit = 1;
     const b = w.addText(nextOpen ? "○ " + nextOpen.title : s.total ? T.allDone : T.noHabits); b.font = Font.systemFont(11); b.lineLimit = 1;
     const c = w.addText(s.t.length ? "• " + s.t[0].title : T.noTodos); c.font = Font.systemFont(11); c.lineLimit = 1; return w;
   }
