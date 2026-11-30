@@ -4,7 +4,7 @@
    (upsert; verwijderd = deleted:true). Geen service-role key: alleen ctx.sb (ingelogde publishable client). */
 (() => {
 'use strict';
-const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'academy/', V = '2', T = 'member_academy_entries';
+const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'academy/', V = '3', T = 'member_academy_entries';
 const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>', list: '<path d="M9.5 6.5h11M9.5 12h11M9.5 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/>',
@@ -15,33 +15,9 @@ const ICONS = {
 const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const css = h => { if (!document.querySelector(`link[href="${h}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: h })); };
 const js = s => new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: s, onload: ok, onerror: no })));
-const XT = [['habits', 'Habit tracker', 'xhabit'], ['todo', 'To do', 'xtodo'], ['notes', 'Notes', 'xnote']], EXT = { habits: 'thp-tools', todo: 'thp-tools', notes: 'thp-tools', courses: 'courses' };
-Object.assign(ICONS, { xhabit: '<circle cx="12" cy="13" r="8"/><path d="m8.5 13 2.5 2.5 4.5-5M12 5V3"/>', xtodo: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',
-  xnote: '<path d="M5 3.5h10l4 4v13H5z"/><path d="M14.5 3.5V8H19M8.5 12.5h7M8.5 16h5"/>', xcourse: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>' });
 /* range-uitvoer zonder inline handler (CSP) */
 document.addEventListener('input', e => { const r = e.target; if (r && r.matches && r.matches('input[type=range][data-out]') && r.previousElementSibling) r.previousElementSibling.value = r.value; });
-const addon = id => (window.THPM_ADDONS || []).find(x => x.id === id);
-async function mountExt(id, target, ctx) {   // andere add-on (THP Tools / Courses) in het Academy-slot, lazy via zijn src
-  const a = addon(id); if (!a) return false;
-  if (!a.mount && a.src) { a._loading = a._loading || js(a.src).catch(() => {}); await a._loading; }
-  const live = addon(id); if (!live.mount) return false;
-  await live.mount(target, ctx); return true;
-}
-/* Academy-hub = Courses + THP Tools (zes Academy-tools + Habit tracker, To do, Notes) */
-function hub(html) {
-  const i = html.indexOf('<div class="hub-grid ac-hub">'); if (i < 0) return html;
-  const tile = (h, n, k, wide) => `<a class="thp-tile${wide ? ' thp-tile--wide' : ''}" href="#/academy/${h}" data-x="${h}"><span class="thp-tile__icon">${ic(k)}</span><span class="thp-tile__label">${n}</span><span class="thp-tile__sub" data-line></span></a>`;
-  return html.slice(0, i) + `<div class="thp-grid">${tile('courses', 'Courses', 'xcourse', 1)}</div><div class="sec">THP Tools</div>` + html.slice(i, -6) + XT.map(t => tile(...t)).join('') + '</div>';
-}
-async function hubLines(sb) {
-  const t = addon('thp-tools'); if (!t || !sb) return;
-  if (!THPM.toolsProgress && t.progress) await js(t.progress).catch(() => {});
-  if (!THPM.toolsProgress) return;
-  const p = await THPM.toolsProgress(sb), L = { habits: `${p.habits_done_today}/${p.habits_total} vandaag`, todo: `${p.todos_open} open`, notes: `${p.notes} ${p.notes === 1 ? 'note' : 'notes'}` };
-  Object.keys(L).forEach(k => { const s = el && el.querySelector(`[data-x=${k}] [data-line]`); if (s) s.textContent = L[k]; });
-}
-let sbc = null;
-const NAMES = { map: 'Pulse Mapping', story: 'Story Reflection', daily: 'Daily Reflection' };
+const NAMES = { map: 'Pulse Mapping', story: 'Story Reflection Page', daily: 'Daily Reflection' };
 let el = null, store = null, storeUser = null, dlg = null;
 
 /* Storage-adapter: load() synchroon uit cache, save(obj) → diff → upsert */
@@ -65,20 +41,13 @@ async function membersStore(sb, user, debounce = 800) {
 function draw() {
   if (!el || !el.isConnected || !window.ACADEMY) return;
   const m = location.hash.match(/^#\/academy\/(\w+)(\/[^/]+)?/), k = m && m[2] && NAMES[m[1]] ? m[1] : '';
-  /* THP Members: root = THP Academy-hub (Courses + THP Tools); data-sleutels en ids ongewijzigd. */
-  el.innerHTML = `<div class="acm">${m ? `<a class="app-back" href="#/academy${k && '/' + k}">${ic('left')}<span>${k ? NAMES[k] : 'THP Academy'}</span></a>` : ''}${m ? ACADEMY.view() : hub(ACADEMY.view()).replace('<h1 class="h1">Academy</h1>', '<h1 class="h1">THP Academy</h1>')}</div>`;
-  if (!m) hubLines(sbc).catch(e => console.error('Tools', e));
+  /* THP Members v7: deze module is de sectie "THP Tools" binnen THP Academy (#/academy/tools); data-sleutels en ids ongewijzigd. */
+  const atTools = !m || m[1] === 'tools', back = atTools ? ['#/academy', 'THP Academy'] : k ? ['#/academy/' + k, NAMES[k]] : ['#/academy/tools', 'THP Tools'];
+  let v = ACADEMY.view(); if (atTools) v = v.replace('<h1 class="h1">Academy</h1>', '<h1 class="h1">THP Tools</h1>');
+  el.innerHTML = `<div class="acm"><a class="app-back" href="${back[0]}">${ic('left')}<span>${back[1]}</span></a>${v}</div>`;
 }
 THPM.register({ id: 'academy', async mount(target, ctx) {
-  const seg = String(ctx.route || '').split('/')[0];
-  if (EXT[seg]) {
-    el = null;
-    const sub = EXT[seg] === 'thp-tools' ? ctx.route : String(ctx.route).slice(seg.length + 1);
-    if (!(await mountExt(EXT[seg], target, Object.assign({}, ctx, { route: sub, base: '#/academy', home: '#/academy', baseLabel: 'THP Academy' }))))
-      target.innerHTML = `<a class="app-back" href="#/academy">${ic('left')}<span>THP Academy</span></a><div class="empty"><b>Binnenkort</b></div>`;
-    return;
-  }
-  el = target; sbc = ctx.sb; css(BASE + 'academy-base.css?v=' + V); css(BASE + 'academy.min.css?v=' + V);
+  el = target; css(BASE + 'academy-base.css?v=' + V); css(BASE + 'academy.min.css?v=' + V);
   window.ACADEMY_HOST = window.ACADEMY_HOST || { esc: ctx.esc, ic, icons: o => Object.assign(ICONS, o), render: draw,
     uid: () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), badge: (t, k = 'grey') => `<span class="badge badge-${k}">${ctx.esc(t)}</span>`,
     modal: () => dlg || (dlg = document.body.appendChild(Object.assign(document.createElement('dialog'), { className: 'ac-dlg', innerHTML: '<form id="modalForm"></form>' }))),

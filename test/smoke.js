@@ -4,7 +4,7 @@
    Sessie: THPM_STATE (Playwright storageState-bestand met een ingelogde sessie); niet in de repo. */
 const { chromium } = require('playwright'), fs = require('fs');
 const BASE = process.argv[2] || 'http://localhost:8811/', STATE = process.env.THPM_STATE || '/workspace/members-test/state.json';
-const ROUTES = ['#/home', '#/feed', '#/chat', '#/academy', '#/academy/courses', '#/academy/habits', '#/academy/todo', '#/academy/notes', '#/academy/map',
+const ROUTES = ['#/home', '#/feed', '#/chat', '#/academy', '#/academy/courses', '#/academy/tools', '#/a/habits', '#/a/todo', '#/a/notes', '#/academy/map',
   '#/pijler/lifestyle', '#/pijler/movement', '#/voortgang', '#/a/widget', '#/profiel', '#/instellingen', '#/instellingen/meldingen', '#/wachtwoord', '#/werkwijze'];
 (async () => {
   const st = JSON.parse(fs.readFileSync(STATE, 'utf8')), ls = (st.origins.find(o => o.origin.includes('github.io')) || { localStorage: [] }).localStorage;

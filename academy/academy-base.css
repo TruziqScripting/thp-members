@@ -34,3 +34,11 @@
 .ac-dlg label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--sec)}
 .ac-dlg input,.ac-dlg select,.ac-dlg textarea{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:9px 12px;font-size:16px;color:var(--text)}
 .ac-dlg textarea{min-height:80px;resize:vertical}.ac-dlg .ac-ck{display:inline-flex}
+/* Tegels in de Academy-hub: host-klasse .hub-tile; gelijke hoogte, titel max. 2 regels, hover/druk-animatie */
+.acm .hub-grid{grid-auto-rows:1fr}
+.acm .hub-tile:not(.wide){min-height:118px;justify-content:flex-start}
+.acm .ht-tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.acm .hub-tile{transition:transform .15s ease,box-shadow .15s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (hover:hover){.acm .hub-tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.12)}}
+.acm .hub-tile:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){.acm .hub-tile{transition:none}.acm .hub-tile:hover,.acm .hub-tile:active{transform:none}}

@@ -418,14 +418,32 @@ async function mountAddon(a, el, extra) {
 }
 async function viewAcademy(el, m) {
   const sub = m && m[1] ? m[1].slice(1) : '';
-  if (sub === 'tools') { location.replace('#/academy'); return; }
   const main = THPM_ADDONS.find(a => a.id === 'academy');
+  if (!sub) {
+    el.innerHTML = `<h1 class="h1">THP Academy</h1><div class="hub-grid">
+      <a class="thp-tile thp-tile--wide" href="#/academy/courses"><span class="thp-tile__icon">${ic('book')}</span><span class="thp-tile__label">Courses</span><span class="thp-tile__sub" data-l="c"></span></a>
+      <a class="thp-tile thp-tile--wide thp-tile--alt" href="#/academy/tools"><span class="thp-tile__icon">${ic('tools')}</span><span class="thp-tile__label">THP Tools</span><span class="thp-tile__sub" data-l="t"></span></a></div>`;
+    const [cr, pr, ar] = await Promise.all([q(sb.from('courses').select('id', { count: 'exact', head: true })), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
+    const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
+    if (lc) lc.textContent = cr.error ? '' : `${cr.count || 0} courses · ${pr.count || 0} lessen klaar`;
+    if (lt) lt.textContent = `6 tools${ar.error ? '' : ' · ' + (ar.count || 0) + ' items'} · Habits · To do · Notes`;
+    return;
+  }
   if (main && (main.mount || main.src)) {
     const host = document.createElement('div'); el.appendChild(host);
-    if (await mountAddon(main, host, { route: sub })) return;
+    if (await mountAddon(main, host, { route: sub })) {
+      if (sub === 'tools') {
+        const sl = THPM_ADDONS.filter(a => ['habits', 'todo', 'notes'].includes(a.id));
+        const box = document.createElement('div');
+        box.className = 'acm-personal'; box.innerHTML = `<div class="sec">Persoonlijk</div><div class="thp-grid">${sl.map(a => `<a class="thp-tile${a.mount || a.src ? '' : ' is-soon'}" href="${a.route}" data-id="${a.id}"><span class="thp-tile__icon">${ic(a.icon)}</span><span class="thp-tile__label">${esc(a.name)}</span><span class="thp-tile__sub" data-line>${a.mount || a.src ? '' : 'Binnenkort'}</span></a>`).join('')}</div>`;
+        const ln = homeLines(); sl.forEach(async a => { try { const v = ln[a.id] && await ln[a.id](); const s = box.querySelector(`[data-id="${a.id}"] [data-line]`); if (s && v) s.textContent = v; } catch (e) {} });
+        el.appendChild(box);
+      }
+      return;
+    }
     host.remove();
   }
-  el.innerHTML = (sub ? backBtn('#/academy', 'THP Academy') : '') + `<h1 class="h1">THP Academy</h1>` + empty('academy', 'Binnenkort');
+  el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">THP Tools</h1>` + empty('tools', 'Binnenkort');
 }
 
 /* ---------- courses (THP Academy) ---------- */
@@ -778,7 +796,7 @@ const isoDay = d => { const x = new Date(d); return x.getFullYear() + '-' + Stri
 async function viewPillar(el, m) {
   const P = m[1] === 'movement' ? 'Movement' : 'Lifestyle', slug = P.toLowerCase();
   el.innerHTML = backBtn() + `<span class="eyebrow">Pijler</span><h1 class="h1">${P}</h1>
-    <div class="row-tiles"><a class="mini-tile" href="#/chat/${slug}">${ic('chat')}<span>Chat</span></a><a class="mini-tile" href="#/academy/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/academy/todo">${ic('check')}<span>To do</span></a></div>
+    <div class="row-tiles"><a class="mini-tile" href="#/chat/${slug}">${ic('chat')}<span>Chat</span></a><a class="mini-tile" href="#/a/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/a/todo">${ic('check')}<span>To do</span></a></div>
     <div class="sec">Habits</div><div id="ph"><div class="skel"></div></div><div class="sec">To do</div><div id="pt"></div><div class="sec">Feed</div><div id="pf"><div class="skel"></div></div>`;
   const ws = isoDay(weekStart());
   const [hr, lr, tr] = await Promise.all([
@@ -787,8 +805,8 @@ async function viewPillar(el, m) {
     q(sb.from('todos').select('id,title,done,due_date').eq('pillar', P).eq('done', false).order('sort').limit(20))]);
   const cnt = {}; (lr.data || []).forEach(l => { cnt[l.habit_id] = (cnt[l.habit_id] || 0) + 1; });
   const hs = hr.data || [], ts = tr.data || [];
-  $('#ph', el).innerHTML = hs.length ? `<div class="list">${hs.map(h => `<a class="li" href="#/academy/habits"><span class="li-ic">${ic('habit')}</span><span class="li-tx"><b>${esc(h.title)}</b></span><span class="li-meta num">${cnt[h.id] || 0}${h.target_per_week ? '/' + h.target_per_week : ''}</span></a>`).join('')}</div>` : empty('habit', 'Nog geen habits');
-  $('#pt', el).innerHTML = ts.length ? `<div class="list">${ts.map(t => `<a class="li" href="#/academy/todo"><span class="li-ic">${ic('check')}</span><span class="li-tx"><b>${esc(t.title)}</b>${t.due_date ? `<small>${esc(fmtDate(t.due_date, { day: 'numeric', month: 'short' }))}</small>` : ''}</span></a>`).join('')}</div>` : empty('check', 'Niets te doen');
+  $('#ph', el).innerHTML = hs.length ? `<div class="list">${hs.map(h => `<a class="li" href="#/a/habits"><span class="li-ic">${ic('habit')}</span><span class="li-tx"><b>${esc(h.title)}</b></span><span class="li-meta num">${cnt[h.id] || 0}${h.target_per_week ? '/' + h.target_per_week : ''}</span></a>`).join('')}</div>` : empty('habit', 'Nog geen habits');
+  $('#pt', el).innerHTML = ts.length ? `<div class="list">${ts.map(t => `<a class="li" href="#/a/todo"><span class="li-ic">${ic('check')}</span><span class="li-tx"><b>${esc(t.title)}</b>${t.due_date ? `<small>${esc(fmtDate(t.due_date, { day: 'numeric', month: 'short' }))}</small>` : ''}</span></a>`).join('')}</div>` : empty('check', 'Niets te doen');
   const items = await feedItems(P), pf = $('#pf', el); if (!pf) return;
   pf.innerHTML = items.length ? items.map(it => postHtml(it)).join('') : empty('feed', 'Nog geen berichten');
   bindPosts(pf, items, () => viewPillar(el, m));
@@ -820,7 +838,7 @@ async function viewProgress(el) {
   pg.innerHTML = `<div class="stats">${st(p.streak ?? H.best_streak ?? 0, 'Dagen reeks', ' hot')}${st(`${H.done_today || 0}/${H.active || 0}`, 'Habits vandaag')}${st(H.checks_7d || 0, 'Checks 7 dagen')}</div>
     <div class="stats">${st(T.open || 0, T.overdue ? `Open · ${T.overdue} te laat` : 'To do open')}${st(T.done_7d || 0, "To do's klaar 7d")}${st(+p.notes || 0, 'Notes')}</div>
     <div class="stats">${st(`${Co.lessons_done || 0}/${Co.lessons_total || 0}`, 'Lessen klaar')}${st(items, 'THP Tools-items')}${st(Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5)), 'Dagen lid')}</div>
-    <div class="sec">Habits deze week</div>${habits.length ? `<div class="list">${habits.map(h => { const n = wkBy[h.id] || 0, t = h.target_per_week || 7; return `<a class="li" href="#/academy/habits"><span class="li-tx"><b>${esc(h.title)}</b><span class="bar"><i style="width:${Math.min(100, Math.round(n / t * 100))}%"></i></span></span><span class="li-meta num">${n}/${t}</span></a>`; }).join('')}</div>` : empty('habit', 'Nog geen habits')}
+    <div class="sec">Habits deze week</div>${habits.length ? `<div class="list">${habits.map(h => { const n = wkBy[h.id] || 0, t = h.target_per_week || 7; return `<a class="li" href="#/a/habits"><span class="li-tx"><b>${esc(h.title)}</b><span class="bar"><i style="width:${Math.min(100, Math.round(n / t * 100))}%"></i></span></span><span class="li-meta num">${n}/${t}</span></a>`; }).join('')}</div>` : empty('habit', 'Nog geen habits')}
     <div class="sec">THP Tools</div><div class="list">${tools.map(t => `<a class="li" href="#/academy/${t.id.replace('academy-', '')}"><span class="li-ic">${ic(t.icon)}</span><span class="li-tx"><b>${esc(t.name)}</b></span><span class="li-meta num">${counts[t.tool] || 0}</span></a>`).join('')}</div>
     ${pillarsOf().length ? `<div class="sec">Pijlers</div><div class="chips">${pillarsOf().map(x => `<span class="chip on">${esc(x)}</span>`).join('')}</div>` : ''}`;
 }
@@ -884,16 +902,16 @@ function viewWerkwijze(el) {
     ['Meldingen', 'Zet Op dit apparaat aan en sta meldingen toe. Op de iPhone werkt dit alleen in de app vanaf je beginscherm (Deel > Zet op beginscherm). Kies daarna welke onderwerpen je wilt, hoe laat je herinneringen voor habits, Daily Reflection en de Daily Pulse krijgt, in welke taal de Daily Pulse komt en wanneer het stil moet zijn. Alle meldingen zet alles in een keer uit.'],
     ['THP Academy', 'Twee onderdelen: Courses (cursussen met lessen per module; tik op Markeer als gedaan om je voortgang bij te houden) en THP Tools (de zes Academy-tools plus Habit tracker, To do en Notes). Alles wordt meteen bewaard en alleen jij ziet het.'],
     ['Courses', 'Kies een course en daarna een les. Lessen staan per module. Tik op Markeer als gedaan als je een les af hebt (nog een keer tikken zet hem terug); met Vorige en Volgende blader je door de lessen. Op de course-pagina zie je hoeveel lessen je klaar hebt en brengt Verder je naar de eerste open les.'],
-    ['THP Tools', 'THP Tools zijn de zes Academy-tools plus Habit tracker, To do en Notes. Alles wordt meteen bewaard en alleen jij ziet het.'],
+    ['THP Tools', 'THP Tools zijn de zes Academy-tools plus Habit tracker, To do en Notes (onder Persoonlijk). Alles wordt meteen bewaard en alleen jij ziet het.'],
     ['Habit tracker', 'Voeg een habit toe en tik op het rondje als je hem vandaag gedaan hebt. In de week eronder kun je eerdere dagen afvinken; met de pijlen ga je naar vorige weken. Het vlammetje is je reeks: het aantal dagen achter elkaar. Tik op een habit om de naam, pijler of het doel per week te wijzigen, of om hem te archiveren of te verwijderen.'],
-    ['To do', 'Typ een taak en kies eventueel een deadline en pijler. Tik op het rondje om een taak af te vinken (nog een keer tikken zet hem terug). Open, Vandaag en Gedaan filteren je lijst; taken over de deadline worden rood. Tik op een taak om hem te wijzigen of te verwijderen. Onder Gedaan kun je alle voltooide taken in een keer wissen.'],
-    ['Notes', 'Tik op Nieuw en begin te schrijven: je note wordt automatisch opgeslagen. Met de punaise zet je een note bovenaan. Zoeken doorzoekt titels en tekst. Een lege note wordt vanzelf opgeruimd.'],
-    ['Academy-tools', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Trigger Journal, Story Reflection en Daily Reflection. Wat je invult wordt automatisch bewaard en is alleen voor jou zichtbaar.'],
+    ['To do', 'Typ een taak en kies eventueel een deadline, prioriteit en pijler. Een nieuwe taak komt in de lijst die je bekijkt. Tik op het rondje om af te vinken (nog een keer tikken zet hem terug). Filter op Open, Vandaag of Gedaan, op lijst, prioriteit of pijler, en sorteer op deadline of prioriteit. Met het potlood naast de lijsten maak, hernoem, verschuif of verwijder je lijsten (de taken blijven dan bewaard, zonder lijst). Tik op een taak om hem te wijzigen of te verwijderen.'],
+    ['Notes', 'Tik op Nieuw en begin te schrijven: je note wordt automatisch opgeslagen. Kies een pijler en voeg tags toe (Enter of komma); tik op een tag om hem weg te halen. Met de punaise zet je een note bovenaan. Zoeken doorzoekt titel, tekst en tags; filter op tag of pijler. Een lege note wordt vanzelf opgeruimd.'],
+    ['Academy-tools', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Pulse Trigger Journal, Story Reflection Page en Daily Reflection. Wat je invult wordt automatisch bewaard en is alleen voor jou zichtbaar.'],
     ['Pulse Mapping', 'Maak per onderwerp een map met gedachten (rondje), gevoelens, ervaringen (vierkant) en patronen (ruit). Hoe groter het punt, hoe sterker. Sleep punten om ze te ordenen. Tik op Verbinden en daarna op twee punten om ze te koppelen (nog een keer tikken ontkoppelt). Tik op een punt om het te bewerken.'],
     ['Challenges', 'Opdrachten om uit je comfortzone te stappen, in categorieën en drie niveaus. Tik op Start en daarna op Voltooid, en schrijf op wat je hebt geleerd. Verras me kiest een willekeurige challenge. Je kunt ook eigen challenges toevoegen en challenges verbergen.'],
     ['Moment Timeline', 'Leg belangrijke momenten vast met datum, soort (Moment, Shock, Verandering, Mijlpaal, Inzicht), impact van −5 tot +5 en wat je ervan leerde. Reflecteer maakt er een Story Reflection van.'],
-    ['Trigger Journal', 'Schrijf op wat je triggerde, welke emoties je voelde, hoe sterk (0–10), wat je dacht en deed, en welk patroon eronder zit. Onder Inzichten zie je wat steeds terugkomt.'],
-    ['Story Reflection', 'Zeven stappen van ervaring naar les en volgende stap. Mijn lessen verzamelt al je lessen.'],
+    ['Pulse Trigger Journal', 'Schrijf op wat je triggerde, welke emoties je voelde, hoe sterk (0–10), wat je dacht en deed, en welk patroon eronder zit. Onder Inzichten zie je wat steeds terugkomt.'],
+    ['Story Reflection Page', 'Zeven stappen van ervaring naar les en volgende stap. Mijn lessen verzamelt al je lessen.'],
     ['Daily Reflection', 'Elke dag een nieuwe tekst met drie vragen. Je reeks, favorieten en archief staan eronder. Met de pijlen blader je naar eerdere dagen.'],
     ['Voortgang', 'Je reeks (dagen op rij met een habit), habits van deze week, to do\'s, Academy-items en hoe lang je lid bent.'],
     ['Widget', 'Maak een widget-sleutel, kies opties en kopieer het script voor Scriptable op je iPhone. Je kunt een sleutel altijd intrekken.'],

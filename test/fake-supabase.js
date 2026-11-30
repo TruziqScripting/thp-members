@@ -1,6 +1,7 @@
 /* Nep-Supabase-client voor tests (geen netwerk, geen DB). Vervangt vendor/supabase-*.js in de testbrowser.
    Emuleert: RLS per lid (member_id = ingelogde gebruiker), defaults, CHECK-constraints, kolommen van het live schema
-   (onbekende kolom = fout, zoals PostgREST), PK-conflicten, ON DELETE CASCADE habits → habit_logs, touch() op todos/notes. */
+   (onbekende kolom = fout, zoals PostgREST), PK-conflicten, ON DELETE CASCADE habits → habit_logs, ON DELETE SET NULL todo_lists → todos.list_id, touch() op todos/notes/todo_lists,
+   trigger todos_done_sync (done ↔ done_at), policy todos_own (list_id alleen eigen lijst) en rpc my_progress() (window.FAKE_RPC = true). */
 (() => {
 const UID = 'u-omar', OTHER = 'u-other', PILL = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
 const now = () => new Date().toISOString(), uuid = () => crypto.randomUUID();
@@ -8,20 +9,24 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterd
 const COLS = {
   habits: ['id', 'member_id', 'title', 'pillar', 'target_per_week', 'archived', 'created_at', 'sort'],
   habit_logs: ['habit_id', 'member_id', 'done_on'],
-  todos: ['id', 'member_id', 'title', 'done', 'due_date', 'pillar', 'created_at', 'updated_at', 'sort', 'done_at'],
-  notes: ['id', 'member_id', 'title', 'body', 'pinned', 'created_at', 'updated_at', 'sort']
+  todos: ['id', 'member_id', 'title', 'done', 'due_date', 'pillar', 'created_at', 'updated_at', 'sort', 'done_at', 'priority', 'list_id'],
+  todo_lists: ['id', 'member_id', 'title', 'sort', 'created_at', 'updated_at'],
+  notes: ['id', 'member_id', 'title', 'body', 'pinned', 'created_at', 'updated_at', 'sort', 'tags', 'pillar']
 };
 const DEF = {
   habits: r => ({ id: uuid(), member_id: UID, pillar: null, target_per_week: 7, archived: false, created_at: now(), sort: 0, ...r }),
   habit_logs: r => ({ member_id: UID, done_on: today(), ...r }),
-  todos: r => ({ id: uuid(), member_id: UID, done: false, due_date: null, pillar: null, created_at: now(), updated_at: now(), sort: 0, done_at: null, ...r }),
-  notes: r => ({ id: uuid(), member_id: UID, title: '', body: '', pinned: false, created_at: now(), updated_at: now(), sort: 0, ...r })
+  todos: r => ({ id: uuid(), member_id: UID, done: false, due_date: null, pillar: null, created_at: now(), updated_at: now(), sort: 0, done_at: null, priority: 0, list_id: null, ...r }),
+  todo_lists: r => ({ id: uuid(), member_id: UID, sort: 0, created_at: now(), updated_at: now(), ...r }),
+  notes: r => ({ id: uuid(), member_id: UID, title: '', body: '', pinned: false, created_at: now(), updated_at: now(), sort: 0, tags: [], pillar: null, ...r })
 };
 const CHECK = {
   habits: r => r.title.length >= 1 && r.title.length <= 120 && (r.pillar == null || PILL.includes(r.pillar)) && r.target_per_week >= 1 && r.target_per_week <= 7,
   habit_logs: r => DB.habits.some(h => h.id === r.habit_id && h.member_id === r.member_id),   // = policy habit_logs_own + FK
-  todos: r => r.title.length >= 1 && r.title.length <= 300 && (r.pillar == null || PILL.includes(r.pillar)),
-  notes: r => r.title.length <= 200 && r.body.length <= 20000
+  todos: r => r.title.length >= 1 && r.title.length <= 300 && (r.pillar == null || PILL.includes(r.pillar)) && Number.isInteger(r.priority) && r.priority >= 0 && r.priority <= 3
+    && (r.list_id == null || DB.todo_lists.some(l => l.id === r.list_id && l.member_id === r.member_id)),   // + policy todos_own
+  todo_lists: r => typeof r.title === 'string' && r.title.length >= 1 && r.title.length <= 120,
+  notes: r => r.title.length <= 200 && r.body.length <= 20000 && Array.isArray(r.tags) && (r.pillar == null || PILL.includes(r.pillar))
 };
 const PK = { habit_logs: r => r.habit_id + '|' + r.done_on };
 const DB = window.FAKE_DB = {
@@ -30,9 +35,12 @@ const DB = window.FAKE_DB = {
   habit_logs: [{ habit_id: 'h-other', member_id: OTHER, done_on: today() }],
   todos: [DEF.todos({ id: 't-other', member_id: OTHER, title: 'GEHEIM todo' })],
   notes: [DEF.notes({ id: 'n-other', member_id: OTHER, title: 'GEHEIM note' })],
+  todo_lists: [DEF.todo_lists({ id: 'l-other', member_id: OTHER, title: 'GEHEIM lijst' })],
   member_academy_entries: [], content: [], events: [], deletion_requests: [], widget_keys: []
 };
 const LOG = window.FAKE_LOG = [];
+// trigger todos_done_sync (zoals live): insert/done gewijzigd → done_at; anders done_at gewijzigd → done
+const sync = (t, n, o) => { if (t !== 'todos') return n; if (!o || n.done !== o.done) n.done_at = n.done ? (n.done_at || now()) : null; else if (n.done_at !== o.done_at) n.done = n.done_at != null; return n; };
 const err = (message, code) => ({ data: null, error: { message, code } });
 const own = r => !('member_id' in r) || r.member_id === UID;
 const cp = x => JSON.parse(JSON.stringify(x));
@@ -69,7 +77,7 @@ class Q {
       const res = [];
       for (const v of [].concat(this.v)) {
         const b = this.badCols(v); if (b) return err(`Could not find the '${b}' column of '${t}' in the schema cache`, 'PGRST204');
-        const r = DEF[t] ? DEF[t](cp(v)) : cp(v);
+        const r = sync(t, DEF[t] ? DEF[t](cp(v)) : cp(v));
         if (r.member_id !== UID) return err('new row violates row-level security policy', '42501');
         if (CHECK[t] && !CHECK[t](r)) return err('violates check constraint', '23514');
         const k = PK[t] ? PK[t](r) : r.id, i = T.findIndex(x => (PK[t] ? PK[t](x) : x.id) === k);
@@ -82,20 +90,35 @@ class Q {
       const b = this.badCols(this.v); if (b) return err(`Could not find the '${b}' column of '${t}' in the schema cache`, 'PGRST204');
       const rows = match();
       for (const r of rows) { const n = { ...r, ...cp(this.v) }; if (n.member_id !== UID || (CHECK[t] && !CHECK[t](n))) return err('violates check constraint', '23514'); }
-      rows.forEach(r => { Object.assign(r, cp(this.v)); if ('updated_at' in r) r.updated_at = new Date(Date.now() + LOG.length).toISOString(); });
+      rows.forEach(r => { Object.assign(r, sync(t, { ...r, ...cp(this.v) }, r)); if ('updated_at' in r) r.updated_at = new Date(Date.now() + LOG.length).toISOString(); });
       return this.ret ? this.out(rows) : { data: null, error: null };
     }
     if (this.op === 'delete') {
       const rows = match(); if (!this.f.length) return err('DELETE requires a WHERE clause', '21000');
-      rows.forEach(r => { T.splice(T.indexOf(r), 1); if (t === 'habits') DB.habit_logs = DB.habit_logs.filter(l => l.habit_id !== r.id); });
+      rows.forEach(r => { T.splice(T.indexOf(r), 1); if (t === 'habits') DB.habit_logs = DB.habit_logs.filter(l => l.habit_id !== r.id); if (t === 'todo_lists') DB.todos.forEach(x => { if (x.list_id === r.id) x.list_id = null; }); });
       return this.ret ? this.out(rows) : { data: null, error: null };
     }
   }
 }
+// my_progress() = private.member_progress(auth.uid()) (habits/todos/notes-deel, zelfde regels als live)
+function myProgress() {
+  const t = today(), add = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const mine = k => DB[k].filter(r => r.member_id === UID), logs = mine('habit_logs');
+  const hs = mine('habits').filter(h => !h.archived).sort((a, b) => a.sort - b.sort).map(h => {
+    const d = new Set(logs.filter(l => l.habit_id === h.id).map(l => l.done_on)); let s = 0, x = d.has(t) ? t : add(t, -1); while (d.has(x)) { s++; x = add(x, -1); }
+    return { id: h.id, title: h.title, pillar: h.pillar, done_today: d.has(t), streak: s };
+  });
+  const td = mine('todos'), open = td.filter(x => !x.done), ago = Date.now() - 7 * 864e5;
+  return { name: 'Omar Test', role: 'lid', counts: {}, streak: 0, next_event: null,
+    habits: { active: hs.length, done_today: hs.filter(h => h.done_today).length, best_streak: Math.max(0, ...hs.map(h => h.streak)), checks_7d: logs.filter(l => l.done_on > add(t, -7)).length, items: hs },
+    todos: { open: open.length, overdue: open.filter(x => x.due_date && x.due_date < t).length, due_today: open.filter(x => x.due_date === t).length, done_7d: td.filter(x => x.done && Date.parse(x.done_at) > ago).length },
+    notes: mine('notes').length };
+}
 const user = { id: UID, email: 'omar@test.nl', user_metadata: { display_name: 'Omar Test' }, created_at: '2026-11-01T10:00:00Z' };
 const client = {
   from: t => new Q(t),
-  rpc: () => Promise.resolve(err('function does not exist', '42883')),
+  rpc: (fn, args) => Promise.resolve().then(() => { LOG.push({ t: 'rpc:' + fn, op: 'rpc', args });
+    return fn === 'my_progress' && window.FAKE_RPC ? { data: myProgress(), error: null } : err('function does not exist', '42883'); }),
   auth: {
     getSession: async () => ({ data: { session: { user } }, error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),

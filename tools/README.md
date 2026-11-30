@@ -2,12 +2,17 @@
 
 THP Academy bestaat uit **Courses** en **THP Tools**. THP Tools = de zes Academy-tools plus deze drie.
 
-## Routes en laden
-- `#/academy`: de Academy-hub (`academy/thpm-academy.js`). Bovenaan de Courses-tegel, daaronder de sectie "THP Tools" met 6 + 3 tegels. De tegelregels komen uit `THPM.toolsProgress`.
-- `#/academy/habits`, `#/academy/todo`, `#/academy/notes`, `#/academy/notes/<id|new>`: `thpm-academy.js` mount hier de add-on `thp-tools`. Die laadt lazy `tools/thpm-tools.js`, `tools/tools.css` en `tools/progress.js`.
-- `#/academy/courses` is een **vrij slot**. Een add-on met `id: 'courses'` (`THPM.register({ id: 'courses', mount(el, ctx) })`, eventueel met `src`) wordt daar gemount, met `ctx.route` = het pad na `courses/`. Zolang die er niet is, staat er "Binnenkort".
-- De v6-slots `#/a/tools`, `#/a/habits`, `#/a/todo` en `#/a/notes` (Home-tegels, links in Voortgang en op de pijlerpagina's) sturen door naar de routes hierboven. Dat staat in het blok onderaan `addons.js`; de regels van main zijn niet aangepast.
-- In `addons.js` is alleen een blok onderaan toegevoegd. In `app.js` alleen: het Academy-label "9 tools" en de Werkwijze-teksten. Er is geen nieuwe route nodig.
+## Routes en laden (op v7)
+- `#/academy` (app.js, v7): Courses + THP Tools. `#/academy/tools`: de 6 Academy-tools (`academy/thpm-academy.js`) met daaronder "Persoonlijk": Habit tracker, To do en Notes.
+- Die drie openen in de host-slots `#/a/habits`, `#/a/todo[/lists]`, `#/a/notes[/<id|new>]`. `addons.js` geeft de slots `src: 'tools/thpm-tools.js?v=1'`; de module laadt lazy `tools/tools.css` en `tools/progress.js`.
+- `#/a/tools` (oude Home-tegel) stuurt door naar `#/academy/tools`.
+- `thp-tools` (`THPM_ADDONS`, `placement: 'tools'`) is dezelfde module met eigen hub (3 tegels met voortgangsregel) en routes onder `ctx.base`, voor andere hosts zoals het Command Center.
+- In `addons.js` staat alleen een blok onderaan (main-regels ongewijzigd). In `app.js` alleen de Werkwijze-teksten.
+
+## Dialogen, tegels, iOS
+- **Dialogen:** nooit native `confirm`/`alert`/`prompt`. `ui()` kiest `THPM.ui` (leden-app) of `THP.ui` (CC) met `confirm({ title, message, confirm: 'Verwijderen', cancel, danger: true })` → `Promise<boolean>`, `alert`, `prompt`, `toast`. Zolang die er niet is: een kleine eigen sheet (`thpUiFallback`, gedeeld via `window.THP_UI_FB`; focus-trap, Esc/achtergrond = annuleren, safe-area, 16px-invoer). Meldingen noemen het item (titel, anders eerste regel of "Note van 30 nov.").
+- **Tegels:** host-klassen `.hub-grid`/`.hub-tile`, zodat de globale fix van THP OS & CC geldt. `tools.css` en `academy-base.css` vullen alleen aan: gelijke hoogte per raster, titel max. 2 regels, hover `translateY(-2px)` + schaduw (alleen bij `hover:hover`), druk `scale(.98)`, 150 ms, uit bij `prefers-reduced-motion`.
+- **iOS:** velden 16px, tikvlakken ≥ 44px, geen hover-only acties, datumvelden native (`type=date`).
 
 ## Data (live schema, project jspsfhpuxuqzimhobhfv, RLS `member_id = auth.uid()`)
 | Tabel | De module leest | De module schrijft |
@@ -43,19 +48,15 @@ await THPM.toolsProgress(sb) // → {
   - **Academy-opslag:** dezelfde Supabase-adapter `membersStore` uit `academy/thpm-academy.js`, in plaats van `state.academy`.
   - **Styling:** het CC heeft de basisklassen van THP Members nodig (`hub-tile`, `list`/`li`, `chip`, `stat`, `sheet`, `btn`, `fl`, `empty`), zoals `academy-base.css`.
 
-## Schema-gaten (niet omzeild, voor THP Database)
-1. **To do: geen prioriteit.** Er is geen kolom; simpele prioriteit kan pas na bijvoorbeeld `todos.priority smallint default 0 check (priority between 0 and 2)`. Daarna nog in de module en in `widget_today`.
-2. **To do: geen lijsten.** Er is geen `list_id` of lijsttabel; groeperen kan nu alleen op pijler (filterchips).
-3. **Notes: geen tags en geen pijler.** Voor tags is bijvoorbeeld `notes.tags text[] default '{}'` nodig, voor een pijler `notes.pillar` met dezelfde check als `todos`. Zoeken werkt nu op titel en tekst.
-4. **`todos.done` en `todos.done_at` zijn dubbel.** De app zet ze altijd samen, maar de database dwingt dat niet af. Voorstel: trigger `done_at := case when done then coalesce(done_at, now()) end`, of een check `(done) = (done_at is not null)`. `widget_today` filtert op `done`, Voortgang telt op `done_at`.
-5. **`habits` heeft geen `updated_at`.** Niet nodig voor de app; alleen ter info voor sync of CC.
-6. **Geen voortgangs-RPC voor ingelogde leden.** Voortgang rekent nu in de browser (`THPM.toolsProgress`). `widget_progress` bevat geen habit-reeksen of to do-cijfers. Als de widget die wil tonen, moet THP Database `widget_progress` (of `widget_today`) uitbreiden met dezelfde reeksregel.
+## Schema (geverifieerd, read-only)
+De vijf eerdere gaten zijn live opgelost door THP Database en worden gebruikt: `todos.priority` (0–3), `todo_lists` + `todos.list_id` (policy: alleen eigen lijst; on delete set null), `notes.tags` + `notes.pillar`, trigger `todos_done_sync` (de app schrijft alleen `done`), `my_progress()` (bron van `THPM.toolsProgress`, browser-berekening als fallback). Geen open gaten. Ter info: `habits` heeft geen `updated_at`.
 
 ## Versie
 Er is geen versie verhoogd. Bij de volgende release (door THP OS & CC):
 - `sw.js`: cache-naam en `?v=`;
 - `index.html`: `?v=` van `addons.js` en `app.js`;
-- `addons.js`: `?v=` van `academy/thpm-academy.js` (gewijzigd), plus `tools/thpm-tools.js?v=1` en `tools/progress.js?v=1` (en `V` in `thpm-tools.js` voor de css/js) zodra die veranderen.
+- `sw.js`-precache: `tools/thpm-tools.js`, `tools/tools.css`, `tools/progress.js` toevoegen; `academy/academy.min.js`, `.min.css` en `academy-base.css` zijn gewijzigd (dialogen, tegels);
+- `addons.js`: `?v=` van `tools/thpm-tools.js?v=1` en `tools/progress.js?v=1` (en `V` in `thpm-tools.js` voor de css/js) zodra die veranderen.
 
 ## Test
 ```
@@ -63,3 +64,7 @@ NODE_PATH=/workspace/thp/node_modules node test/tools-test.js [repo-map]
 ```
 - Draait de echte app (`index.html`) met `test/fake-supabase.js` in plaats van `vendor/supabase-*.js`. Er is geen netwerk en geen database.
 - De nep-client doet RLS per lid, gebruikt de kolommen, checks en cascade van het live schema, en geeft een fout bij onbekende kolommen.
+- Ook gecontroleerd: geen native dialoog (test faalt bij `confirm`/`alert`/`prompt`), in-app dialoog met naam, annuleren, `THPM.ui` wordt gebruikt zodra die bestaat, gelijke tegelhoogte.
+
+## Notificaties
+Topic voor de Daily Reflection-herinnering: `daily_reflection` (nog geen pushcode in deze branch).
