@@ -1,6 +1,6 @@
 /* THP Members — THP-stijl (Clash Display + Urbanist, wit/zwart), compact native-app gevoel. */
 :root{--thp-black:#000000;--thp-white:#FFFFFF;--thp-grey-light:#F2F2F2;--thp-grey-dark:#1C1C1C;
---bg:var(--thp-white);--panel:var(--thp-grey-light);--panel2:#E6E6E6;--line:#d0d0d0;--text:var(--thp-black);--sec:#292929;--mute:#5c5c5c;--accent:var(--thp-black);--on-accent:var(--thp-white);--danger:#c62828;--bar-bg:rgba(255,255,255,.82);--shadow:0 1px 2px rgba(10,10,10,.04),0 1px 1px rgba(10,10,10,.06);
+--bg:var(--thp-white);--panel:var(--thp-grey-light);--panel2:var(--thp-grey-light);--line:#d0d0d0;--text:var(--thp-black);--sec:#292929;--mute:#5c5c5c;--accent:var(--thp-black);--on-accent:var(--thp-white);--danger:#c62828;--bar-bg:rgba(255,255,255,.82);--shadow:0 1px 2px rgba(10,10,10,.04),0 1px 1px rgba(10,10,10,.06);
 --topbar-h:54px;--tab-h:58px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
 --display:"Clash Display",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--body:Urbanist,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--ease:cubic-bezier(.16,1,.3,1)}
 [data-theme=dark]{--bg:var(--thp-black);--panel:var(--thp-grey-dark);--panel2:#262626;--line:#333;--text:var(--thp-white);--sec:#e0e0e0;--mute:#9a9a9a;--accent:var(--thp-white);--on-accent:var(--thp-black);--danger:#ff5252;--bar-bg:rgba(0,0,0,.8)}

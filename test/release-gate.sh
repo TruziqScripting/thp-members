@@ -14,5 +14,13 @@ RLS=/workspace/thp-members/supabase/tests/run.sh   # van THP Database (niet aanp
 if [[ -n "${SUPABASE_DB_URL:-}" && -x $RLS ]]; then echo "· RLS (THP Database)"; (cd "$(dirname $RLS)" && ./run.sh)
 else echo "⚠ RLS-tests overgeslagen: SUPABASE_DB_URL niet gezet (of $RLS ontbreekt). Draai ze apart (zie tests/README.md)."; fi
 echo "· THP Lifestyle";       node test/lifestyle-test.js "$BASE"
-echo "· smoke";                node test/smoke.js "$BASE"
+# Ingelogde smoke alleen met een geldige sessie (access token nog >2 min geldig); anders overslaan met waarschuwing.
+# Nooit zelf login-links/OTP aanvragen. Ingelogde dekking komt verder uit de gemockte tests (lifestyle-test, tools-test).
+STATE=${THPM_STATE:-/workspace/members-test/state.json}
+if node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const o=(s.origins||[]).flatMap(x=>x.localStorage||[]).find(x=>x.name==="thpm-auth");const t=o&&JSON.parse(o.value);process.exit(t&&t.expires_at*1000>Date.now()+120000?0:1)' "$STATE" 2>/dev/null; then
+  echo "· smoke (ingelogd)";    node test/smoke.js "$BASE"
+else
+  echo "⚠ ingelogde smoke overgeslagen: geen geldige sessie in $STATE"
+fi
+echo "· smoke (uitgelogd)";     SMOKE_ANON=1 node test/smoke.js "$BASE"
 echo "RELEASE GATE OK"

@@ -26,3 +26,4 @@ Gecontroleerd: `app.js`, `academy/thpm-academy.js` + `academy.min.js`, `tools/th
 - Media: alleen `createSignedUrl` op `content-media`; `mediaHtml()` accepteert alleen https.
 - `sw.js` notificationclick: push-URL's (`/#/lifestyle/<code>`) worden binnen de app-scope gehouden; andere origins → app-start.
 - Gate: `test/lifestyle-test.js` zet XSS-payloads in alle velden en faalt bij uitvoering of een `<img src=x>` in de DOM. De smoke-test faalt nu ook als een ingelogde route op het loginscherm uitkomt.
+- Release-gate (besluit release owner): de ingelogde smoke draait alleen met een geldige sessie in `THPM_STATE`; anders wordt hij overgeslagen met een waarschuwing en draait de uitgelogde smoke. Automatisering vraagt nooit login-links/OTP aan en logt nooit in op een echt account; ingelogde dekking komt uit de gemockte tests.
