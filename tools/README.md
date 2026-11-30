@@ -48,6 +48,14 @@ await THPM.toolsProgress(sb) // → {
   - **Academy-opslag:** dezelfde Supabase-adapter `membersStore` uit `academy/thpm-academy.js`, in plaats van `state.academy`.
   - **Styling:** het CC heeft de basisklassen van THP Members nodig (`hub-tile`, `list`/`li`, `chip`, `stat`, `sheet`, `btn`, `fl`, `empty`), zoals `academy-base.css`.
 
+## Shock Breakdown Template (7e Academy-tool)
+Zit in de Academy-bundel (`academy/academy.min.js`, route `#/academy/shock[/<id>]`), opslag `member_academy_entries` met `tool = 'shock'`.
+**Schema-behoefte:** `member_academy_entries_tool_check` laat `'shock'` nog niet toe (zie de README van de Academy-add-on voor de SQL). Tot THP Database dat aanpast, bewaart `academy/thpm-academy.js` die rijen lokaal en synct de rest normaal.
+Voortgang telt de tool via de slot `academy-shock` (blok onderaan `addons.js`).
+
+## Kleuren
+Alleen zwart-wit: `--text`/`--bg` en neutralen `--panel`/`--line`; geen `--accent`, `--danger` of off-white (#F5F3EE/#E9E6DF). Fallback-dialoog: #000/#FFF/#F2F2F2/#1C1C1C.
+
 ## Schema (geverifieerd, read-only)
 De vijf eerdere gaten zijn live opgelost door THP Database en worden gebruikt: `todos.priority` (0–3), `todo_lists` + `todos.list_id` (policy: alleen eigen lijst; on delete set null), `notes.tags` + `notes.pillar`, trigger `todos_done_sync` (de app schrijft alleen `done`), `my_progress()` (bron van `THPM.toolsProgress`, browser-berekening als fallback). Geen open gaten. Ter info: `habits` heeft geen `updated_at`.
 

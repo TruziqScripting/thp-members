@@ -4,7 +4,7 @@
    Andere host (bijv. Command Center): add-on 'thp-tools' met ctx.base → <base> · /habits · /todo[/lists] · /notes[/<id|new>]. */
 (() => {
 'use strict';
-const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '3';
+const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '10';
 const PILLARS = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
 const I = {
   habit: '<path d="M12 21a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/><path d="m8.5 13 2.5 2.5 4.5-5"/><path d="M12 5V3"/>',
@@ -347,12 +347,12 @@ async function mount(fixed, target, ctx) {
 function thpUiFallback() {
   if (window.THP_UI_FB) return window.THP_UI_FB;
   const css = '.thp-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);opacity:0;transition:opacity .15s}.thp-dlg.open{opacity:1}'
-    + '.thp-dlg>div{width:100%;max-width:480px;background:var(--bg,#fff);color:var(--text,#000);border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.2);transform:translateY(24px);transition:transform .2s;font:15px/1.45 var(--body,system-ui,sans-serif)}.thp-dlg.open>div{transform:none}'
-    + '.thp-dlg h3{margin:0 0 6px;font:600 18px/1.25 var(--display,inherit)}.thp-dlg p{margin:0 0 16px;color:var(--sec,#333);white-space:pre-wrap}.thp-dlg p:empty{display:none}'
-    + '.thp-dlg input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin:0 0 16px;padding:0 14px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--bg,#fff);color:inherit;font:inherit;font-size:16px}'
-    + '.thp-dlg footer{display:flex;gap:8px}.thp-dlg button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line,#ccc);background:var(--panel,#f2f2f2);color:inherit;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}'
-    + '.thp-dlg .ok{background:var(--accent,#000);border-color:transparent;color:var(--on-accent,#fff)}.thp-dlg .ok.danger{background:var(--danger,#c62828);color:#fff}.thp-dlg button:active{transform:scale(.98)}'
-    + '.thp-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;padding:10px 16px;border-radius:99px;background:var(--text,#000);color:var(--bg,#fff);font-weight:700;pointer-events:none}'
+    + '.thp-dlg>div{width:100%;max-width:480px;background:var(--bg,#FFF);color:var(--text,#000);border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.2);transform:translateY(24px);transition:transform .2s;font:15px/1.45 var(--body,system-ui,sans-serif)}.thp-dlg.open>div{transform:none}'
+    + '.thp-dlg h3{margin:0 0 6px;font:600 18px/1.25 var(--display,inherit)}.thp-dlg p{margin:0 0 16px;color:var(--sec,#1C1C1C);white-space:pre-wrap}.thp-dlg p:empty{display:none}'
+    + '.thp-dlg input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin:0 0 16px;padding:0 14px;border-radius:12px;border:1px solid var(--line,#F2F2F2);background:var(--bg,#FFF);color:inherit;font:inherit;font-size:16px}'
+    + '.thp-dlg footer{display:flex;gap:8px}.thp-dlg button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line,#F2F2F2);background:var(--panel,#F2F2F2);color:inherit;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}'
+    + '.thp-dlg .ok{background:var(--text,#000);border-color:transparent;color:var(--bg,#FFF)}.thp-dlg .ok.danger{font-weight:800}.thp-dlg button:active{transform:scale(.98)}'
+    + '.thp-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;padding:10px 16px;border-radius:99px;background:var(--text,#000);color:var(--bg,#FFF);font-weight:700;pointer-events:none}'
     + '@media (min-width:600px){.thp-dlg{align-items:center}.thp-dlg>div{border-radius:20px}}@media (prefers-reduced-motion:reduce){.thp-dlg,.thp-dlg>div{transition:none}}';
   const style = () => { if (!document.getElementById('thp-dlg-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'thp-dlg-css', textContent: css })); };
   const open = ({ title = '', message = '', confirm = 'OK', cancel = 'Annuleren', danger = false, input = null }) => new Promise(res => {

@@ -11,7 +11,7 @@
     function Color(h, a) { this.hex = h; this.alpha = a == null ? 1 : a; }
     Color.prototype.css = function () { return hex(this.hex, this.alpha); };
     Color.dynamic = function (l, d) { var c = Object.create(Color.prototype); c.css = function () { return (ctx.dark ? d : l).css(); }; return c; };
-    Color.white = function () { return new Color('#FFFFFF'); }; Color.gray = function () { return new Color('#8E8E93'); }; Color.black = function () { return new Color('#000000'); };
+    Color.white = function () { return new Color('#FFFFFF'); }; Color.gray = function () { return new Color('#8E8E8E'); }; Color.black = function () { return new Color('#000000'); };
     function Font(name, size) { this.name = name; this.size = size; }
     var W = { Bold: 700, DemiBold: 600, Medium: 500, Regular: 400 };
     Font.prototype.weight = function () { var m = /-(\w+)$/.exec(this.name || ''); return (m && W[m[1]]) || this._w || 400; };
@@ -129,7 +129,7 @@
     frame.className = 'sim-frame sim-' + fam;
     var w = renderNode(widget, ctx, acc, 'v'); w.style.flex = '1 1 auto'; w.style.width = '100%';
     if (acc) { w.style.padding = fam === 'accessoryInline' ? '0 4px' : '6px 8px'; w.style.justifyContent = 'center'; if (fam === 'accessoryCircular') { w.style.alignItems = 'center'; w.style.padding = '4px'; } }
-    if (!widget.backgroundColor && !acc) w.style.background = ctx.dark ? '#1c1c1e' : '#fff';
+    if (!widget.backgroundColor && !acc) w.style.background = ctx.dark ? '#1C1C1C' : '#fff';
     frame.appendChild(w); return frame;
   }
   function run(src, opts) {

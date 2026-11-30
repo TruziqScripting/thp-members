@@ -8,98 +8,92 @@
 // Tick off a habit: tap it in the medium/large widget (Scriptable opens for a moment, ticks it and closes),
 //   or run this script in Scriptable for a checklist. A small widget opens that checklist.
 // Optional widget Parameter (Edit widget → Parameter) overrides the options below, words in any order:
-//   type progress|today|combo · colour auto|dark|light|offwhite · language en|nl · quote|noquote.
-//   Examples: "today"  "nl dark"  "combo offwhite"  "progress noquote"
+//   type progress|today|combo · colour auto|dark|light · language en|nl · quote|noquote.
+//   Examples: "today"  "nl dark"  "combo light"  "progress noquote"
 // Privacy: the key below can only read your own progress, habits and to-do's, and tick today's habits on or off.
 //   Nothing else. Revoke it in the app at any time and keep it private. No password or login is stored here.
 
 const DEFAULT_KEY = "";       // your personal widget key — filled in by the THP members app
 const DEFAULT_LANG = "en";    // "en" | "nl"
-const DEFAULT_THEME = "auto"; // "auto" (follows iPhone light/dark) | "dark" | "light" | "offwhite"
+const DEFAULT_THEME = "auto"; // "auto" (follows iPhone light/dark) | "dark" | "light"
 const DEFAULT_TYPE = "progress"; // "progress" | "today" (habits + to-do's) | "combo" (large: both)
 const DEFAULT_QUOTE = true;   // show today's Daily Pulse quote (progress: large widget, and medium when there is no event)
 const APP_URL = "";           // tapping the widget opens this (the THP members app)
 
-const RPC = "https://jspsfhpuxuqzimhobhfv.supabase.co/rest/v1/rpc/"; // widget_progress · widget_today · widget_check_habit
+const RPC = "https://jspsfhpuxuqzimhobhfv.supabase.co/rest/v1/rpc/"; // widget_progress · widget_today · widget_check_habit · daily_pulse_quote
 const PUBLIC_KEY = "sb_publishable_JiKTqi1h-CSCGFnQT-OyeQ_WZn5I3C2"; // public client key, not a secret
 const REFRESH_MIN = 30;
 const MARK = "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";
 
-// 60 Daily Pulse quotes (same quote on the same day as THP-Quote): [theme, English, Nederlands]
+// Daily Pulse: PROJECT THP — 50 Official Quotes v1.0. Live from daily_pulse_quote(p_lang, p_date) (table daily_pulse_quotes),
+// with this embedded copy as offline fallback: [chapter, English, Nederlands]. Same quote on the same day as THP-Quote and the RPC:
+// index = (days since 1970-01-01 of the local date × 37) mod 50 (37 is coprime with 50 → each quote once per 50-day cycle).
 const QUOTES = [
-  ["Moment","You were not made to watch your life. You were made to live it.","Je bent niet gemaakt om naar je leven te kijken. Je bent gemaakt om het te leven."],
-  ["Moment","Today is not practice. This is the moment.","Vandaag is geen oefening. Dit is het moment."],
-  ["Moment","Put the phone down. The moment is looking at you.","Leg je telefoon weg. Het moment kijkt naar jou."],
-  ["Moment","Most people wait for a better day. Live this one.","De meeste mensen wachten op een betere dag. Leef deze."],
-  ["Moment","A memory is just a moment you were fully present for.","Een herinnering is een moment waarin je echt aanwezig was."],
-  ["Moment","Now is the only place life ever happens.","Het leven gebeurt alleen nu."],
-  ["Moment","Don't scroll past your own life.","Scroll niet voorbij aan je eigen leven."],
-  ["Moment","Slow down long enough to feel it.","Vertraag. Lang genoeg om het te voelen."],
-  ["Moment","The best moments don't ask for permission. They ask for presence.","De beste momenten vragen geen toestemming. Ze vragen aanwezigheid."],
-  ["Moment","One fully lived hour beats a year on autopilot.","Eén uur echt leven wint van een jaar op de automatische piloot."],
-  ["Shock","Comfort is quiet. Growth is loud.","Comfort is stil. Groei maakt lawaai."],
-  ["Shock","The shock is the start, not the end.","De shock is het begin, niet het einde."],
-  ["Shock","If it scares you a little, it's probably the right door.","Maakt het je een beetje bang? Dan is het waarschijnlijk de juiste deur."],
-  ["Shock","Your comfort zone has no view.","Vanuit je comfortzone heb je geen uitzicht."],
-  ["Shock","Step out. Feel the cold. Come back stronger.","Stap eruit. Voel de kou. Kom sterker terug."],
-  ["Shock","The moment you hesitate is the moment that matters.","Het moment dat je twijfelt, is het moment dat telt."],
-  ["Shock","Nothing changes until something shakes.","Niets verandert tot er iets schudt."],
-  ["Shock","Choose the uncomfortable truth over the comfortable story.","Kies de ongemakkelijke waarheid boven het comfortabele verhaal."],
-  ["Shock","Every boundary you push becomes your new ground.","Elke grens die je verlegt, wordt je nieuwe basis."],
-  ["Shock","Be afraid. Do it anyway. Feel the pulse.","Wees bang. Doe het toch. Voel de pulse."],
-  ["Pulse","Find what moves you. Then move.","Vind wat je raakt. En kom dan in beweging."],
-  ["Pulse","Your heartbeat is proof you're not finished.","Je hartslag is het bewijs dat je nog niet klaar bent."],
-  ["Pulse","Listen inward. The pulse never lies.","Luister naar binnen. De pulse liegt nooit."],
-  ["Pulse","What makes your heart race is pointing somewhere.","Waar je hart sneller van gaat kloppen, wijst ergens naartoe."],
-  ["Pulse","Live by the pulse within, not the noise around you.","Leef naar de pulse in jezelf, niet naar het lawaai om je heen."],
-  ["Pulse","Feel first. Then decide.","Eerst voelen. Dan beslissen."],
-  ["Pulse","A life without pulse is just a schedule.","Een leven zonder pulse is gewoon een agenda."],
-  ["Pulse","When you feel it, follow it.","Voel je het? Volg het."],
-  ["Pulse","The pulse is quiet. That's why you have to listen.","De pulse is stil. Daarom moet je luisteren."],
-  ["Pulse","Energy doesn't lie. Notice where yours goes.","Energie liegt niet. Let op waar die van jou naartoe gaat."],
-  ["Awareness","Awareness is the first step. Action is the second. Growth is the reward.","Bewustzijn is stap één. Actie is stap twee. Groei is de beloning."],
-  ["Awareness","You can't change what you refuse to see.","Je kunt niet veranderen wat je weigert te zien."],
-  ["Awareness","Notice the pattern. Break the pattern.","Zie het patroon. Doorbreek het patroon."],
-  ["Awareness","Wake up before life wakes you up.","Word wakker voordat het leven je wakker schudt."],
-  ["Awareness","The illusion is that you have time. The truth is you have now.","De illusie is dat je tijd hebt. De waarheid is dat je nu hebt."],
-  ["Awareness","See clearly. Then choose boldly.","Kijk helder. Kies dan gedurfd."],
-  ["Growth","Growth is never comfortable. It's always worth it.","Groei is nooit comfortabel. Het is het altijd waard."],
-  ["Growth","Become who you'd follow.","Word iemand die jij zelf zou volgen."],
-  ["Growth","Small steps. Every day. No excuses.","Kleine stappen. Elke dag. Geen excuses."],
-  ["Growth","Goals set the direction. Habits do the walking.","Doelen geven de richting. Gewoontes zetten de stappen."],
-  ["Growth","The person you become is built in the moments nobody sees.","Wie je wordt, bouw je in de momenten die niemand ziet."],
-  ["Growth","Learn. Live. Grow. Repeat.","Leer. Leef. Groei. Herhaal."],
-  ["Discipline","Discipline turns a wish into a date.","Discipline maakt van een wens een afspraak."],
-  ["Discipline","Feelings come and go. The work stays.","Gevoelens komen en gaan. Het werk blijft."],
-  ["Discipline","Show up on the days you don't feel it. Those days count double.","Kom opdagen op de dagen dat je het niet voelt. Die dagen tellen dubbel."],
-  ["Discipline","Your future is built quietly. Keep building.","Je toekomst wordt in stilte gebouwd. Blijf bouwen."],
-  ["Authenticity","Show up as you are. That's the whole point.","Kom zoals je bent. Daar draait het om."],
-  ["Authenticity","Be real. It's rarer than perfect.","Wees echt. Dat is zeldzamer dan perfect."],
-  ["Authenticity","Less decoration. More meaning.","Minder decoratie. Meer betekenis."],
-  ["Authenticity","Wear who you are.","Draag wie je bent."],
-  ["Authenticity","Stop performing your life. Start living it.","Stop met je leven opvoeren. Begin het te leven."],
-  ["Connection","Some moments only exist when you share them.","Sommige momenten bestaan alleen als je ze deelt."],
-  ["Connection","Find your people. Feel the pulse together.","Vind je mensen. Voel samen de pulse."],
-  ["Connection","Alone you move. Together you become a movement.","Alleen kom je in beweging. Samen word je een beweging."],
-  ["Connection","The right people make every moment louder.","De juiste mensen maken elk moment luider."],
-  ["Connection","Give more than you take. That's how movements grow.","Geef meer dan je neemt. Zo groeit een beweging."],
-  ["Legacy","Build something your future self will thank you for.","Bouw iets waar je toekomstige zelf je dankbaar voor is."],
-  ["Legacy","Legacy isn't what you leave behind. It's how you live today.","Nalatenschap is niet wat je achterlaat. Het is hoe je vandaag leeft."],
-  ["Legacy","Live in a way that leaves a pulse behind.","Leef zo dat je een pulse achterlaat."],
-  ["Legacy","Don't just exist. Leave a mark.","Besta niet alleen. Laat een spoor achter."]
+  ["The Pulse","The moment ends. The Pulse never does.","Het moment eindigt. De Pulse nooit."],
+  ["The Pulse","You are not here to exist. You are here to feel alive.","Je bent hier niet om te bestaan. Je bent hier om je levend te voelen."],
+  ["The Pulse","Every heartbeat is proof that your story is still unfolding.","Elke hartslag bewijst dat je verhaal nog wordt geschreven."],
+  ["The Pulse","Life is not measured in time, but in moments that move you.","Het leven meet je niet in tijd, maar in momenten die je raken."],
+  ["The Pulse","Find your rhythm. Follow your pulse. Become your own movement.","Vind je ritme. Volg je pulse. Word je eigen beweging."],
+  ["The Pulse","You don't need permission to feel alive.","Je hebt geen toestemming nodig om je levend te voelen."],
+  ["The Pulse","The heart knows when life demands more.","Het hart weet wanneer het leven meer van je vraagt."],
+  ["The Pulse","Be present. Be aware. Be alive.","Wees aanwezig. Wees bewust. Wees levend."],
+  ["The Pulse","Your existence is temporary. Your impact doesn't have to be.","Je bestaan is tijdelijk. Je impact hoeft dat niet te zijn."],
+  ["The Pulse","Feel everything. Fear nothing. Live deliberately.","Voel alles. Vrees niets. Leef bewust."],
+  ["The Shock","Growth begins where comfort ends.","Groei begint waar comfort eindigt."],
+  ["The Shock","Sometimes the shock is exactly what you need to wake up.","Soms is de shock precies wat je nodig hebt om wakker te worden."],
+  ["The Shock","What breaks your routine can rebuild your perspective.","Wat je routine breekt, kan je perspectief opnieuw opbouwen."],
+  ["The Shock","Comfort keeps you familiar. Discomfort makes you discover.","Comfort houdt je bij het bekende. Ongemak laat je ontdekken."],
+  ["The Shock","The truth doesn't always arrive gently.","De waarheid komt niet altijd zachtjes binnen."],
+  ["The Shock","A moment of discomfort can change a lifetime of direction.","Eén moment van ongemak kan de richting van een heel leven veranderen."],
+  ["The Shock","Stop protecting the person you have outgrown.","Stop met het beschermen van wie je bent ontgroeid."],
+  ["The Shock","Not every disruption is destruction. Sometimes it's direction.","Niet elke verstoring is verwoesting. Soms is het richting."],
+  ["The Shock","The hardest wake-up call is the one you give yourself.","De hardste wake-upcall is die je jezelf geeft."],
+  ["The Shock","Embrace the shock. Discover what lies beyond it.","Omarm de shock. Ontdek wat erachter ligt."],
+  ["The Movement","Movement creates what waiting never will.","Beweging creëert wat wachten nooit zal doen."],
+  ["The Movement","Your direction matters more than your speed.","Je richting telt meer dan je snelheid."],
+  ["The Movement","Discipline is choosing your future over your excuses.","Discipline is kiezen voor je toekomst, niet voor je excuses."],
+  ["The Movement","Don't wait for the moment. Become the moment.","Wacht niet op het moment. Word het moment."],
+  ["The Movement","Every step forward is a statement against standing still.","Elke stap vooruit is een statement tegen stilstand."],
+  ["The Movement","Dreams don't move. People do.","Dromen bewegen niet. Mensen wel."],
+  ["The Movement","Consistency turns intention into identity.","Consistentie maakt van intentie identiteit."],
+  ["The Movement","Progress doesn't need an audience.","Vooruitgang heeft geen publiek nodig."],
+  ["The Movement","Build in silence. Let your actions create the noise.","Bouw in stilte. Laat je daden het lawaai maken."],
+  ["The Movement","The movement starts within you.","De beweging begint in jou."],
+  ["The Inner War","The greatest battle is between who you are and who you could become.","De grootste strijd is die tussen wie je bent en wie je kunt worden."],
+  ["The Inner War","The real war is within. Consciousness against unconsciousness.","De echte oorlog woedt vanbinnen. Bewustzijn tegen onbewustzijn."],
+  ["The Inner War","Master your thoughts before they master your direction.","Beheers je gedachten voordat zij jouw richting beheersen."],
+  ["The Inner War","You cannot escape yourself. You can only understand yourself.","Je kunt niet aan jezelf ontsnappen. Je kunt jezelf alleen begrijpen."],
+  ["The Inner War","Silence reveals what distraction keeps hidden.","Stilte onthult wat afleiding verborgen houdt."],
+  ["The Inner War","Your mind can become your prison or your greatest instrument.","Je geest kan je gevangenis worden of je sterkste instrument."],
+  ["The Inner War","Self-awareness is the beginning of freedom.","Zelfbewustzijn is het begin van vrijheid."],
+  ["The Inner War","Not every thought deserves your belief.","Niet elke gedachte verdient jouw geloof."],
+  ["The Inner War","The strongest person is not the one without fear, but the one who understands it.","De sterkste mens is niet wie geen angst kent, maar wie zijn angst begrijpt."],
+  ["The Inner War","Win the battle within before seeking victories outside.","Win de strijd vanbinnen voordat je buiten overwinningen zoekt."],
+  ["The Evolution","Become someone your past could never have imagined.","Word iemand die je verleden zich nooit had kunnen voorstellen."],
+  ["The Evolution","Evolution requires the courage to leave yourself behind.","Evolutie vraagt de moed om jezelf achter te laten."],
+  ["The Evolution","You are allowed to outgrow every version of yourself.","Je mag elke versie van jezelf ontgroeien."],
+  ["The Evolution","Your past explains you. It does not define you.","Je verleden verklaart je. Het definieert je niet."],
+  ["The Evolution","Transformation is not becoming someone else. It is discovering who you are.","Transformatie is niet iemand anders worden. Het is ontdekken wie je bent."],
+  ["The Evolution","Never confuse where you started with where you belong.","Verwar nooit waar je begon met waar je thuishoort."],
+  ["The Evolution","The person you become is built by the choices nobody sees.","Wie je wordt, bouw je met de keuzes die niemand ziet."],
+  ["The Evolution","Leave something behind that continues to move others.","Laat iets achter dat anderen blijft bewegen."],
+  ["The Evolution","Your journey is yours. Your impact belongs to the world.","Je reis is van jou. Je impact is van de wereld."],
+  ["The Evolution","Live with purpose. Move with intention. Leave a pulse.","Leef met een doel. Beweeg met intentie. Laat een pulse achter."]
 ];
 const STEP = 37;
+const THEME_NL = { "The Pulse": "De Pulse", "The Shock": "De Shock", "The Movement": "De Beweging", "The Inner War": "De Innerlijke Strijd", "The Evolution": "De Evolutie" };
 const TOOLS = ["map", "challenge", "moment", "trigger", "story", "daily"];
 
 // ---------- options ----------
 function parseOptions(raw) {
   const t = String(DEFAULT_THEME).toLowerCase();
   const y = String(DEFAULT_TYPE).toLowerCase();
-  const o = { theme: ["dark", "light", "offwhite"].includes(t) ? t : "auto", lang: String(DEFAULT_LANG).toLowerCase() === "nl" ? "nl" : "en", quote: DEFAULT_QUOTE !== false,
+  const o = { theme: ["dark", "light"].includes(t) ? t : ["offwhite", "off-white", "off"].includes(t) ? "light" : "auto", // off-white retired → white
+              lang: String(DEFAULT_LANG).toLowerCase() === "nl" ? "nl" : "en", quote: DEFAULT_QUOTE !== false,
               type: ["today", "combo"].includes(y) ? y : "progress" };
   String(raw || "").toLowerCase().split(/[\s,;\/|]+/).forEach(w => {
-    if (["auto", "system", "dark", "light", "offwhite"].includes(w)) o.theme = w === "system" ? "auto" : w;
-    else if (["off-white", "off"].includes(w)) o.theme = "offwhite";
+    if (["auto", "system", "dark", "light"].includes(w)) o.theme = w === "system" ? "auto" : w;
+    else if (["offwhite", "off-white", "off"].includes(w)) o.theme = "light"; // old Parameter words keep working
     else if (["nl", "nederlands", "dutch"].includes(w)) o.lang = "nl";
     else if (["en", "english", "engels"].includes(w)) o.lang = "en";
     else if (["quote", "quotes", "pulse"].includes(w)) o.quote = true;
@@ -116,7 +110,6 @@ function palette(theme) {
   const fixed = (bg, fg, chip) => ({ BG: new Color(bg), FG: new Color(fg), SEC: new Color(fg, 0.62), MUTE: new Color(fg, 0.42), TRACK: new Color(fg, fg === "#FFFFFF" ? 0.18 : 0.1), CHIP: new Color(chip) });
   if (theme === "dark") return fixed("#000000", "#FFFFFF", "#1C1C1C");
   if (theme === "light") return fixed("#FFFFFF", "#000000", "#F2F2F2");
-  if (theme === "offwhite") return fixed("#F5F3EE", "#000000", "#E9E6DF");
   const d = (l, k, a, b) => Color.dynamic(new Color(l, a), new Color(k, b));
   return { BG: d("#FFFFFF", "#000000"), FG: d("#000000", "#FFFFFF"), SEC: d("#000000", "#FFFFFF", 0.6, 0.62), MUTE: d("#000000", "#FFFFFF", 0.4, 0.42),
            TRACK: d("#000000", "#FFFFFF", 0.1, 0.18), CHIP: d("#F2F2F2", "#1C1C1C") };
@@ -130,7 +123,7 @@ const TEXT = {
         tools: "tools", entries: "entries", entry: "entry", streak: "day streak", next: "NEXT EVENT", noEvent: "No events planned",
         pulse: "DAILY PULSE", toolNames: { map: "Mapping", challenge: "Challenges", moment: "Timeline", trigger: "Triggers", story: "Story", daily: "Daily" },
         days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-        today: "Today", tomorrow: "Tomorrow", at: "", themes: {},
+        today: "Today", tomorrow: "Tomorrow", at: "", no: "No. ",
         noKey: "Set up your widget", noKeyLong: "Open the THP members app → Widget and tap Copy my script.",
         revoked: "Widget key revoked", revokedLong: "This key no longer works. Create a new one in the THP members app → Widget.",
         offline: "Offline · cached ", offlineNo: "Offline", offlineNoLong: "No connection yet. The widget fills in once your iPhone is online.",
@@ -144,7 +137,7 @@ const TEXT = {
         tools: "tools", entries: "items", entry: "item", streak: "dagen op rij", next: "VOLGEND EVENT", noEvent: "Geen events gepland",
         pulse: "DAILY PULSE", toolNames: { map: "Mapping", challenge: "Challenges", moment: "Tijdlijn", trigger: "Triggers", story: "Story", daily: "Dagelijks" },
         days: ["zo", "ma", "di", "wo", "do", "vr", "za"], months: ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
-        today: "Vandaag", tomorrow: "Morgen", at: "", themes: { Awareness: "Bewustzijn", Growth: "Groei", Authenticity: "Echtheid", Connection: "Verbinding", Legacy: "Nalatenschap" },
+        today: "Vandaag", tomorrow: "Morgen", at: "", no: "Nr. ",
         noKey: "Stel je widget in", noKeyLong: "Open de THP-ledenapp → Widget en tik op Kopieer mijn script.",
         revoked: "Widget-sleutel ingetrokken", revokedLong: "Deze sleutel werkt niet meer. Maak een nieuwe in de THP-ledenapp → Widget.",
         offline: "Offline · opgeslagen ", offlineNo: "Offline", offlineNoLong: "Nog geen verbinding. De widget vult zich zodra je iPhone online is.",
@@ -216,16 +209,50 @@ async function checkHabit(id, done) {
   return ok === true;
 }
 
+// Daily Pulse live: daily_pulse_quote(p_lang, p_date) → { no, total, theme, text } (public, read-only; no widget key sent).
+// Fetched at most once per day and language (cached in thp-daily-pulse.json); anything invalid or offline → embedded QUOTES.
+function validQuote(q) {
+  return !!q && typeof q === "object" && Number.isInteger(q.no) && q.no >= 1 && q.no <= 50 && typeof q.text === "string" && q.text.trim().length > 0 && q.text.length <= 300
+    && typeof q.theme === "string" && q.theme.trim().length > 0 && q.theme.length <= 40;
+}
+function quoteFile() { const fm = FileManager.local(); return fm.joinPath(fm.documentsDirectory(), "thp-daily-pulse.json"); }
+async function loadQuote() {
+  const date = todayStr(), lang = OPT.lang;
+  try { const fm = FileManager.local(), p = quoteFile(); if (fm.fileExists(p)) { const c = JSON.parse(fm.readString(p)); if (c && c.date === date && c.lang === lang && validQuote(c)) { LIVE_QUOTE = c; return; } } } catch (e) {}
+  try {
+    const req = new Request(RPC + "daily_pulse_quote");
+    req.method = "POST"; req.timeoutInterval = 8;
+    req.headers = { apikey: PUBLIC_KEY, "Content-Type": "application/json", Accept: "application/json" };
+    req.body = JSON.stringify({ p_lang: lang, p_date: date });
+    const raw = await req.loadString(), code = req.response && req.response.statusCode;
+    if (code !== 200) return;
+    const q = JSON.parse(raw);
+    if (!validQuote(q)) return;
+    LIVE_QUOTE = { date, lang, no: q.no, total: Number.isInteger(q.total) && q.total >= q.no ? q.total : QUOTES.length, theme: q.theme.trim(), text: q.text.trim() };
+    try { FileManager.local().writeString(quoteFile(), JSON.stringify(LIVE_QUOTE)); } catch (e) {}
+  } catch (e) {}
+}
+// Only widgets that actually show the quote ask for it: progress type, quote on, medium/large/rectangular lock screen.
+function needsQuote(family, res) {
+  return OPT.quote && OPT.type === "progress" && res && res.state === "ok" && ["medium", "large", "extraLarge", "accessoryRectangular"].includes(family);
+}
+
 // ---------- helpers ----------
 function font(w, s) {
   const names = { 700: "AvenirNext-Bold", 600: "AvenirNext-DemiBold", 500: "AvenirNext-Medium" };
   return new Font(names[w] || "AvenirNext-Medium", s);
 }
 function markImage() { return Image.fromData(Data.fromBase64String(MARK)); }
-function quoteToday() {
+// Embedded fallback (works offline): today's official quote from QUOTES.
+function quoteFallback() {
   const n = new Date(), day = Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5);
-  const q = QUOTES[((day * STEP) % QUOTES.length + QUOTES.length) % QUOTES.length];
-  return { theme: T.themes[q[0]] || q[0], text: OPT.lang === "nl" ? q[2] : q[1] };
+  const i = ((day * STEP) % QUOTES.length + QUOTES.length) % QUOTES.length, q = QUOTES[i], nl = OPT.lang === "nl";
+  return { no: i + 1, total: QUOTES.length, theme: (nl && THEME_NL[q[0]]) || q[0], text: nl ? q[2] : q[1], live: false };
+}
+let LIVE_QUOTE = null; // { date, lang, no, total, theme, text } from daily_pulse_quote, today only
+function quoteToday() {
+  const L = LIVE_QUOTE;
+  return L && L.date === todayStr() && L.lang === OPT.lang ? { no: L.no, total: L.total, theme: L.theme, text: L.text, live: true } : quoteFallback();
 }
 function firstName(n) { const s = String(n || "").trim().split(/\s+/)[0]; return s ? s.slice(0, 16) : ""; }
 function progressOf(d) {
@@ -469,6 +496,7 @@ function build(family, res) {
   w.addSpacer();
   if (OPT.quote) {
     const qh = w.addStack(); qh.centerAlignContent(); chip(qh, q.theme.toUpperCase(), true); qh.addSpacer(6); txt(qh, T.pulse, 600, 9, MUTE, 1);
+    qh.addSpacer(); txt(qh, T.no + pad2(q.no) + " / " + q.total, 600, 9, MUTE, 1);
     w.addSpacer(4);
     const qt = txt(w, q.text, 700, 15, FG, 3); qt.minimumScaleFactor = 0.65;
   }
@@ -597,13 +625,14 @@ async function inApp(res) {
   if (table._preview) {
     const pick = new Alert(); pick.title = "THP · " + T.preview; ["small", "medium", "large"].forEach(x => pick.addAction(x)); pick.addCancelAction(T.close);
     const r = await pick.presentSheet();
-    if (r >= 0) { const sz = ["small", "medium", "large"][r], fresh = await loadData(OPT.type), wd = build(sz, fresh); await wd["present" + sz[0].toUpperCase() + sz.slice(1)](); }
+    if (r >= 0) { const sz = ["small", "medium", "large"][r], fresh = await loadData(OPT.type); if (needsQuote(sz, fresh)) await loadQuote(); const wd = build(sz, fresh); await wd["present" + sz[0].toUpperCase() + sz.slice(1)](); }
   }
 }
 
 const QP = (typeof args !== "undefined" && args && args.queryParameters) || {};
 const res = QP.check && !config.runsInWidget && !config.runsInAccessoryWidget ? { state: "check" } : await loadData(OPT.type);
 if (config.runsInWidget || config.runsInAccessoryWidget) {
+  if (needsQuote(config.widgetFamily, res)) await loadQuote();
   Script.setWidget(build(config.widgetFamily, res));
 } else {
   await inApp(res);

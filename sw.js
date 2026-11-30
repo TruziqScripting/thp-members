@@ -1,7 +1,7 @@
 /* THP Members service worker: app-shell cache, network-first voor pagina's. Supabase/fonts (cross-origin) worden nooit gecachet. */
-const CACHE = 'thp-members-v9';
-const SHELL = ['./', 'index.html', 'boot.js?v=9', 'theme.js?v=9', 'fonts.css?v=9', 'styles.css?v=9', 'tiles.css?v=9', 'config.js?v=9', 'ui.js?v=9', 'addons.js?v=9', 'app.js?v=9', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=9',
-  'assets/brand/thp-mark.svg', 'assets/brand/the-heart-pulse-wordmark.svg', 'icons/icon-192-v4.png', 'icons/apple-touch-icon-v4.png', 'icons/favicon-32-v4.png', 'tools/thpm-tools.js?v=3', 'tools/progress.js?v=3', 'tools/tools.css?v=3',
+const CACHE = 'thp-members-v10';
+const SHELL = ['./', 'index.html', 'boot.js?v=10', 'theme.js?v=10', 'fonts.css?v=10', 'styles.css?v=10', 'tiles.css?v=10', 'config.js?v=10', 'ui.js?v=10', 'addons.js?v=10', 'app.js?v=10', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=10',
+  'assets/brand/thp-mark.svg', 'assets/brand/the-heart-pulse-wordmark.svg', 'icons/icon-192-v4.png', 'icons/apple-touch-icon-v4.png', 'icons/favicon-32-v4.png', 'tools/thpm-tools.js?v=10', 'tools/progress.js?v=10', 'tools/tools.css?v=10',
   'assets/fonts/ClashDisplay-500.woff2', 'assets/fonts/ClashDisplay-600.woff2', 'assets/fonts/ClashDisplay-700.woff2', 'assets/fonts/Urbanist-latin.woff2', 'assets/fonts/Urbanist-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
@@ -29,7 +29,8 @@ self.addEventListener('notificationclick', e => {
   if (target.origin !== location.origin) target.href = self.registration.scope;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     const c = cs.find(x => x.url.startsWith(self.registration.scope));
-    if (c) { c.focus(); return c.navigate ? c.navigate(target.href).catch(() => {}) : null; }
+    /* focus the open app and go to the deep link (#/a/habits, #/a/todo, #/academy/daily, #/lifestyle…); uncontrolled tabs get a message instead */
+    if (c) { const msg = () => c.postMessage({ type: 'thpm-nav', url: target.href }); return c.focus().then(() => c.navigate ? c.navigate(target.href).catch(msg) : msg(), msg); }
     return self.clients.openWindow(target.href);
   }));
 });

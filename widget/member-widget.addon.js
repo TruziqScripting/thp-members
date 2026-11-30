@@ -2,7 +2,7 @@
    Registers immediately; the component files load in the background and mount() waits for them. */
 (function () {
   'use strict';
-  var V = '9', base = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'widget/';
+  var V = '10', base = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'widget/';
   function css(href) { return new Promise(function (ok) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = ok; document.head.appendChild(l); }); }
   function js(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
   var ready = null;

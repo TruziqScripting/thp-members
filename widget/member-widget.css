@@ -1,9 +1,9 @@
-/* THP Member Widget configurator — scoped under .thpmw. Brand: black/white/off-white, Clash Display + Urbanist. */
+/* THP Member Widget configurator — scoped under .thpmw. Brand: pure black & white (+ #F2F2F2 / #1C1C1C neutrals), Clash Display + Urbanist. */
 .thpmw{color:var(--fg);font:500 15px/1.45 var(--body);max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 /* standalone: own palette, follows the OS light/dark setting */
-.thpmw-auto{--fg:#000;--bg:#fff;--card:#fff;--line:rgba(0,0,0,.09);--mute:rgba(0,0,0,.5);--soft:#F5F3EE;
+.thpmw-auto{--fg:#000;--bg:#fff;--card:#fff;--line:rgba(0,0,0,.09);--mute:rgba(0,0,0,.5);--soft:#F2F2F2;
   --display:"Clash Display","Urbanist",system-ui,sans-serif;--body:Urbanist,Inter,-apple-system,system-ui,sans-serif}
-@media (prefers-color-scheme:dark){.thpmw-auto{--fg:#fff;--bg:#000;--card:#0d0d0d;--line:rgba(255,255,255,.12);--mute:rgba(255,255,255,.55);--soft:#161616}}
+@media (prefers-color-scheme:dark){.thpmw-auto{--fg:#fff;--bg:#000;--card:#000;--line:rgba(255,255,255,.16);--mute:rgba(255,255,255,.55);--soft:#1C1C1C}}
 /* inside the THP members app: use the app's theme variables (--bg, --line, --mute, --display, --body come from styles.css) */
 .thpmw-app{--fg:var(--text);--card:var(--panel);--soft:var(--panel2)}
 .thpmw *{box-sizing:border-box}
@@ -20,12 +20,12 @@
 .thpmw-seg button.on{background:var(--fg);color:var(--bg)}
 .thpmw-seg button:focus-visible,.thpmw button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .thpmw-stage{margin-top:16px;border-radius:20px;padding:22px 10px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;
-  background:linear-gradient(160deg,#2b2b2b,#0b0b0b);min-height:150px;overflow:hidden}
-.thpmw-stage.lightbg{background:linear-gradient(160deg,#dcdcdf,#b9b9c0)}
-.thpmw-stage-lock{background:linear-gradient(160deg,#30343c,#111317)!important;flex-direction:column}
+  background:#1C1C1C;min-height:150px;overflow:hidden}
+.thpmw-stage.lightbg{background:#F2F2F2}
+.thpmw-stage-lock{background:#1C1C1C!important;flex-direction:column}
 .thpmw-note{margin:10px 2px 0;font-size:13px;color:var(--mute)}
 .thpmw-ok{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px;font-weight:600}
-.thpmw-err{margin:10px 0 0;color:#c62828;font-size:13px;font-weight:600}
+.thpmw-err{margin:10px 0 0;padding:8px 12px;border-radius:12px;border:1.5px solid var(--fg);color:var(--fg);font-size:13px;font-weight:700}
 .thpmw .thpmw-btn2{text-align:center;width:100%;min-height:48px;margin-top:12px;border:1.5px solid var(--fg);border-radius:14px;background:transparent;color:var(--fg);font:600 16px var(--display);cursor:pointer}
 .thpmw-btn2:disabled{opacity:.5}
 .thpmw-keys{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
@@ -39,7 +39,7 @@
   font:600 17px var(--display);letter-spacing:.01em;cursor:pointer;box-shadow:0 10px 15px -3px rgba(0,0,0,.2);-webkit-tap-highlight-color:transparent}
 .thpmw-copy svg{width:20px;height:20px}
 .thpmw-copy:disabled{opacity:.35;box-shadow:none;cursor:default}
-.thpmw-copy.ok{background:#00a152;color:#fff}.thpmw-copy.err{background:#c62828;color:#fff}
+.thpmw-copy.ok{background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 2px var(--fg)}.thpmw-copy.err{background:#1C1C1C;color:#fff}
 .thpmw-steps{margin:14px 0 0;padding-left:20px;color:var(--mute);font-size:14px}
 .thpmw-steps li{margin:4px 0}.thpmw-steps b{color:var(--fg)}
 .thpmw-typehint{margin-top:6px}
@@ -51,7 +51,7 @@
 .thpmw .thpmw-seg button:active,.thpmw .thpmw-btn2:active,.thpmw .thpmw-ghost:active,.thpmw-copy:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){.thpmw-card,.thpmw-seg button,.thpmw-copy,.thpmw-btn2,.thpmw-ghost{transition:none}.thpmw-card:hover,.thpmw .thpmw-seg button:active,.thpmw .thpmw-btn2:active,.thpmw .thpmw-ghost:active,.thpmw-copy:active{transform:none}}
 /* THP dialog/toast fallback (until the members app ships THPM.ui) — dark sheet on phones, modal on wider screens */
-.thp-dialog{box-sizing:border-box;width:min(92vw,420px);max-width:none;max-height:90vh;margin:auto;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:#0d0d0d;color:#fff;box-shadow:0 24px 48px rgba(0,0,0,.45);font:500 15px/1.45 Urbanist,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;overflow:auto}
+.thp-dialog{box-sizing:border-box;width:min(92vw,420px);max-width:none;max-height:90vh;margin:auto;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:#000;color:#fff;box-shadow:0 24px 48px rgba(0,0,0,.45);font:500 15px/1.45 Urbanist,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;overflow:auto}
 .thp-dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .thp-dialog__box{padding:22px 20px 18px}
 .thp-dialog__eyebrow{margin:0 0 6px;font:600 11px Urbanist,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55)}
@@ -61,7 +61,7 @@
 .thp-dialog__btn{flex:1 1 0;min-width:0;min-height:48px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;font:600 15px "Clash Display",Urbanist,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .16s ease,background-color .16s ease,border-color .16s ease}
 .thp-dialog__btn--primary{background:#fff;border-color:#fff;color:#000}
 .thp-dialog__btn--danger{background:#c62828;border-color:#c62828;color:#fff}
-@media (hover:hover){.thp-dialog__btn:hover{border-color:#fff}.thp-dialog__btn--danger:hover{background:#d93636;border-color:#d93636}}
+@media (hover:hover){.thp-dialog__btn:hover{border-color:#fff}.thp-dialog__btn--danger:hover{filter:brightness(1.1)}}
 .thp-dialog__btn:active{transform:scale(.98)}
 .thp-dialog__btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .thp-dialog[open]{animation:thpDlgIn .2s ease}
@@ -70,6 +70,6 @@
 @media (prefers-reduced-motion:reduce){.thp-dialog[open]{animation:none}.thp-dialog__btn{transition:none}.thp-dialog__btn:active{transform:none}}
 .thp-dialog__input{box-sizing:border-box;width:100%;min-height:48px;margin-top:14px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#000;color:#fff;font:500 16px Urbanist,system-ui,sans-serif}
 .thp-dialog__input:focus{outline:2px solid #fff;outline-offset:1px}
-.thp-toast{position:fixed;left:50%;bottom:max(20px,calc(12px + env(safe-area-inset-bottom)));z-index:1000;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:#0d0d0d;color:#fff;border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 30px rgba(0,0,0,.35);font:600 14px Urbanist,system-ui,sans-serif;animation:thpDlgIn .2s ease;transition:opacity .25s}
+.thp-toast{position:fixed;left:50%;bottom:max(20px,calc(12px + env(safe-area-inset-bottom)));z-index:1000;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 30px rgba(0,0,0,.35);font:600 14px Urbanist,system-ui,sans-serif;animation:thpDlgIn .2s ease;transition:opacity .25s}
 .thp-toast.out{opacity:0}
 @media (prefers-reduced-motion:reduce){.thp-toast{animation:none;transition:none}}

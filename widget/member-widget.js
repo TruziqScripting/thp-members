@@ -24,7 +24,7 @@
     en: { title: 'Your iPhone widget', lead: 'Your THP Tools progress, today\'s habits and to-do\'s, your next event and the Daily Pulse on your home and lock screen.',
       s1: 'Options', s2: 'Widget key', s3: 'Install', type: 'Widget', types: { progress: 'Progress', today: 'Today', combo: 'Both' },
       typeHint: { progress: 'THP Tools progress, Courses (once available), next event and the Daily Pulse.', today: 'Today\'s habits and open to-do\'s. Tap a habit in the widget to tick it off.', combo: 'Large widget: progress + today. Small and medium show Today.' }, lang: 'Language', theme: 'Colour', quote: 'Daily Pulse quote', size: 'Preview',
-      themes: { auto: 'Auto', dark: 'Black', light: 'White', offwhite: 'Off-white' }, on: 'On', off: 'Off', lock: 'Lock',
+      themes: { auto: 'Auto', dark: 'Black', light: 'White' }, on: 'On', off: 'Off', lock: 'Lock',
       sample: 'Example data — create a key to see your own.', live: 'Your real data', make: 'Create widget key', making: 'Creating…',
       keyReady: 'Key ready. It goes into your script and is shown only now — copy the script before you leave this page.',
       keyHint: 'A widget key can only read your own progress, habits and to-do\'s, and tick today\'s habits on or off. Nothing else. Revoke it any time, e.g. for a lost phone.',
@@ -36,7 +36,7 @@
     nl: { title: 'Jouw iPhone-widget', lead: 'Je THP Tools-voortgang, je habits en to-do\'s van vandaag, je volgende event en de Daily Pulse op je beginscherm en vergrendelscherm.',
       s1: 'Opties', s2: 'Widget-sleutel', s3: 'Installeren', type: 'Widget', types: { progress: 'Voortgang', today: 'Vandaag', combo: 'Beide' },
       typeHint: { progress: 'THP Tools-voortgang, Courses (zodra beschikbaar), volgende event en de Daily Pulse.', today: 'Je habits van vandaag en open to-do\'s. Tik in de widget op een habit om hem af te vinken.', combo: 'Grote widget: voortgang + vandaag. Klein en middel tonen Vandaag.' }, lang: 'Taal', theme: 'Kleur', quote: 'Daily Pulse-quote', size: 'Voorbeeld',
-      themes: { auto: 'Auto', dark: 'Zwart', light: 'Wit', offwhite: 'Off-white' }, on: 'Aan', off: 'Uit', lock: 'Lock',
+      themes: { auto: 'Auto', dark: 'Zwart', light: 'Wit' }, on: 'Aan', off: 'Uit', lock: 'Lock',
       sample: 'Voorbeelddata — maak een sleutel om je eigen data te zien.', live: 'Jouw echte data', make: 'Maak widget-sleutel', making: 'Bezig…',
       keyReady: 'Sleutel klaar. Hij gaat in je script en wordt alleen nu getoond — kopieer het script voordat je deze pagina verlaat.',
       keyHint: 'Een widget-sleutel kan alleen je eigen voortgang, habits en to-do\'s lezen en de habits van vandaag aan- of uitvinken. Verder niets. Trek hem in wanneer je wilt, bijvoorbeeld bij een verloren telefoon.',
@@ -66,7 +66,7 @@
   function buildScript(src, o) {
     var rep = [[/^const DEFAULT_KEY = "[^"]*";/m, 'const DEFAULT_KEY = "' + (/^[0-9a-f]{64}$/i.test(o.key || '') ? o.key : '') + '";'],
       [/^const DEFAULT_LANG = "[^"]*";/m, 'const DEFAULT_LANG = "' + (o.lang === 'nl' ? 'nl' : 'en') + '";'],
-      [/^const DEFAULT_THEME = "[^"]*";/m, 'const DEFAULT_THEME = "' + (['dark', 'light', 'offwhite'].indexOf(o.theme) >= 0 ? o.theme : 'auto') + '";'],
+      [/^const DEFAULT_THEME = "[^"]*";/m, 'const DEFAULT_THEME = "' + (['dark', 'light'].indexOf(o.theme) >= 0 ? o.theme : o.theme === 'offwhite' ? 'light' : 'auto') + '";'],
       [/^const DEFAULT_TYPE = "[^"]*";/m, 'const DEFAULT_TYPE = "' + (['today', 'combo'].indexOf(o.type) >= 0 ? o.type : 'progress') + '";'],
       [/^const DEFAULT_QUOTE = (true|false);/m, 'const DEFAULT_QUOTE = ' + (o.quote !== false) + ';'],
       [/^const APP_URL = "[^"]*";/m, 'const APP_URL = ' + JSON.stringify(/^https:\/\//.test(o.appUrl || '') ? o.appUrl : '') + ';']];
@@ -101,7 +101,7 @@
     }
     function fmt(iso) { var d = new Date(iso); return d.getDate() + ' ' + MONTHS[st.lang][d.getMonth()] + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
     function render() {
-      var t = u(), thm = ['auto', 'dark', 'light', 'offwhite'].map(function (k) { return [k, t.themes[k]]; });
+      var t = u(), thm = ['auto', 'dark', 'light'].map(function (k) { return [k, t.themes[k]]; });
       var keys = st.keys.length ? st.keys.map(function (k) {
         var mine = st.key && k._mine;
         return '<li class="' + (k.revoked_at ? 'rev' : '') + '"><div><b>' + esc(k.label || 'iPhone') + '</b>' + (mine ? ' <span class="thpmw-tag">' + esc(t.thisOne) + '</span>' : '') +
@@ -118,7 +118,7 @@
         '<label>' + esc(t.theme) + '</label>' + seg('theme', thm) +
         (st.type === 'today' ? '' : '<label>' + esc(t.quote) + '</label>' + seg('quote', [['true', t.on], ['false', t.off]])) +
         '<label>' + esc(t.size) + '</label>' + seg('size', [['small', 'S'], ['medium', 'M'], ['large', 'L'], ['lock', t.lock]]) +
-        '<div class="thpmw-stage thpmw-stage-' + st.size + (st.theme === 'light' || st.theme === 'offwhite' || (st.theme === 'auto' && !sysDark()) ? ' lightbg' : '') + '" id="thpmwStage" aria-live="polite"></div>' +
+        '<div class="thpmw-stage thpmw-stage-' + st.size + (st.theme === 'light' || (st.theme === 'auto' && !sysDark()) ? ' lightbg' : '') + '" id="thpmwStage" aria-live="polite"></div>' +
         '<p class="thpmw-note">' + esc(st.live ? t.live : t.sample) + '</p></section>' +
         '<section class="thpmw-card"><h3><span>02</span>' + esc(t.s2) + '</h3><p class="thpmw-note">' + esc(t.keyHint) + '</p>' +
         (st.key ? '<p class="thpmw-ok">' + esc(t.keyReady) + '</p>' : '<button type="button" class="thpmw-btn2" data-make' + (st.busy ? ' disabled' : '') + '>' + esc(st.busy === 'make' ? t.making : t.make) + '</button>') +
@@ -137,7 +137,7 @@
       var fams = st.size === 'lock' ? ['accessoryCircular', 'accessoryRectangular', 'accessoryInline'] : [st.size];
       var isDark = st.theme === 'dark' || (st.theme === 'auto' && sysDark());
       Promise.all(fams.map(function (f) {
-        return Sim.run(script, { family: f, dark: isDark, fetch: function (req) { return { status: 200, body: JSON.stringify(/widget_today$/.test(req.url) ? today : data) }; } });
+        return Sim.run(script, { family: f, dark: isDark, fetch: function (req) { if (/daily_pulse_quote$/.test(req.url)) return { error: 'preview' }; /* preview: embedded official quote (same as the RPC) */ return { status: 200, body: JSON.stringify(/widget_today$/.test(req.url) ? today : data) }; } });
       })).then(function (rs) {
         if (my !== seq) return; stage.innerHTML = '';
         var avail = stage.clientWidth - 20;

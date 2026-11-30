@@ -26,6 +26,7 @@ const CHECK = {
   todos: r => r.title.length >= 1 && r.title.length <= 300 && (r.pillar == null || PILL.includes(r.pillar)) && Number.isInteger(r.priority) && r.priority >= 0 && r.priority <= 3
     && (r.list_id == null || DB.todo_lists.some(l => l.id === r.list_id && l.member_id === r.member_id)),   // + policy todos_own
   todo_lists: r => typeof r.title === 'string' && r.title.length >= 1 && r.title.length <= 120,
+  member_academy_entries: r => (window.FAKE_TOOLS || ['map', 'challenge', 'moment', 'trigger', 'shock', 'story', 'daily']).includes(r.tool),   // = member_academy_entries_tool_check (live, incl. 'shock')
   notes: r => r.title.length <= 200 && r.body.length <= 20000 && Array.isArray(r.tags) && (r.pillar == null || PILL.includes(r.pillar))
 };
 const PK = { habit_logs: r => r.habit_id + '|' + r.done_on };
@@ -36,7 +37,7 @@ const DB = window.FAKE_DB = {
   todos: [DEF.todos({ id: 't-other', member_id: OTHER, title: 'GEHEIM todo' })],
   notes: [DEF.notes({ id: 'n-other', member_id: OTHER, title: 'GEHEIM note' })],
   todo_lists: [DEF.todo_lists({ id: 'l-other', member_id: OTHER, title: 'GEHEIM lijst' })],
-  member_academy_entries: [], content: [], events: [], deletion_requests: [], widget_keys: []
+  member_academy_entries: [], notification_settings: [], content: [], events: [], deletion_requests: [], widget_keys: []
 };
 const LOG = window.FAKE_LOG = [];
 // trigger todos_done_sync (zoals live): insert/done gewijzigd → done_at; anders done_at gewijzigd → done

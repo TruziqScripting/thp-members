@@ -177,6 +177,20 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
     ok(hub.lines.join('|') === '1/2 vandaag · 2 d reeks|3 open · 1 te laat|1 note', 'Tools-hub-regels uit toolsProgress: ' + hub.lines.join(' | '));
     ok(hub.h.length === 1 && /transform/.test(hub.tr), 'Tools-tegels even hoog + transform-animatie (hover/druk): ' + JSON.stringify(hub));
     await p.screenshot({ path: '/tmp/tools-hub.png', fullPage: true });
+    await go('#/voortgang'); await p.waitForSelector('#pg .list');
+    ok(/Pulse Trigger Journal|Trigger Journal/.test(await txt('#pg')) && (await txt('#pg')).includes('Shock Breakdown Template'), 'Voortgang toont de 7e Academy-tool (Shock Breakdown Template)');
+    const pal = await p.evaluate(() => { const bad = []; for (const sh of document.styleSheets) { if (!/tools\.css|academy/.test(sh.href || '')) continue; for (const r of sh.cssRules) { const t = r.cssText; if (/#f5f3ee|#e9e6df|var\(--(accent|danger|on-accent)|rgb\((?!0, 0, 0|255, 255, 255|128, 128, 128)/i.test(t)) bad.push(t.slice(0, 80)); } } return bad; });
+    ok(!pal.length, 'tools-css alleen zwart-wit/neutraal (geen accent-, rood- of off-white)' + (pal.length ? ': ' + pal.join(' | ') : ''));
+    // v10: Shock Breakdown (tool 'shock') synct naar member_academy_entries nu de DB-check 'shock' toestaat
+    await go('#/academy/shock'); await p.waitForSelector('[data-ac=sb-new]'); await p.click('[data-ac=sb-new]');
+    await p.waitForSelector('textarea[data-sb=step]'); await p.fill('textarea[data-sb=step] >> nth=0', 'Shock-test moment'); await p.waitForTimeout(2200);
+    const sh = (await db('member_academy_entries')).filter(r => r.tool === 'shock' && !r.deleted);
+    ok(sh.length === 1 && JSON.stringify(sh[0].data).includes('Shock-test moment'), 'Shock Breakdown synct naar member_academy_entries (tool shock)');
+    ok(!(await p.evaluate(() => localStorage.getItem('thpm-academy-local-u-omar'))), 'geen lokaal achtergebleven shock-rijen');
+    await p.evaluate(() => { window.FAKE_TOOLS = ['map', 'challenge', 'moment', 'trigger', 'story', 'daily']; });
+    await p.fill('textarea[data-sb=step] >> nth=1', 'zonder db-check'); await p.waitForTimeout(2200);
+    ok(/zonder db-check/.test(await p.evaluate(() => localStorage.getItem('thpm-academy-local-u-omar') || '')), 'geweigerde tool blijft lokaal (fallback adapter)');
+    await p.evaluate(() => { delete window.FAKE_TOOLS; });
     await go('#/werkwijze'); ok(/THP Tools[\s\S]*Habit tracker[\s\S]*To do[\s\S]*Notes/.test(await txt('.acc')), 'Werkwijze-uitleg per tool');
     const hubCC = await p.evaluate(async () => { const d = document.createElement('div'); document.body.append(d); await THPM_ADDONS.find(a => a.id === 'thp-tools').mount(d, { sb: FAKE_CLIENT, user: { id: 'u-omar' }, esc: s => s, route: '', base: '#/cc/tools', home: '#/' }); const r = d.querySelectorAll('.hub-tile').length; d.remove(); return r; });
     ok(hubCC === 3, 'losse Tools-hub (3 tegels, host-klasse .hub-tile) voor andere hosts');
