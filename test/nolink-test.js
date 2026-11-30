@@ -31,7 +31,7 @@ let n = 0, fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
         ok(ext, 'iOS-modus: externe link als role=link met data-href');
         await p.focus('#app [data-href="#/instellingen"]'); await p.keyboard.press('Enter'); await p.waitForTimeout(700); ok(await p.evaluate(() => location.hash) === '#/instellingen', 'iOS-modus: Enter navigeert');
         await p.evaluate(() => { location.hash = '#/academy/courses/the-pulse-within/l20'; }); await p.waitForTimeout(800);
-        await p.tap('.ls-wb [data-href="#/academy/timeline"]'); await p.waitForTimeout(800); ok(await p.evaluate(() => location.hash) === '#/academy/timeline', 'iOS-modus: werkblad-rij navigeert');
+        await p.tap('.ls-task [data-href="#/academy/timeline"]'); await p.waitForTimeout(800); ok(await p.evaluate(() => location.hash) === '#/academy/timeline', 'iOS-modus: werkblad-rij navigeert');
         await p.evaluate(() => { location.hash = '#/profiel'; }); await p.waitForTimeout(700);
         const css = await p.evaluate(() => { const i = document.querySelector('#fP input[name=name]'), t = document.querySelector('[data-id], .li'); const s = e => getComputedStyle(e); return { inSel: s(i).webkitUserSelect || s(i).userSelect, liCall: s(document.querySelector('#app .li')).webkitTouchCallout || 'none' }; });
         ok(/text|auto/.test(css.inSel), 'tekstveld blijft selecteerbaar (' + css.inSel + ')');

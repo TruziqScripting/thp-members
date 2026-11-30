@@ -31,9 +31,14 @@ let n = 0, fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
     await p.click('a.les-a[href$="/l20"]'); await p.waitForSelector('.reader');
     const R = await p.evaluate(() => ({ q: (document.querySelector('.lq') || {}).textContent, d: [...document.querySelectorAll('.ls')].map(d => d.querySelector('summary').textContent + (d.open ? '+' : '-')), qs: document.querySelectorAll('.ls-task .lq-qs li').length, raw: /(^|\n)\s*(##|>)/.test(document.querySelector('.lesson').innerText), w: getComputedStyle(document.querySelector('.reader')).maxWidth }));
     ok(R.q === 'Jij bent het beginpunt.', 'lezer: quote');
-    ok(R.d.join('|') === 'Het thema+|Wat je ontvangt-|Zo werk je deze week-|In één zin-|Werkbladen in THP Tools+|Jouw opdracht+', 'lezer: secties inklapbaar, Jouw opdracht open (' + R.d.join('|') + ')');
-    const W = await p.evaluate(() => [...document.querySelectorAll('.ls-wb a.li.ws')].map(a => [a.getAttribute('href'), a.querySelector('b').textContent, (a.querySelector('small') || {}).textContent || ''].join('|')));
-    ok(W.join(';') === '#/academy/timeline|Moment Timeline|Vraag 2;#/a/notes|Notes|', 'lezer: werkbladen als rijen (' + W.join(';') + ')');
+    ok(R.d.join('|') === 'Het thema+|Wat je ontvangt-|Zo werk je deze week-|In één zin-|Jouw opdracht+', 'lezer: secties inklapbaar, Jouw opdracht open (' + R.d.join('|') + ')');
+    const W = await p.evaluate(() => [...document.querySelectorAll('.ls-task .lq-qs + .ws-list a.li.ws')].map(a => [a.getAttribute('href'), a.querySelector('b').textContent, (a.querySelector('small') || {}).textContent || ''].join('|')));
+    ok(W.join(';') === '#/academy/timeline|Moment Timeline|Vraag 2;#/a/notes|Notes|', 'lezer: werkbladen als rijen direct onder de vragen (' + W.join(';') + ')');
+    ok(!/werkblad/i.test(await p.evaluate(() => document.querySelector('.lesson').innerText)), 'lezer: geen kopje Werkbladen');
+    await p.evaluate(() => { const l = window.FAKE_DB.course_lessons.find(x => x.id === 'l21'); l.body = '> q\n\nIntro\n\n## Jouw opdracht\n\n1. Vraag een\n2. Vraag twee\n\n- Pulse Mapping: #/academy/map, voor vraag 1'; });
+    await go('#/academy/courses/the-pulse-within/l21');
+    ok(await p.evaluate(() => [...document.querySelectorAll('.ls-task .lq-qs + .ws-list a.li.ws')].map(a => a.getAttribute('href')).join()) === '#/academy/map' && !/werkblad/i.test(await p.evaluate(() => document.querySelector('.lesson').innerText)), 'lezer: zonder kopje Werkbladen ook rijen onder de vragen');
+    await go('#/academy/courses/the-pulse-within/l20');
     ok(!/#\/academy\/timeline|#\/a\/notes/.test(await p.evaluate(() => document.querySelector('.lesson').innerText)), 'lezer: geen ruwe route-tekst');
     ok(R.qs === 3, 'lezer: 3 vragen');
     ok(!R.raw, 'lezer: geen ruwe markdown-tekens');
@@ -48,15 +53,15 @@ let n = 0, fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
     await p.evaluate(() => { const l = window.FAKE_DB.course_lessons.find(x => x.id === 'l22'); l.body = '## Werkbladen\n\n- Slecht: javascript:alert(1)\n- Extern: https://x.nl, voor vraag 1\n- Goed: #/a/todo, voor vraag 3'; });
     await go('#/academy/courses/the-pulse-within/l22');
     ok(await p.evaluate(() => [...document.querySelectorAll('.lesson a')].map(a => a.getAttribute('href')).join(',')) === '#/a/todo', 'lezer: alleen in-app #/-routes worden links');
-    await p.click('.lesson a.ws-a'); await p.waitForTimeout(500);
+    await p.click('.lesson a.li.ws'); await p.waitForTimeout(500);
     ok(await p.evaluate(() => location.hash) === '#/a/todo', 'lezer: werkblad-link navigeert');
     await go('#/academy/courses/the-pulse-within/l20');
-    await p.click('.ls-wb a.li.ws[href="#/academy/timeline"]'); await p.waitForTimeout(500);
+    await p.click('.ls-task a.li.ws[href="#/academy/timeline"]'); await p.waitForTimeout(500);
     ok(await p.evaluate(() => location.hash) === '#/academy/timeline', 'lezer: werkblad-rij navigeert');
     // werkblad-doelen uit de THP Database-drafts openen echt een scherm (niet Home, geen foutmelding)
     for (const h of ['#/academy/map', '#/academy/challenges', '#/academy/timeline', '#/academy/triggers', '#/academy/shock', '#/academy/story', '#/academy/daily', '#/a/habits', '#/a/todo', '#/a/notes']) {
       await p.evaluate(x => { const l = window.FAKE_DB.course_lessons.find(y => y.id === 'l22'); l.body = '## Werkbladen\n\n- Doel: ' + x + ', voor vraag 1'; }, h);
-      await go('#/academy/courses/the-pulse-within/l22'); await p.click('.ls-wb a.li.ws'); await p.waitForTimeout(900);
+      await go('#/academy/courses/the-pulse-within/l22'); await p.click('.lesson a.li.ws'); await p.waitForTimeout(900);
       const r = await p.evaluate(() => ({ h: location.hash, h1: ((document.querySelector('#app h1') || {}).textContent || '').trim(), err: /Er ging iets mis|Binnenkort|niet laden/.test(document.querySelector('#app').innerText) }));
       ok(r.h === h && r.h1 && !r.err, `werkblad-route ${h} opent (${r.h1})`);
     }

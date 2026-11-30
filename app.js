@@ -96,6 +96,16 @@ async function loadProfile() {
     const c = await sb.auth.updateUser({ data: { pillars: null } }); if (!c.error) S.user = c.data.user;
   }
 }
+/* Rol = public.profiles.role (dezelfde bron als RLS: private.my_role()/is_admin()). Bij terugkeren naar de app opnieuw lezen,
+   zodat een gewijzigde rol (bijv. admin → lid) meteen het label en de admin-functies volgt. */
+let profAt = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !S.user || !S.booted || Date.now() - profAt < 30000) return;
+  profAt = Date.now(); const was = roleOf();
+  const r = await q(sb.from('profiles').select(PCOLS).eq('id', S.user.id).maybeSingle());
+  if (r.error) return; S.profile = r.data || null;
+  if (roleOf() !== was) render();
+});
 sb.auth.onAuthStateChange((ev, session) => {
   const u = session ? session.user : null, changed = (u && u.id) !== (S.user && S.user.id);
   S.user = u;
@@ -492,7 +502,13 @@ function mediaHtml(url, kind) {
 const WS_RE = /^(.+?):\s*(#\/[a-z0-9][a-z0-9\/_-]*)\s*(?:,\s*voor\s+(vraag(?:en)?\s+[\d\s,en]+?))?\s*\.?$/i;
 function lessonBody(src) {
   const lines = String(src || '').replace(/\r/g, '').split('\n'), head = [], secs = []; let cur = null;
-  lines.forEach(ln => { const m = ln.match(/^#{2,4}\s+(.+)$/); if (m) secs.push(cur = { t: m[1].trim(), l: [] }); else (cur ? cur.l : head).push(ln); });
+  const wsRows = [];   // werkblad-regels ("- Naam: #/route, voor vraag N") komen als rijen direct onder Jouw opdracht, zonder kopje
+  lines.forEach(ln => { const m = ln.match(/^#{2,4}\s+(.+)$/), w = ln.trim().match(/^[-*]\s+(.+)$/), ws = w && w[1].match(WS_RE);
+    if (ws) { wsRows.push(ws); return; }
+    if (m) secs.push(cur = { t: m[1].trim(), l: [] }); else (cur ? cur.l : head).push(ln); });
+  const wsExtra = []; for (let k = secs.length - 1; k >= 0; k--) if (/^werkblad/i.test(secs[k].t)) wsExtra.unshift(...secs.splice(k, 1)[0].l, '');   // kopje Werkbladen nooit tonen
+  const wsHtml0 = wsRows.length ? `<div class="list ws-list">${wsRows.map(w => `<a class="li ws" href="${esc(w[2])}"><span class="li-ic">${ic('notes')}</span><span class="li-tx"><b>${esc(w[1].trim())}</b>${w[3] ? `<small>${esc(w[3].replace(/^v/, 'V'))}</small>` : ''}</span>${ic('chev')}</a>`).join('')}</div>` : '';
+  const hasTask = secs.some(x => /^jouw opdracht/i.test(x.t));
   const blocks = ls => { const out = []; let list = null, para = [];
     const flushP = () => { if (para.length) out.push(`<p>${para.map(esc).join('<br>')}</p>`); para = []; };
     const flushL = () => { if (!list) return;
@@ -506,7 +522,8 @@ function lessonBody(src) {
       if ((m = s.match(/^[-*]\s+(.+)$/)) || (m = s.match(/^\d+[.)]\s+(.+)$/))) { flushP(); const t = /^\d/.test(s) ? 'ol' : 'ul'; if (!list || list.t !== t) { flushL(); list = { t, i: [] }; } list.i.push(m[1]); return; }
       flushL(); para.push(s); });
     flushP(); flushL(); return out.join(''); };
-  return blocks(head) + secs.map((s, i) => { const task = /^jouw opdracht/i.test(s.t), wb = /^werkblad/i.test(s.t); return `<details class="ls${task ? ' ls-task' : ''}${wb ? ' ls-wb' : ''}"${task || wb || i === 0 ? ' open' : ''}><summary><span>${esc(s.t)}</span>${ic('chev')}</summary><div class="ls-b">${blocks(s.l)}</div></details>`; }).join('');
+  const wsHtml = wsHtml0 + (wsExtra.some(x => x.trim()) ? blocks(wsExtra) : '');
+  return blocks(head) + secs.map((s, i) => { const task = /^jouw opdracht/i.test(s.t); return `<details class="ls${task ? ' ls-task' : ''}"${task || i === 0 ? ' open' : ''}><summary><span>${esc(s.t)}</span>${ic('chev')}</summary><div class="ls-b">${blocks(s.l)}${task ? wsHtml : ''}</div></details>`; }).join('') + (hasTask ? '' : wsHtml);
 }
 async function setLessonDone(id, on) {
   const r = on ? await q(sb.from('course_progress').insert({ member_id: S.user.id, lesson_id: id })) : await q(sb.from('course_progress').delete().eq('lesson_id', id).eq('member_id', S.user.id));
