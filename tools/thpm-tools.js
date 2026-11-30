@@ -4,7 +4,7 @@
    Andere host (bijv. Command Center): add-on 'thp-tools' met ctx.base → <base> · /habits · /todo[/lists] · /notes[/<id|new>]. */
 (() => {
 'use strict';
-const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '11';
+const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '12';
 const PILLARS = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
 const I = {
   habit: '<path d="M12 21a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/><path d="m8.5 13 2.5 2.5 4.5-5"/><path d="M12 5V3"/>',

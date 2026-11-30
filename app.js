@@ -965,7 +965,7 @@ async function viewProfile(el) {
     const ok = await saveProfile({ name, pillars: [...sel] });
     toast(ok ? 'Opgeslagen' : 'Opslaan mislukt'); if (ok) { $('#avatar').textContent = initials(name); viewProfile(el); }
   };
-  $('#dk', el).onchange = e => { const d = e.target.checked; document.documentElement.dataset.theme = d ? 'dark' : ''; try { localStorage.setItem('thpm-theme', d ? 'dark' : 'light'); } catch (x) {} };
+  $('#dk', el).onchange = e => { const d = e.target.checked; if (window.thpmTheme) thpmTheme(d); else document.documentElement.dataset.theme = d ? 'dark' : ''; try { localStorage.setItem('thpm-theme', d ? 'dark' : 'light'); } catch (x) {} };
   $('#lo', el).onclick = async () => { await sb.auth.signOut(); };
   $('#del', el).onclick = async () => {
     const v = await sheet(`<b class="sh-t">Account verwijderen?</b><p class="mute">Je account en gegevens worden verwijderd. Dit kan niet ongedaan worden.</p><button class="btn btn-danger btn-block" data-v="yes">Verwijderen aanvragen</button><button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);

@@ -226,6 +226,9 @@ main{padding:16px 16px calc(var(--tab-h) + 24px + var(--safe-b));max-width:720px
 
 /* v8: iOS standalone (black-translucent): statusbalk-zone altijd zwart, rest volgt het thema */
 html{background:var(--bg)}
+/* beginscherm-app: zwart achter de statusbalk en bij overscroll bovenaan (geen witte rand); de pagina zelf blijft in het thema */
+html.standalone{background:#000}
+body{min-height:100vh;min-height:100dvh}
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--safe-t);background:#000;z-index:100;pointer-events:none}
 
 /* v8: THP dialog (ui.js) — sheet op telefoons, modal op bredere schermen */
