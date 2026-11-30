@@ -224,12 +224,12 @@ main{padding:16px 16px calc(var(--tab-h) + 24px + var(--safe-b));max-width:720px
 .aud{width:100%;margin-bottom:14px}
 .lesson-nav{margin-top:10px}
 
-/* v8: iOS standalone (black-translucent): statusbalk-zone altijd zwart, rest volgt het thema */
-html{background:var(--bg)}
-/* beginscherm-app: zwart achter de statusbalk en bij overscroll bovenaan (geen witte rand); de pagina zelf blijft in het thema */
-html.standalone{background:#000}
+/* v16 (zoals CC v43): statusbalk/safe area in dezelfde kleur als de pagina, licht én donker (geen aparte zwarte of witte strook).
+   Overlapt een paar px zodat iOS geen haarlijn laat zien; de header is massief in het thema. */
+html,html.standalone,html[data-theme=dark]{background:var(--bg)}
 body{min-height:100vh;min-height:100dvh}
-body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--safe-t);background:#000;z-index:100;pointer-events:none}
+body::before{content:'';position:fixed;top:-6px;left:0;right:0;height:calc(var(--safe-t) + 12px);background:var(--bg);z-index:19;pointer-events:none}
+.topbar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -16px 0 16px var(--bg)}
 
 /* v8: THP dialog (ui.js) — sheet op telefoons, modal op bredere schermen */
 .thp-dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:100%;background:transparent;color:var(--text)}
