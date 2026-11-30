@@ -23,7 +23,7 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
     await p.waitForFunction(() => /THP Tools/.test(document.querySelector('[data-id=academy] [data-line]').textContent));
     ok(await p.evaluate(() => !document.querySelector('script[src*="thpm-tools.js"],script[src*="progress.js"]')), 'Tools-code niet geladen op Home (lazy)');
     await p.click('.thp-tile[data-id=academy]'); await p.waitForSelector('a.thp-tile[href="#/academy/tools"]');
-    ok(/Courses[\s\S]*THP Tools/.test(await txt('#app')), 'THP Academy = Courses + THP Tools');
+    ok(/Cursussen[\s\S]*THP Tools/.test(await txt('#app')), 'THP Academy = Cursussen + THP Tools');
     await go('#/academy/tools'); await p.waitForSelector('a.thp-tile[href="#/a/notes"]');
     ok(/Pulse Mapping[\s\S]*Daily Reflection[\s\S]*Habit tracker[\s\S]*To do[\s\S]*Notes/.test(await txt('#app')) && await p.locator('a[href="#/a/habits"],a[href="#/a/todo"],a[href="#/a/notes"]').count() >= 3, 'THP Tools = 6 Academy-tools + Habit tracker, To do, Notes');
     const tiles = await p.evaluate(() => [...document.querySelectorAll('#app .hub-grid, #app .thp-grid')].map(g => { const t = [...g.querySelectorAll(':scope > .hub-tile:not(.wide), :scope > .thp-tile:not(.thp-tile--wide)')]; return { n: t.length, h: [...new Set(t.map(x => Math.round(x.getBoundingClientRect().height)))], tr: t[0] && getComputedStyle(t[0]).transitionProperty }; }).filter(g => g.n));

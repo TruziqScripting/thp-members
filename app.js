@@ -398,10 +398,20 @@ async function viewHome(el) {
     try { const v = await fn(ctx()); const s = el.querySelector(`[data-id="${a.id}"] [data-line]`); if (s && v) s.textContent = v; } catch (e) {}
   });
 }
+/* Cursussen tellen: leden zien via RLS alleen gepubliceerde, admins ook concepten (published = false) */
+async function courseStats() {
+  let r = await q(sb.from('courses').select('id,published'));
+  if (r.error) r = await q(sb.from('courses').select('id'));
+  if (r.error) return null;
+  const rows = r.data || [], drafts = rows.filter(c => c.published === false).length;
+  return isAdmin() ? { n: rows.length, drafts } : { n: rows.length - drafts, drafts: 0 };
+}
+const cursussen = n => `${n} ${n === 1 ? 'cursus' : 'cursussen'}`;
+const courseLine = st => st ? cursussen(st.n) + (st.drafts ? `, ${st.drafts} concept` : '') : '';
 function homeLines() {
   const today = isoDay(Date.now());
   return {
-    academy: async () => { const r = await q(sb.from('courses').select('id', { count: 'exact', head: true })); return `${r.error ? '' : (r.count || 0) + ' courses en '}THP Tools`; },
+    academy: async () => { const st = await courseStats(); return st ? `${courseLine(st)} en THP Tools` : 'THP Tools'; },
     feed: async () => { const r = await q(sb.from('feed_posts').select('created_at').order('created_at', { ascending: false }).limit(1)); return r.data && r.data[0] ? timeAgo(r.data[0].created_at) : ''; },
     chat: () => ['leader', 'admin'].includes(roleOf()) ? 'Gesprekken' : 'Leader',
     habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
@@ -439,11 +449,11 @@ async function viewAcademy(el, m) {
   const main = THPM_ADDONS.find(a => a.id === 'academy');
   if (!sub) {
     el.innerHTML = `<h1 class="h1">THP Academy</h1><div class="hub-grid">
-      <a class="thp-tile thp-tile--wide" href="#/academy/courses"><span class="thp-tile__icon">${ic('book')}</span><span class="thp-tile__label">Courses</span><span class="thp-tile__sub" data-l="c"></span></a>
+      <a class="thp-tile thp-tile--wide" href="#/academy/courses"><span class="thp-tile__icon">${ic('book')}</span><span class="thp-tile__label">Cursussen</span><span class="thp-tile__sub" data-l="c"></span></a>
       <a class="thp-tile thp-tile--wide thp-tile--alt" href="#/academy/tools"><span class="thp-tile__icon">${ic('tools')}</span><span class="thp-tile__label">THP Tools</span><span class="thp-tile__sub" data-l="t"></span></a></div>`;
-    const [cr, pr, ar] = await Promise.all([q(sb.from('courses').select('id', { count: 'exact', head: true })), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
+    const [cst, pr, ar] = await Promise.all([courseStats(), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
     const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
-    if (lc) lc.textContent = cr.error ? '' : `${cr.count || 0} courses, ${pr.count || 0} lessen klaar`;
+    if (lc) lc.textContent = cst ? `${courseLine(cst)}, ${pr.count || 0} lessen klaar` : '';
     if (lt) lt.textContent = `${ar.error ? "" : (ar.count || 0) + (ar.count === 1 ? " item, " : " items, ")}Habits, To do, Notes`;
     return;
   }
@@ -516,24 +526,24 @@ const coverHtml = c => c.cover_url && /^https:\/\//.test(c.cover_url) ? `<img cl
 async function viewCourses(el, m) {
   const slug = m[1] ? m[1].slice(1) : '', lid = m[2] ? m[2].slice(1) : '';
   if (!slug) {
-    el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">Courses</h1><div id="cl"><div class="skel"></div></div>`;
-    const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership').order('sort')), q(sb.from('course_lessons').select('id,course_id,title,module,sort').order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
-    const prog = pr.data || [], done = new Set(prog.map(p => p.lesson_id)), ls = lr.data || [], cs = cr.data || [];
+    el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">Cursussen</h1><div id="cl"><div class="skel"></div></div>`;
+    const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership,published').order('sort')).then(r => r.error ? q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership').order('sort')) : r), q(sb.from('course_lessons').select('id,course_id,title,module,sort').order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
+    const prog = pr.data || [], done = new Set(prog.map(p => p.lesson_id)), ls = lr.data || [], cs = (cr.data || []).filter(c => isAdmin() || c.published !== false);
     const by = id => ls.filter(l => l.course_id === id), cont = findContinue(cs, ls, prog);
     $('#cl', el).innerHTML = contHtml(cont)
-      + (cs.length ? `<div class="list">${cs.map(c => { const t = by(c.id).length, d = by(c.id).filter(l => done.has(l.id)).length; return `<a class="li crs" href="#/academy/courses/${esc(c.slug)}">${coverHtml(c)}<span class="li-tx"><b>${esc(c.title)}</b><small>${d === t && t ? 'Afgerond' : `${d} van ${t} lessen`}${c.min_membership === 'paid' ? '<span class="badge">Paid</span>' : ''}</small><span class="bar"><i style="width:${pct(d, t)}%"></i></span></span>${ic('chev')}</a>`; }).join('')}</div>` : empty('book', 'Nog geen courses'));
+      + (cs.length ? `<div class="list">${cs.map(c => { const t = by(c.id).length, d = by(c.id).filter(l => done.has(l.id)).length; return `<a class="li crs" href="#/academy/courses/${esc(c.slug)}">${coverHtml(c)}<span class="li-tx"><b>${esc(c.title)}</b><small>${d === t && t ? 'Afgerond' : `${d} van ${t} lessen`}${c.published === false ? '<span class="badge soft">Concept</span>' : ''}${c.min_membership === 'paid' ? '<span class="badge">Paid</span>' : ''}</small><span class="bar"><i style="width:${pct(d, t)}%"></i></span></span>${ic('chev')}</a>`; }).join('')}</div>` : empty('book', 'Nog geen courses'));
     return;
   }
   const cr = await q(sb.from('courses').select('id,slug,title,description,cover_url,pillar').eq('slug', slug).maybeSingle());
   const c = cr.data;
-  if (!c) { el.innerHTML = backBtn('#/academy/courses', 'Courses') + empty('book', 'Niet gevonden'); return; }
+  if (!c) { el.innerHTML = backBtn('#/academy/courses', 'Cursussen') + empty('book', 'Niet gevonden'); return; }
   const [lr, pr] = await Promise.all([q(sb.from('course_lessons').select('id,module,title,body,video_url,file_path,duration_min,sort').eq('course_id', c.id).order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
   const ls = lr.data || [], done = new Set((pr.data || []).map(p => p.lesson_id)), base = '#/academy/courses/' + esc(c.slug) + '/';
   if (!lid) {
     const mods = []; ls.forEach(l => { const k = l.module || ''; let g = mods.find(x => x.k === k); if (!g) mods.push(g = { k, ls: [] }); g.ls.push(l); });
     const paint = () => {
       const d = ls.filter(l => done.has(l.id)).length, next = ls.find(l => !done.has(l.id));
-      el.innerHTML = backBtn('#/academy/courses', 'Courses') + `<h1 class="h1">${esc(c.title)}</h1>
+      el.innerHTML = backBtn('#/academy/courses', 'Cursussen') + `<h1 class="h1">${esc(c.title)}</h1>
       ${c.description ? `<p class="lead allow-select">${esc(c.description)}</p>` : ''}
       <div class="card course-prog"><div class="cp-row"><b>${d === ls.length && ls.length ? 'Afgerond' : `${d} van ${ls.length}`}</b><span class="mute">${pct(d, ls.length)}%</span></div><span class="bar"><i style="width:${pct(d, ls.length)}%"></i></span>${next ? `<a class="btn btn-primary btn-block" href="${base}${esc(next.id)}">${d ? 'Verder' : 'Start'}</a>` : ''}</div>
       ${mods.length ? mods.map(g => { const gd = g.ls.filter(l => done.has(l.id)).length; return `<div class="mod-h"><span class="sec">${esc(g.k || 'Lessen')}</span><span class="mod-n">${gd}/${g.ls.length}</span></div><span class="bar mod-bar"><i style="width:${pct(gd, g.ls.length)}%"></i></span><div class="list">${g.ls.map(l => `<div class="li les${done.has(l.id) ? ' is-done' : ''}"><a class="les-a" href="${base}${esc(l.id)}"><span class="li-tx"><b>${esc(l.title)}</b>${l.duration_min ? `<small>${l.duration_min} min</small>` : ''}</span></a><button class="ck${done.has(l.id) ? ' on' : ''}" type="button" data-ck="${esc(l.id)}" aria-pressed="${done.has(l.id)}" aria-label="${done.has(l.id) ? 'Gedaan' : 'Markeer als gedaan'}">${ic('check')}</button></div>`).join('')}</div>`; }).join('') : empty('book', 'Nog geen lessen')}`;
@@ -883,8 +893,8 @@ function viewWerkwijze(el) {
     ['Inloggen', 'Kies Link per e-mail: je krijgt een inloglink (open hem op dit apparaat). Heb je een code gekregen, tik dan op Code invoeren. Of kies Wachtwoord: log in, maak een account (minimaal 10 tekens; wachtwoorden die in gelekte lijsten staan worden geweigerd) of vraag een herstellink aan via Wachtwoord vergeten.'],
     ['Instellingen', 'Via Profiel > Instellingen: Meldingen, Wachtwoord en deze Werkwijze.'],
     ['Meldingen', 'Zet Op dit apparaat aan en sta meldingen toe. Op de iPhone werkt dit alleen in de app vanaf je beginscherm (Deel > Zet op beginscherm). Kies daarna welke onderwerpen je wilt (THP Content meldt nieuwe Daily, Quotes en Insights), hoe laat je herinneringen voor habits, Daily Reflection en de Daily Pulse krijgt, in welke taal de Daily Pulse komt en wanneer het stil moet zijn. Alle meldingen zet alles in een keer uit.'],
-    ['THP Academy', 'Twee onderdelen: Courses (cursussen met lessen per module; tik op Markeer als gedaan om je voortgang bij te houden) en THP Tools (de zeven Academy-tools plus Habit tracker, To do en Notes). Alles wordt meteen bewaard en alleen jij ziet het.'],
-    ['Courses', 'Kies een course en daarna een les. Lessen staan per module, in de volgorde van de cursus. Tik op Markeer als gedaan als je een les af hebt (nog een keer tikken zet hem terug); met Vorige en Volgende blader je door de lessen. Op de course-pagina zie je hoeveel lessen je klaar hebt en brengt Verder je naar de eerste open les.'],
+    ['THP Academy', 'Twee onderdelen: Cursussen (met lessen per module; tik op Markeer als gedaan om je voortgang bij te houden) en THP Tools (de zeven Academy-tools plus Habit tracker, To do en Notes). Alles wordt meteen bewaard en alleen jij ziet het.'],
+    ['Cursussen', 'Kies een cursus en daarna een les. Lessen staan per module, in de volgorde van de cursus. Tik op Markeer als gedaan als je een les af hebt (nog een keer tikken zet hem terug); met Vorige en Volgende blader je door de lessen. Op de course-pagina zie je hoeveel lessen je klaar hebt en brengt Verder je naar de eerste open les.'],
     ['THP Tools', 'THP Tools zijn de zeven Academy-tools plus Habit tracker, To do en Notes (onder Persoonlijk). Alles wordt meteen bewaard en alleen jij ziet het.'],
     ['Habit tracker', 'Voeg een habit toe en tik op het rondje als je hem vandaag gedaan hebt. In de week eronder kun je eerdere dagen afvinken; met de pijlen ga je naar vorige weken. Het vlammetje is je reeks: het aantal dagen achter elkaar. Tik op een habit om de naam, pijler of het doel per week te wijzigen, of om hem te archiveren of te verwijderen.'],
     ['To do', 'Typ een taak en kies eventueel een deadline, prioriteit en pijler. Een nieuwe taak komt in de lijst die je bekijkt. Tik op het rondje om af te vinken (nog een keer tikken zet hem terug). Filter op Open, Vandaag of Gedaan, op lijst, prioriteit of pijler, en sorteer op deadline of prioriteit. Met het potlood naast de lijsten maak, hernoem, verschuif of verwijder je lijsten (de taken blijven dan bewaard, zonder lijst). Tik op een taak om hem te wijzigen of te verwijderen.'],

@@ -31,7 +31,7 @@ const CHECK = {
 };
 const PK = { habit_logs: r => r.habit_id + '|' + r.done_on, member_academy_entries: r => r.member_id + '|' + r.tool + '|' + r.entry_id };   // = unique (member_id, tool, entry_id), het onConflict-doel van de adapter
 const DB = window.FAKE_DB = {
-  profiles: [{ id: UID, display_name: 'Omar Test', role: 'lid', pillars: [], membership: 'free', created_at: '2026-11-01T10:00:00Z' }],
+  profiles: [{ id: UID, display_name: window.FAKE_NAME || 'Omar Test', role: window.FAKE_ROLE || 'lid', pillars: [], membership: 'free', created_at: '2026-11-01T10:00:00Z' }],
   habits: [{ id: 'h-other', member_id: OTHER, title: 'GEHEIM habit', pillar: null, target_per_week: 7, archived: false, created_at: now(), sort: 0 }],
   habit_logs: [{ habit_id: 'h-other', member_id: OTHER, done_on: today() }],
   todos: [DEF.todos({ id: 't-other', member_id: OTHER, title: 'GEHEIM todo' })],

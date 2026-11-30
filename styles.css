@@ -317,3 +317,4 @@ body::before{content:'';position:fixed;top:-6px;left:0;right:0;height:calc(var(-
 /* v18: metaregels zonder scheidingstekens, Lifestyle als lijst */
 .mt>span+span{margin-left:12px}
 .ls-hub{margin-top:14px}#ltd .card{margin-bottom:10px}
+.allow-select a,.allow-select .li,.allow-select button,.allow-select summary{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}

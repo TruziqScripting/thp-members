@@ -60,8 +60,25 @@ let n = 0, fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
       const r = await p.evaluate(() => ({ h: location.hash, h1: ((document.querySelector('#app h1') || {}).textContent || '').trim(), err: /Er ging iets mis|Binnenkort|niet laden/.test(document.querySelector('#app').innerText) }));
       ok(r.h === h && r.h1 && !r.err, `werkblad-route ${h} opent (${r.h1})`);
     }
+    await go('#/home'); await p.waitForFunction(() => /cursus/.test((document.querySelector('[data-id=academy] [data-line]') || {}).textContent || ''));
+    ok(/^2 cursussen en THP Tools$/.test(await p.textContent('[data-id=academy] [data-line]')), 'home: Nederlandse telling cursussen');
+    await p.evaluate(() => { window.FAKE_DB.courses[1].published = false; });
+    await go('#/academy/courses'); ok(await p.$$eval('#app .li.crs', a => a.length) === 1 && !/Concept/.test(await p.textContent('#app')), 'lid: concept-cursus niet zichtbaar');
+    ok((await p.textContent('#app h1')).trim() === 'Cursussen', 'kop Cursussen');
+    await p.evaluate(() => { window.FAKE_DB.courses[1].published = true; });
     await go('#/profiel');
     ok(await p.$('a[href="https://www.instagram.com/projectthp/"][rel=noopener]') && await p.$('a[href="https://truziqscripting.github.io/thp-website/"]'), 'profiel: website + Instagram');
+    // admin ziet concepten met telling (RLS geeft admins ook published = false)
+    const actx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await actx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+    await actx.route(/vendor\/supabase-[\d.]+\.js/, r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, 'fake-supabase.js'), 'utf8').replace("DB.courses = [{ id: 'c1'", "DB.courses = [{ published: false, id: 'c1'") }));
+    await actx.addInitScript(() => { window.FAKE_COURSES = true; window.FAKE_ROLE = 'admin'; });
+    const ap = await actx.newPage(); ap.on('pageerror', e => errs.push(e.message));
+    await ap.goto(`http://127.0.0.1:${PORT}/index.html#/home`); await ap.waitForFunction(() => /cursus/.test((document.querySelector('[data-id=academy] [data-line]') || {}).textContent || ''));
+    ok((await ap.textContent('[data-id=academy] [data-line]')) === '2 cursussen, 1 concept en THP Tools', 'admin: telling met concepten (' + await ap.textContent('[data-id=academy] [data-line]') + ')');
+    await ap.evaluate(() => { location.hash = '#/academy/courses'; }); await ap.waitForTimeout(700);
+    ok(await ap.$$eval('#app .li.crs', a => a.length) === 2 && /Concept/.test(await ap.textContent('#app .li.crs')), 'admin: concept-cursus zichtbaar met label Concept');
+    await actx.close();
   } finally { await b.close(); srv.close && srv.close(); }
   if (errs.length) fail.push('console: ' + errs.join('; '));
   if (fail.length) { console.log('FAIL: ' + fail.join('; ')); process.exit(1); }
