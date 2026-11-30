@@ -269,7 +269,7 @@ async function viewPulse(el) {
   if (!navigator.onLine) fallback();
   else {
     const f = document.createElement('iframe'); f.className = 'pulse-frame'; f.title = 'Daily Pulse'; f.loading = 'eager';
-    f.setAttribute('sandbox', 'allow-scripts allow-same-origin'); f.referrerPolicy = 'no-referrer';
+    f.referrerPolicy = 'no-referrer';
     const src = C.pulseWidget + (document.documentElement.dataset.theme === 'dark' ? '&theme=dark' : '');
     let ok = false; const t = setTimeout(() => { if (!ok) fallback(); }, 9000);
     f.onload = () => { ok = true; clearTimeout(t); pw.classList.add('loaded'); };
@@ -417,5 +417,5 @@ window.THPM.onRegister = () => { if (S.booted && /^#\/(home|academy|profiel|a\/)
   if (!location.hash) location.replace(S.user ? '#/home' : '#/login');
   render();
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=3').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=4').catch(() => {});
 })();
