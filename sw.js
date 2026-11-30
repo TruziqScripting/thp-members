@@ -1,7 +1,7 @@
 /* THP Members service worker: app-shell cache, network-first voor pagina's. Supabase/fonts (cross-origin) worden nooit gecachet. */
-const CACHE = 'thp-members-v10';
-const SHELL = ['./', 'index.html', 'boot.js?v=10', 'theme.js?v=10', 'fonts.css?v=10', 'styles.css?v=10', 'tiles.css?v=10', 'config.js?v=10', 'ui.js?v=10', 'addons.js?v=10', 'app.js?v=10', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=10',
-  'assets/brand/thp-mark.svg', 'assets/brand/the-heart-pulse-wordmark.svg', 'icons/icon-192-v4.png', 'icons/apple-touch-icon-v4.png', 'icons/favicon-32-v4.png', 'tools/thpm-tools.js?v=10', 'tools/progress.js?v=10', 'tools/tools.css?v=10',
+const CACHE = 'thp-members-v11';
+const SHELL = ['./', 'index.html', 'boot.js?v=11', 'theme.js?v=11', 'fonts.css?v=11', 'styles.css?v=11', 'tiles.css?v=11', 'config.js?v=11', 'ui.js?v=11', 'addons.js?v=11', 'app.js?v=11', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=11',
+  'assets/brand/thp-mark.svg', 'assets/brand/the-heart-pulse-wordmark.svg', 'icons/icon-192-v4.png', 'icons/apple-touch-icon-v4.png', 'icons/favicon-32-v4.png', 'tools/thpm-tools.js?v=11', 'tools/progress.js?v=11', 'tools/tools.css?v=11',
   'assets/fonts/ClashDisplay-500.woff2', 'assets/fonts/ClashDisplay-600.woff2', 'assets/fonts/ClashDisplay-700.woff2', 'assets/fonts/Urbanist-latin.woff2', 'assets/fonts/Urbanist-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
