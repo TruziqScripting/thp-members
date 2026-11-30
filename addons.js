@@ -14,7 +14,7 @@
    Zonder mount (en zonder src) toont de app een lege 'Binnenkort'-slot. */
 'use strict';
 window.THPM_ADDONS = [
-  { id: 'academy', name: 'Academy', icon: 'academy', route: '#/academy', placement: 'home', wide: true, src: 'academy/thpm-academy.js?v=1' }, // THP Academy-module (lazy)
+  { id: 'academy', name: 'Academy', icon: 'academy', route: '#/academy', placement: 'home', wide: true, src: 'academy/thpm-academy.js?v=5' }, // THP Academy-module (lazy)
   { id: 'pulse', name: 'Daily Pulse', icon: 'pulse', route: '#/pulse', placement: 'home', core: true },
   { id: 'content', name: 'Content', icon: 'content', route: '#/content', placement: 'home', core: true },
   { id: 'events', name: 'Events', icon: 'events', route: '#/events', placement: 'home', core: true },
