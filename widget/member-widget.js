@@ -18,6 +18,54 @@
    No service key, no other members' data. */
 (function (root) {
   'use strict';
+  /* Fallback for the shared THP dialog helper (ui.js: THP.ui / THPM.ui), same API:
+     confirm({ title, message, confirm, cancel, danger }) → Promise<boolean> · alert({ title, message, confirm }) → Promise<true>
+     prompt({ title, message, value, placeholder, confirm, cancel }) → Promise<string|null> · toast(text)
+     Dark sheet on phones / modal on wider screens. Native <dialog>.showModal() keeps the page inert; Tab is trapped,
+     Esc or a tap on the backdrop cancels, focus returns to the trigger. Used only until ui.js is loaded. */
+  var thpUiFallback = (function () {
+    function open(o, kind) {
+      if (typeof o === 'string') o = { message: o };
+      return new Promise(function (res) {
+        var doc = document, last = doc.activeElement, d = doc.createElement('dialog'), done = false;
+        d.className = 'thp-dialog'; d.setAttribute('aria-labelledby', 'thpDlgTitle'); d.setAttribute('aria-describedby', 'thpDlgBody');
+        d.innerHTML = '<form class="thp-dialog__box" method="dialog">' + (o.eyebrow ? '<p class="thp-dialog__eyebrow"></p>' : '') +
+          '<h2 class="thp-dialog__title" id="thpDlgTitle"></h2><p class="thp-dialog__body" id="thpDlgBody"></p>' +
+          (kind === 'prompt' ? '<input class="thp-dialog__input" type="text" autocomplete="off">' : '') + '<div class="thp-dialog__acts">' +
+          (kind === 'alert' ? '' : '<button type="button" class="thp-dialog__btn" data-dlg="cancel"></button>') +
+          '<button type="submit" class="thp-dialog__btn thp-dialog__btn--' + (o.danger ? 'danger' : 'primary') + '" data-dlg="ok"></button></div></form>';
+        var q = function (s) { return d.querySelector(s); }, inp = q('.thp-dialog__input');
+        if (o.eyebrow) q('.thp-dialog__eyebrow').textContent = o.eyebrow;
+        q('.thp-dialog__title').textContent = o.title || ''; q('.thp-dialog__body').textContent = o.message || '';
+        if (!o.message) q('.thp-dialog__body').hidden = true;
+        if (q('[data-dlg=cancel]')) q('[data-dlg=cancel]').textContent = o.cancel || 'Annuleren';
+        q('[data-dlg=ok]').textContent = o.confirm || 'OK';
+        if (inp) { inp.value = o.value || ''; inp.placeholder = o.placeholder || ''; inp.setAttribute('aria-label', o.title || ''); }
+        var no = kind === 'prompt' ? null : kind !== 'alert' ? false : true;
+        function fin(v) { if (done) return; done = true; try { if (d.open) d.close(); } catch (e) {} d.remove(); if (last && last.focus) last.focus(); res(v); }
+        var yes = function () { fin(kind === 'prompt' ? inp.value : true); };
+        q('form').addEventListener('submit', function (e) { e.preventDefault(); yes(); });
+        d.addEventListener('cancel', function (e) { e.preventDefault(); fin(no); });
+        d.addEventListener('click', function (e) { if (e.target === d) return fin(no); var b = e.target.closest && e.target.closest('[data-dlg=cancel]'); if (b) fin(no); });
+        d.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') { e.preventDefault(); return fin(no); }
+          if (e.key !== 'Tab') return;
+          var f = [].slice.call(d.querySelectorAll('button,input')), i = f.indexOf(doc.activeElement);
+          if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+        });
+        doc.body.appendChild(d);
+        if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+        (inp || q('[data-dlg=cancel]') || q('[data-dlg=ok]')).focus();
+      });
+    }
+    function toast(text) {
+      var t = document.createElement('div'); t.className = 'thp-toast'; t.setAttribute('role', 'status'); t.textContent = typeof text === 'string' ? text : (text && text.message) || '';
+      document.body.appendChild(t); setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 250); }, 2200);
+    }
+    return { confirm: function (o) { return open(o, 'confirm'); }, alert: function (o) { return open(o, 'alert'); }, prompt: function (o) { return open(o, 'prompt'); }, toast: toast };
+  })();
+  /* the shared helper wins as soon as it is loaded */
+  function thpUi() { return (window.THP && window.THP.ui) || (window.THPM && window.THPM.ui) || thpUiFallback; }
   var UI = {
     en: { title: 'Your iPhone widget', lead: 'Your THP Tools progress, today\'s habits and to-do\'s, your next event and the Daily Pulse on your home and lock screen.',
       s1: 'Options', s2: 'Widget key', s3: 'Install', type: 'Widget', types: { progress: 'Progress', today: 'Today', combo: 'Both' },
@@ -27,7 +75,7 @@
       keyReady: 'Key ready. It goes into your script and is shown only now — copy the script before you leave this page.',
       keyHint: 'A widget key can only read your own progress, habits and to-do\'s, and tick today\'s habits on or off. Nothing else. Revoke it any time, e.g. for a lost phone.',
       keys: 'Your keys', none: 'No keys yet.', active: 'Active', revoked: 'Revoked', revoke: 'Revoke', revoking: 'Revoking…',
-      confirm: 'Revoke this key? Widgets that use it stop updating straight away.', thisOne: 'in this script',
+      confirm: 'Widgets that use it stop updating straight away. This can\'t be undone.', confirmTitle: 'Revoke this key?', cancel: 'Cancel', thisOne: 'in this script',
       copy: 'Copy my script', needKey: 'Create a widget key first', ok: 'Copied ✓ — paste it in Scriptable', err: 'Copy failed — try again',
       steps: ['Install the free app <b>Scriptable</b> from the App Store.', 'In Scriptable tap <b>+</b>, name it exactly <b>THP-Member</b> and paste.', 'Run it once. Then long-press your home screen → <b>+</b> → Scriptable → pick a size → <b>Edit widget</b> → Script: THP-Member.'],
       errLoad: 'Could not load your keys.', errMake: 'Could not create a key. Are you signed in?', errRevoke: 'Could not revoke the key.', created: 'Created ' },
@@ -39,7 +87,7 @@
       keyReady: 'Sleutel klaar. Hij gaat in je script en wordt alleen nu getoond — kopieer het script voordat je deze pagina verlaat.',
       keyHint: 'Een widget-sleutel kan alleen je eigen voortgang, habits en to-do\'s lezen en de habits van vandaag aan- of uitvinken. Verder niets. Trek hem in wanneer je wilt, bijvoorbeeld bij een verloren telefoon.',
       keys: 'Jouw sleutels', none: 'Nog geen sleutels.', active: 'Actief', revoked: 'Ingetrokken', revoke: 'Intrekken', revoking: 'Intrekken…',
-      confirm: 'Deze sleutel intrekken? Widgets die hem gebruiken stoppen meteen met bijwerken.', thisOne: 'in dit script',
+      confirm: 'Widgets die hem gebruiken stoppen meteen met bijwerken. Dit kun je niet terugdraaien.', confirmTitle: 'Deze sleutel intrekken?', cancel: 'Annuleren', thisOne: 'in dit script',
       copy: 'Kopieer mijn script', needKey: 'Maak eerst een widget-sleutel', ok: 'Gekopieerd ✓ — plak het in Scriptable', err: 'Kopiëren mislukt — probeer opnieuw',
       steps: ['Installeer de gratis app <b>Scriptable</b> uit de App Store.', 'Tik in Scriptable op <b>+</b>, noem het precies <b>THP-Member</b> en plak.', 'Voer het één keer uit. Houd dan je beginscherm ingedrukt → <b>+</b> → Scriptable → kies een formaat → <b>Wijzig widget</b> → Script: THP-Member.'],
       errLoad: 'Je sleutels konden niet geladen worden.', errMake: 'Sleutel maken lukte niet. Ben je ingelogd?', errRevoke: 'Intrekken lukte niet.', created: 'Gemaakt ' }
@@ -164,7 +212,11 @@
       }).catch(function () { st.msg = u().errMake; }).then(function () { st.busy = ''; render(); });
     }
     function revoke(id) {
-      if (!sb || st.busy || !root.confirm(u().confirm)) return; st.busy = id; st.msg = ''; render();
+      if (!sb || st.busy) return;
+      thpUi().confirm({ title: u().confirmTitle, message: u().confirm, confirm: u().revoke, cancel: u().cancel, danger: true }).then(function (yes) { if (yes && !st.busy) doRevoke(id); });
+    }
+    function doRevoke(id) {
+      st.busy = id; st.msg = ''; render();
       var mine = st.keys.some(function (k) { return k.id === id && k._mine; });
       /* revoke_widget_key(p_id) (THP Database): revokes only the member's own active key; returns true when a key was revoked. */
       sb.rpc('revoke_widget_key', { p_id: id }).then(function (r) {
