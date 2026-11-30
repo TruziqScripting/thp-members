@@ -5,19 +5,25 @@
      name      tegelnaam
      icon      sleutel uit ICONS in app.js
      route     hash-route (bijv. '#/academy'); add-ons zonder eigen view openen '#/a/<id>'
-     placement 'home' (tegel op Home), 'academy' (tool binnen Academy), 'profile' (blok in Profiel)
+     placement 'home' (tegel op Home), 'academy' (tool binnen Academy), 'profile' (blok in Profiel); home: true = ook als tegel op Home
      wide      true = brede tegel bovenaan Home
      line(ctx) optionele live regel op de tegel (mag een Promise teruggeven)
      src       optioneel script dat pas geladen wordt als de add-on geopend wordt (lazy);
                dat script roept THPM.register({ id, mount }) aan
-     mount(el, ctx)  render de add-on in el. ctx = { sb, user, profile, route, esc, toast, go }
+     mount(el, ctx)  render de add-on in el. ctx = { sb, user, profile, role, route, esc, toast, go, ic, onLeave(fn) }
    Zonder mount (en zonder src) toont de app een lege 'Binnenkort'-slot. */
 'use strict';
 window.THPM_ADDONS = [
-  { id: 'academy', name: 'Academy', icon: 'academy', route: '#/academy', placement: 'home', wide: true, src: 'academy/thpm-academy.js?v=5' }, // THP Academy-module (lazy)
-  { id: 'pulse', name: 'Daily Pulse', icon: 'pulse', route: '#/pulse', placement: 'home', core: true },
-  { id: 'content', name: 'Content', icon: 'content', route: '#/content', placement: 'home', core: true },
-  { id: 'events', name: 'Events', icon: 'events', route: '#/events', placement: 'home', core: true },
+  { id: 'academy', name: 'Academy', icon: 'academy', route: '#/academy', placement: 'home', wide: true, src: 'academy/thpm-academy.js?v=6' }, // THP Academy-module (lazy)
+  { id: 'feed', name: 'Feed', icon: 'feed', route: '#/feed', placement: 'home', core: true },
+  { id: 'chat', name: 'Chat', icon: 'chat', route: '#/chat', placement: 'home', core: true },
+  /* Slots voor THP Tools (THPM.register({ id, mount })). Tabellen: habits + habit_logs, todos, notes (zie docs/DATA-CONTRACT.md). */
+  { id: 'tools', name: 'Tools', icon: 'tools', route: '#/a/tools', placement: 'home' },
+  { id: 'habits', name: 'Habit tracker', icon: 'habit', route: '#/a/habits', placement: 'home' },
+  { id: 'todo', name: 'To do', icon: 'check', route: '#/a/todo', placement: 'home' },
+  { id: 'notes', name: 'Notes', icon: 'notes', route: '#/a/notes', placement: 'home' },
+  { id: 'lifestyle', name: 'Lifestyle', icon: 'leaf', route: '#/pijler/lifestyle', placement: 'home', core: true },
+  { id: 'movement', name: 'Movement', icon: 'run', route: '#/pijler/movement', placement: 'home', core: true },
   { id: 'progress', name: 'Voortgang', icon: 'progress', route: '#/voortgang', placement: 'home', core: true },
   { id: 'profile', name: 'Profiel', icon: 'user', route: '#/profiel', placement: 'home', core: true },
 
@@ -30,7 +36,7 @@ window.THPM_ADDONS = [
   { id: 'academy-daily', tool: 'daily', name: 'Daily Reflection', icon: 'sun', placement: 'academy' },
 
   /* Profiel-slot: leden-widgetblok van THP Widget (sleutel maken/intrekken, opties met live voorbeeld, script kopiëren). Code in widget/. */
-  { id: 'widget', name: 'iPhone-widget', icon: 'phone', placement: 'profile', src: 'widget/member-widget.addon.js?v=5' }
+  { id: 'widget', name: 'Widget', icon: 'phone', placement: 'profile', home: true, route: '#/a/widget', src: 'widget/member-widget.addon.js?v=6' }
 ];
 window.THPM = window.THPM || {};
 window.THPM.register = function (a) {

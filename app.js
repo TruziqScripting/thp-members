@@ -38,6 +38,14 @@ const P = {
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   shield: '<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+  feed: '<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/>',
+  chat: '<path d="M4 5.5h16v11H9l-5 4z"/>', tools: '<path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/>',
+  habit: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>', check: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m8 12.2 2.8 2.8L16 9.5"/>',
+  notes: '<path d="M6 3.5h8.5L19 8v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M14 3.5V8h5M8.5 12.5h7M8.5 16h5"/>',
+  leaf: '<path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19 13 11"/>', run: '<circle cx="14" cy="4.5" r="1.8"/><path d="m6 20 3.5-5 3 2V12l-3-2-3 2.5M12.5 10l2.5 3h4"/>',
+  heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', comment: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z"/>',
+  send: '<path d="M4 12 20 4l-6 16-2.5-6.5z"/><path d="m11.5 13.5 3-3"/>', more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
+  pin: '<path d="M9 4h6l-1 5 3 3H7l3-3zM12 12v8"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/>'
 };
 const ic = (k, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k] || P.info}</svg>`;
@@ -53,7 +61,7 @@ const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).
 const fmtDate = (d, o) => new Date(d).toLocaleDateString('nl-NL', o || { day: 'numeric', month: 'short', year: 'numeric' });
 const isMissing = e => !!e && (MISSING.includes(e.code) || /does not exist|schema cache/i.test(e.message || ''));
 async function q(p) { try { const r = await p; return { data: r.data || null, count: r.count, error: r.error, missing: isMissing(r.error) }; } catch (e) { return { data: null, error: e, missing: false }; } }
-const ctx = () => ({ sb, user: S.user, profile: S.profile, role: roleOf(), esc, toast, go, ic });
+const ctx = () => ({ sb, user: S.user, profile: S.profile, role: roleOf(), esc, toast, go, ic, onLeave: fn => CLEAN.push(fn) });
 const backBtn = (h = '#/home', label = 'Home') => `<a class="app-back" href="${h}">${ic('back')}<span>${esc(label)}</span></a>`;
 const empty = (icon, txt) => `<div class="empty">${ic(icon, 'ic empty-ic')}<b>${esc(txt)}</b></div>`;
 function sheet(html) {
@@ -91,13 +99,16 @@ sb.auth.onAuthStateChange((ev, session) => {
 const ROUTES = [
   [/^#\/login$/, viewLogin, { open: true }], [/^#\/werkwijze$/, viewWerkwijze, { open: true, tab: 'profiel' }],
   [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy((?:\/[\w-]+){0,2})$/, viewAcademy, { tab: 'academy' }],
-  [/^#\/pulse$/, viewPulse, { tab: 'pulse' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'home' }],
-  [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'events' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
-  [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/a\/([\w-]+)$/, viewAddon, { tab: 'home' }]
+  [/^#\/pulse$/, viewPulse, { tab: 'feed' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'feed' }],
+  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chat(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }],
+  [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'feed' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
+  [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/a\/([\w-]+)((?:\/[\w-]+)*)$/, viewAddon, { tab: 'home' }]
 ];
-let renderSeq = 0;
+let renderSeq = 0, prevHash = '';
+const CLEAN = [];
 async function render() {
   const h = location.hash || '#/home', seq = ++renderSeq;
+  CLEAN.splice(0).forEach(f => { try { f(); } catch (e) {} });
   let hit = ROUTES.find(r => r[0].test(h));
   if (!hit) { location.replace('#/home'); return; }
   const opt = hit[2] || {};
@@ -109,10 +120,11 @@ async function render() {
   if (chrome) { $('#avatar').textContent = initials(nameOf()); renderTabs(opt.tab); }
   const el = document.createElement('div'); el.className = 'page';
   app.replaceChildren(el); window.scrollTo(0, 0);
+  const from = prevHash; prevHash = h; S.from = from;
   try { await hit[1](el, h.match(hit[0])); } catch (e) { console.error(e); if (seq === renderSeq) el.innerHTML = empty('info', 'Er ging iets mis'); }
 }
 function renderTabs(active) {
-  const tabs = [['home', 'Home', '#/home', 'home'], ['academy', 'Academy', '#/academy', 'academy'], ['pulse', 'Pulse', '#/pulse', 'pulse'], ['events', 'Events', '#/events', 'events'], ['profiel', 'Profiel', '#/profiel', 'user']];
+  const tabs = [['home', 'Home', '#/home', 'home'], ['feed', 'Feed', '#/feed', 'feed'], ['chat', 'Chat', '#/chat', 'chat'], ['academy', 'Academy', '#/academy', 'academy'], ['profiel', 'Profiel', '#/profiel', 'user']];
   $('#tabbar').innerHTML = tabs.map(t => `<a href="${t[2]}" class="${t[0] === active ? 'active' : ''}">${ic(t[3])}<span>${t[1]}</span></a>`).join('');
 }
 
@@ -206,7 +218,7 @@ async function saveProfile({ name, pillars }) {
 /* ---------- home ---------- */
 async function viewHome(el) {
   const hr = new Date().getHours(), greet = hr < 6 ? 'Goedenacht' : hr < 12 ? 'Goedemorgen' : hr < 18 ? 'Goedemiddag' : 'Goedenavond';
-  const tiles = THPM_ADDONS.filter(a => a.placement === 'home');
+  const tiles = THPM_ADDONS.filter(a => a.placement === 'home' || a.home);
   el.innerHTML = `<div class="hub-head"><div><span class="eyebrow">${esc(fmtDate(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span><h1 class="h1">${greet}, ${esc(nameOf().split(' ')[0])}</h1></div>${roleOf() !== 'lid' ? `<span class="badge">${esc(roleOf())}</span>` : ''}</div>
     <div class="hub-grid">${tiles.map(a => `<a class="hub-tile${a.wide ? ' wide' : ''}" href="${a.route || '#/a/' + a.id}" data-id="${a.id}"><span class="ht-ic">${ic(a.icon)}</span><span class="ht-tx"><b>${esc(a.name)}</b><small data-line></small></span>${a.wide ? `<span class="ht-go">${ic('chev')}</span>` : ''}</a>`).join('')}
     ${RANK[roleOf()] >= 2 ? `<a class="hub-tile" href="${C.adminUrl}" target="_blank" rel="noopener"><span class="ht-ic">${ic('shield')}</span><span class="ht-tx"><b>Command Center</b><small>Admin</small></span></a>` : ''}</div>`;
@@ -217,11 +229,16 @@ async function viewHome(el) {
   });
 }
 function homeLines() {
+  const today = isoDay(Date.now());
   return {
     academy: async () => { const r = await q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false)); return r.error ? '6 tools' : `6 tools · ${r.count || 0} items`; },
-    pulse: () => fmtDate(Date.now(), { day: 'numeric', month: 'long' }),
-    content: async () => { const r = await q(sb.from('content').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} items`; },
-    events: async () => { const r = await q(sb.from('events').select('starts_at').gte('starts_at', new Date().toISOString()).order('starts_at').limit(1)); return r.data && r.data[0] ? fmtDate(r.data[0].starts_at, { day: 'numeric', month: 'short' }) : r.error ? '' : 'Geen gepland'; },
+    feed: async () => { const r = await q(sb.from('feed_posts').select('created_at').order('created_at', { ascending: false }).limit(1)); return r.data && r.data[0] ? timeAgo(r.data[0].created_at) : ''; },
+    chat: async () => { const r = await q(sb.from('chat_channels').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} kanalen`; },
+    habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
+    todo: async () => { const r = await q(sb.from('todos').select('id', { count: 'exact', head: true }).eq('done', false)); return r.error ? '' : `${r.count || 0} open`; },
+    notes: async () => { const r = await q(sb.from('notes').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} notes`; },
+    lifestyle: () => pillarsOf().includes('Lifestyle') ? 'Jouw pijler' : '',
+    movement: () => pillarsOf().includes('Movement') ? 'Jouw pijler' : '',
     progress: () => { const d = Math.max(1, Math.ceil((Date.now() - new Date((S.profile && S.profile.created_at) || S.user.created_at)) / 864e5)); return `${d} ${d === 1 ? 'dag' : 'dagen'} lid`; },
     profile: () => roleOf() === 'lid' ? 'Lid' : roleOf().charAt(0).toUpperCase() + roleOf().slice(1)
   };
@@ -256,11 +273,11 @@ async function viewAcademy(el, m) {
   }).join('')}</div>`;
 }
 async function viewAddon(el, m) {
-  const a = THPM_ADDONS.find(x => x.id === m[1]);
-  const fromProfile = a && a.placement === 'profile';
+  const a = THPM_ADDONS.find(x => x.id === m[1]), sub = m[2] ? m[2].slice(1) : '';
+  const fromProfile = a && (S.from === '#/profiel' || (a.placement === 'profile' && !a.home));
   if (fromProfile) renderTabs('profiel');
   el.innerHTML = (fromProfile ? backBtn('#/profiel', 'Profiel') : backBtn()) + `<h1 class="h1">${esc(a ? a.name : 'Add-on')}</h1><div id="slot"></div>`;
-  if (!a || !(await mountAddon(a, $('#slot', el)))) $('#slot', el).innerHTML = empty(a ? a.icon : 'info', 'Binnenkort');
+  if (!a || !(await mountAddon(a, $('#slot', el), { route: sub }))) $('#slot', el).innerHTML = empty(a ? a.icon : 'info', 'Binnenkort');
 }
 
 /* ---------- daily pulse ---------- */
@@ -328,18 +345,259 @@ async function viewEvents(el, m) {
   $('#el', el).innerHTML = rows.length ? `<div class="list">${rows.map(x => { const d = new Date(x.starts_at); return `<a class="li" href="#/events/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small>${esc(d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }))}${x.location ? ' · ' + esc(x.location) : ''}</small></span>${ic('chev')}</a>`; }).join('')}</div>` : empty('events', 'Nog geen events');
 }
 
+/* ---------- community helpers ---------- */
+const NAMES = new Map();
+async function names(ids) {
+  const need = [...new Set(ids.filter(id => id && id !== S.user.id && !NAMES.has(id)))];
+  if (!need.length) return;
+  const r = await q(sb.from('profiles').select('id,display_name,role').in('id', need));
+  (r.data || []).forEach(p => NAMES.set(p.id, { n: p.display_name || 'Lid', r: p.role }));
+  need.forEach(id => { if (!NAMES.has(id)) NAMES.set(id, { n: 'Lid', r: '' }); });
+}
+const nm = id => id === S.user.id ? (nameOf() || 'Jij') : ((NAMES.get(id) || {}).n || 'Lid');
+const isAdmin = () => roleOf() === 'admin';
+const canPost = () => (RANK[roleOf()] || 0) >= 1;
+const timeAgo = d => { const s = (Date.now() - new Date(d)) / 1000; if (s < 60) return 'nu'; if (s < 3600) return Math.floor(s / 60) + ' min'; if (s < 86400) return Math.floor(s / 3600) + ' u'; if (s < 7 * 86400) return Math.floor(s / 86400) + ' d'; return fmtDate(d, { day: 'numeric', month: 'short' }); };
+const hhmm = d => new Date(d).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+const text = s => esc(s).replace(/\n/g, '<br>');
+function live(name, specs, cb) {
+  const ch = sb.channel(name + ':' + Math.random().toString(36).slice(2, 8));
+  specs.forEach(sp => ch.on('postgres_changes', Object.assign({ event: '*', schema: 'public' }, sp), cb));
+  ch.subscribe(); CLEAN.push(() => sb.removeChannel(ch));
+}
+const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
+function mountPulse(pw, retry) {
+  const fallback = () => { pw.innerHTML = `<div class="empty sm">${ic('pulse', 'ic empty-ic')}<b>Daily Pulse niet beschikbaar</b><button class="btn btn-outline btn-sm" type="button">${ic('refresh')}Opnieuw</button></div>`; pw.querySelector('button').onclick = retry || (() => mountPulse(pw)); };
+  if (!navigator.onLine) return fallback();
+  const f = document.createElement('iframe'); f.className = 'pulse-frame'; f.title = 'Daily Pulse'; f.referrerPolicy = 'no-referrer';
+  let ok = false; const t = setTimeout(() => { if (!ok) fallback(); }, 9000);
+  f.onload = () => { ok = true; clearTimeout(t); pw.classList.add('loaded'); };
+  f.src = C.pulseWidget + (document.documentElement.dataset.theme === 'dark' ? '&theme=dark' : ''); pw.replaceChildren(f);
+}
+
+/* ---------- feed ---------- */
+const PILL = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
+const pinnedOf = p => !!(p.announcement || p.is_announcement || p.pinned);
+async function feedItems(pillar) {
+  let pq = sb.from('feed_posts').select('*').order('created_at', { ascending: false }).limit(50);
+  let cq = sb.from('content').select('id,kind,title,body,pillar,published_at').order('published_at', { ascending: false }).limit(30);
+  if (pillar) { pq = pq.eq('pillar', pillar); cq = cq.eq('pillar', pillar); }
+  const [pr, cr] = await Promise.all([q(pq), q(cq)]);
+  const posts = pr.data || [], ids = posts.map(p => p.id);
+  const likes = {}, mine = new Set(), comm = {};
+  if (ids.length) {
+    const [lr, kr] = await Promise.all([q(sb.from('feed_likes').select('post_id,member_id').in('post_id', ids)), q(sb.from('feed_comments').select('post_id,hidden').in('post_id', ids))]);
+    (lr.data || []).forEach(l => { likes[l.post_id] = (likes[l.post_id] || 0) + 1; if (l.member_id === S.user.id) mine.add(l.post_id); });
+    (kr.data || []).filter(c => !c.hidden).forEach(c => { comm[c.post_id] = (comm[c.post_id] || 0) + 1; });
+    await names(posts.map(p => p.member_id));
+  }
+  const items = posts.map(p => ({ t: 'post', at: p.created_at, pin: pinnedOf(p), p, likes: likes[p.id] || 0, liked: mine.has(p.id), comments: comm[p.id] || 0 }))
+    .concat((cr.data || []).map(c => ({ t: 'content', at: c.published_at, pin: false, c })));
+  return items.sort((a, b) => (b.pin - a.pin) || (new Date(b.at) - new Date(a.at)));
+}
+function postHtml(it, detail) {
+  if (it.t === 'content') {
+    const c = it.c, b = c.body || {};
+    return `<a class="post cpost" href="#/content/${c.id}"><div class="post-meta"><span class="badge soft">${esc(c.kind)}</span>${c.pillar ? `<span class="mute">${esc(c.pillar)}</span>` : ''}<span class="mute">${c.published_at ? esc(timeAgo(c.published_at)) : ''}</span></div><b class="post-title">${esc(c.title)}</b>${bodyText(b) ? `<p class="post-snip">${esc(bodyText(b).slice(0, 140))}</p>` : ''}</a>`;
+  }
+  const p = it.p, mod = isAdmin() || p.member_id === S.user.id;
+  return `<article class="post${it.pin ? ' pinned' : ''}${p.hidden ? ' hid' : ''}" data-id="${p.id}">
+    <header class="post-head"><span class="avatar sm">${esc(initials(nm(p.member_id)))}</span><div class="ph-tx"><b>${esc(nm(p.member_id))}</b><small>${esc(timeAgo(p.created_at))}${p.pillar ? ' · ' + esc(p.pillar) : ''}</small></div>
+      ${it.pin ? `<span class="badge">${ic('pin')}Aankondiging</span>` : ''}${p.hidden ? '<span class="badge soft">Verborgen</span>' : ''}${mod ? `<button class="icon-btn" type="button" data-act="pmenu" aria-label="Meer">${ic('more')}</button>` : ''}</header>
+    <div class="post-body allow-select">${text(p.body)}</div>
+    ${p.image_url && /^https:\/\//.test(p.image_url) ? `<img class="post-img" src="${esc(p.image_url)}" alt="" loading="lazy">` : ''}
+    <footer class="post-foot"><button type="button" data-act="like" class="${it.liked ? 'on' : ''}" aria-label="Like">${ic('heart')}<span>${it.likes || ''}</span></button>${detail ? '' : `<a href="#/feed/${p.id}" aria-label="Reacties">${ic('comment')}<span>${it.comments || ''}</span></a>`}</footer></article>`;
+}
+function bindPosts(root, items, reload) {
+  root.onclick = async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const card = b.closest('[data-id]'), it = items.find(x => x.t === 'post' && x.p.id === card.dataset.id); if (!it) return;
+    e.preventDefault();
+    if (b.dataset.act === 'like') {
+      const on = !it.liked; it.liked = on; it.likes += on ? 1 : -1; b.classList.toggle('on', on); b.querySelector('span').textContent = it.likes || '';
+      const r = on ? await q(sb.from('feed_likes').insert({ post_id: it.p.id, member_id: S.user.id })) : await q(sb.from('feed_likes').delete().eq('post_id', it.p.id).eq('member_id', S.user.id));
+      if (r.error) { toast('Mislukt'); reload(); }
+    } else if (b.dataset.act === 'pmenu') {
+      const p = it.p, opts = [];
+      if (isAdmin()) opts.push(p.hidden ? ['unhide', 'Zichtbaar maken'] : ['hide', 'Verbergen']);
+      opts.push(['del', 'Verwijderen']);
+      const v = await sheet(opts.map(o => `<button class="btn ${o[0] === 'del' ? 'btn-danger' : 'btn-outline'} btn-block" data-v="${o[0]}">${o[1]}</button>`).join('') + `<button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
+      if (!v) return;
+      const r = v === 'del' ? await q(sb.from('feed_posts').delete().eq('id', p.id)) : await q(sb.from('feed_posts').update({ hidden: v === 'hide' }).eq('id', p.id));
+      toast(r.error ? 'Mislukt' : v === 'del' ? 'Verwijderd' : 'Bijgewerkt'); reload();
+    }
+  };
+}
+function eventsStrip(rows) {
+  if (!rows || !rows.length) return '';
+  return `<div class="sec">Events</div><div class="ev-strip">${rows.map(x => { const d = new Date(x.starts_at); return `<a class="ev-card" href="#/events/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small>${esc(hhmm(x.starts_at))}${x.location ? ' · ' + esc(x.location) : ''}</small></span></a>`; }).join('')}</div>`;
+}
+async function viewFeed(el, m) {
+  const id = m && m[1] ? m[1].slice(1) : '';
+  if (id) return viewPost(el, id);
+  const pill = sessionStorage.getItem('thpm-pill') || '';
+  el.innerHTML = `<h1 class="h1">Feed</h1><div class="pulse-card" id="pw"><div class="skel"></div></div><div id="evs"></div>
+    ${canPost() ? `<form class="card compose" id="cp"><textarea name="b" rows="2" maxlength="5000" placeholder="Nieuw bericht"></textarea><div class="compose-row"><div class="chips mini" id="cpp">${PILL.map(p => `<button type="button" class="chip" data-p="${p}">${p}</button>`).join('')}</div><button class="btn btn-primary btn-sm" type="submit">Plaatsen</button></div></form>` : ''}
+    <div class="chips scroll" id="pf">${[''].concat(PILL).map(p => `<button type="button" class="chip${p === pill ? ' on' : ''}" data-p="${p}">${p || 'Alles'}</button>`).join('')}</div><div id="fl"><div class="skel"></div></div>`;
+  mountPulse($('#pw', el));
+  q(sb.from('events').select('id,title,starts_at,location').gte('starts_at', new Date().toISOString()).order('starts_at').limit(10)).then(r => { const e = $('#evs', el); if (e) e.innerHTML = eventsStrip(r.data); });
+  const fl = $('#fl', el); let items = [];
+  const load = async () => { items = await feedItems(pill); if (!fl.isConnected) return; fl.innerHTML = items.length ? items.map(it => postHtml(it)).join('') : empty('feed', 'Nog geen berichten'); };
+  const reload = debounce(() => load().then(() => bindPosts(fl, items, reload)), 400);
+  await load(); bindPosts(fl, items, reload);
+  $('#pf', el).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; sessionStorage.setItem('thpm-pill', b.dataset.p); viewFeed(el); };
+  const cp = $('#cp', el);
+  if (cp) {
+    let sel = '';
+    $('#cpp', el).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; sel = sel === b.dataset.p ? '' : b.dataset.p; $('#cpp', el).querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.p === sel)); };
+    cp.onsubmit = async e => {
+      e.preventDefault(); const body = cp.b.value.trim(); if (!body) return;
+      const btn = cp.querySelector('[type=submit]'); btn.disabled = true;
+      const r = await q(sb.from('feed_posts').insert({ member_id: S.user.id, body, pillar: sel || null }));
+      btn.disabled = false; if (r.error) { toast('Plaatsen mislukt'); return; }
+      cp.b.value = ''; toast('Geplaatst'); reload();
+    };
+  }
+  live('feed', [{ table: 'feed_posts' }, { table: 'feed_likes' }, { table: 'feed_comments' }], reload);
+}
+async function viewPost(el, id) {
+  el.innerHTML = backBtn('#/feed', 'Feed') + `<div id="pp"><div class="skel"></div></div><div class="sec">Reacties</div><div id="cm"></div>
+    <form class="composer inline" id="cf"><input name="m" maxlength="2000" autocomplete="off" placeholder="Reageer"><button class="btn btn-primary send" type="submit" aria-label="Versturen">${ic('send')}</button></form>`;
+  const pp = $('#pp', el), cm = $('#cm', el);
+  let items = [];
+  const loadPost = async () => {
+    const r = await q(sb.from('feed_posts').select('*').eq('id', id).maybeSingle());
+    if (!r.data) { pp.innerHTML = empty('feed', 'Niet gevonden'); $('#cf', el).hidden = true; return; }
+    const lr = await q(sb.from('feed_likes').select('member_id').eq('post_id', id));
+    await names([r.data.member_id]);
+    items = [{ t: 'post', p: r.data, pin: pinnedOf(r.data), likes: (lr.data || []).length, liked: (lr.data || []).some(l => l.member_id === S.user.id) }];
+    pp.innerHTML = postHtml(items[0], true); bindPosts(pp, items, () => loadPost());
+  };
+  const loadComments = async () => {
+    const r = await q(sb.from('feed_comments').select('*').eq('post_id', id).order('created_at'));
+    const rows = r.data || []; await names(rows.map(c => c.member_id));
+    if (!cm.isConnected) return;
+    cm.innerHTML = rows.length ? `<div class="list">${rows.map(c => `<div class="li cmt${c.hidden ? ' hid' : ''}" data-cid="${c.id}"><span class="avatar sm">${esc(initials(nm(c.member_id)))}</span><span class="li-tx wrap"><b>${esc(nm(c.member_id))} <small class="mute">${esc(timeAgo(c.created_at))}${c.hidden ? ' · Verborgen' : ''}</small></b><span class="allow-select">${text(c.body)}</span></span>${isAdmin() || c.member_id === S.user.id ? `<button class="icon-btn" type="button" data-cm="${c.id}" aria-label="Meer">${ic('more')}</button>` : ''}</div>`).join('')}</div>` : empty('comment', 'Nog geen reacties');
+    cm.onclick = async e => {
+      const b = e.target.closest('[data-cm]'); if (!b) return; const c = rows.find(x => x.id === b.dataset.cm); if (!c) return;
+      const opts = []; if (isAdmin()) opts.push(c.hidden ? ['unhide', 'Zichtbaar maken'] : ['hide', 'Verbergen']); opts.push(['del', 'Verwijderen']);
+      const v = await sheet(opts.map(o => `<button class="btn ${o[0] === 'del' ? 'btn-danger' : 'btn-outline'} btn-block" data-v="${o[0]}">${o[1]}</button>`).join('') + `<button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
+      if (!v) return;
+      const x = v === 'del' ? await q(sb.from('feed_comments').delete().eq('id', c.id)) : await q(sb.from('feed_comments').update({ hidden: v === 'hide' }).eq('id', c.id));
+      toast(x.error ? 'Mislukt' : 'Bijgewerkt'); loadComments();
+    };
+  };
+  await Promise.all([loadPost(), loadComments()]);
+  const cf = $('#cf', el);
+  cf.onsubmit = async e => {
+    e.preventDefault(); const body = cf.m.value.trim(); if (!body) return;
+    const r = await q(sb.from('feed_comments').insert({ post_id: id, member_id: S.user.id, body }));
+    if (r.error) { toast('Reageren mislukt'); return; } cf.m.value = ''; loadComments();
+  };
+  live('post', [{ table: 'feed_comments', filter: 'post_id=eq.' + id }], debounce(loadComments, 300));
+  live('postl', [{ table: 'feed_likes', filter: 'post_id=eq.' + id }], debounce(loadPost, 300));
+}
+
+/* ---------- chat ---------- */
+async function viewChat(el, m) {
+  const slug = m && m[1] ? m[1].slice(1) : '';
+  const r = await q(sb.from('chat_channels').select('id,slug,name,min_role').order('created_at'));
+  const chans = r.data || [];
+  if (!slug) {
+    el.innerHTML = `<h1 class="h1">Chat</h1>` + (chans.length ? `<div class="list">${chans.map(c => `<a class="li" href="#/chat/${esc(c.slug)}"><span class="li-ic">${ic(c.slug === 'lifestyle' ? 'leaf' : c.slug === 'movement' ? 'run' : c.slug === 'leaders' ? 'shield' : 'chat')}</span><span class="li-tx"><b>${esc(c.name)}</b><small data-last="${c.id}"></small></span>${ic('chev')}</a>`).join('')}</div>` : empty('chat', 'Nog geen kanalen'));
+    chans.forEach(async c => {
+      const x = await q(sb.from('chat_messages').select('member_id,body,created_at').eq('channel_id', c.id).eq('deleted', false).order('created_at', { ascending: false }).limit(1));
+      const s = el.querySelector(`[data-last="${c.id}"]`), l = x.data && x.data[0];
+      if (s && l) { await names([l.member_id]); s.textContent = `${nm(l.member_id)}: ${l.body.slice(0, 60)}`; }
+    });
+    return;
+  }
+  const c = chans.find(x => x.slug === slug);
+  if (!c) { el.innerHTML = backBtn('#/chat', 'Chat') + empty('chat', 'Niet gevonden'); return; }
+  el.className = 'page chat';
+  el.innerHTML = `${backBtn('#/chat', 'Chat')}<h1 class="h1 chat-title">${esc(c.name)}</h1><div class="msgs" id="msgs"><div class="skel"></div></div>
+    <form class="composer" id="cmp"><input name="m" maxlength="2000" autocomplete="off" enterkeyhint="send" placeholder="Bericht"><button class="btn btn-primary send" type="submit" aria-label="Versturen">${ic('send')}</button></form>`;
+  const fc = $('#cmp', el); fc.classList.add('fixed'); document.body.appendChild(fc);
+  document.body.classList.add('has-composer'); CLEAN.push(() => { document.body.classList.remove('has-composer'); fc.remove(); });
+  const box = $('#msgs', el), msgs = new Map();
+  const draw = (stick) => {
+    const list = [...msgs.values()].filter(x => !x.deleted).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    let day = '', prev = '';
+    box.innerHTML = list.length ? list.map(x => {
+      const d = new Date(x.created_at).toDateString(), own = x.member_id === S.user.id, sep = d !== day; day = d;
+      const showName = !own && (sep || prev !== x.member_id); prev = x.member_id;
+      return `${sep ? `<div class="day">${esc(fmtDate(x.created_at, { weekday: 'short', day: 'numeric', month: 'short' }))}</div>` : ''}<div class="msg${own ? ' own' : ''}" data-mid="${x.id}">${showName ? `<b class="who">${esc(nm(x.member_id))}</b>` : ''}<div class="bubble allow-select">${text(x.body)}</div><small>${esc(hhmm(x.created_at))}</small></div>`;
+    }).join('') : empty('chat', 'Nog geen berichten');
+    const near = stick || (window.innerHeight + window.scrollY >= document.body.scrollHeight - 160);
+    if (near) requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
+  };
+  const r2 = await q(sb.from('chat_messages').select('id,member_id,body,deleted,created_at').eq('channel_id', c.id).eq('deleted', false).order('created_at', { ascending: false }).limit(100));
+  (r2.data || []).forEach(x => msgs.set(x.id, x)); await names([...msgs.values()].map(x => x.member_id)); draw(true);
+  live('chat', [{ table: 'chat_messages', filter: 'channel_id=eq.' + c.id }], async pl => {
+    if (pl.eventType === 'DELETE') msgs.delete(pl.old.id); else { await names([pl.new.member_id]); msgs.set(pl.new.id, pl.new); }
+    if (box.isConnected) draw(pl.new && pl.new.member_id === S.user.id);
+  });
+  box.onclick = async e => {
+    const mEl = e.target.closest('[data-mid]'); if (!mEl) return; const x = msgs.get(mEl.dataset.mid); if (!x) return;
+    if (!(isAdmin() || x.member_id === S.user.id)) return;
+    const v = await sheet(`<button class="btn btn-danger btn-block" data-v="del">Verwijderen</button><button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
+    if (v !== 'del') return;
+    const rr = await q(sb.from('chat_messages').update({ deleted: true }).eq('id', x.id));
+    if (rr.error) toast('Mislukt'); else { x.deleted = true; draw(); }
+  };
+  const f = fc;
+  f.onsubmit = async e => {
+    e.preventDefault(); const body = f.m.value.trim(); if (!body) return;
+    f.m.value = ''; const rr = await q(sb.from('chat_messages').insert({ channel_id: c.id, member_id: S.user.id, body }).select('id,member_id,body,deleted,created_at').single());
+    if (rr.error) { toast('Versturen mislukt'); f.m.value = body; return; }
+    msgs.set(rr.data.id, rr.data); draw(true); f.m.focus();
+  };
+}
+
+/* ---------- pillars ---------- */
+const weekStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+const isoDay = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+async function viewPillar(el, m) {
+  const P = m[1] === 'movement' ? 'Movement' : 'Lifestyle', slug = P.toLowerCase();
+  el.innerHTML = backBtn() + `<span class="eyebrow">Pijler</span><h1 class="h1">${P}</h1>
+    <div class="row-tiles"><a class="mini-tile" href="#/chat/${slug}">${ic('chat')}<span>Chat</span></a><a class="mini-tile" href="#/a/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/a/todo">${ic('check')}<span>To do</span></a></div>
+    <div class="sec">Habits</div><div id="ph"><div class="skel"></div></div><div class="sec">To do</div><div id="pt"></div><div class="sec">Feed</div><div id="pf"><div class="skel"></div></div>`;
+  const ws = isoDay(weekStart());
+  const [hr, lr, tr] = await Promise.all([
+    q(sb.from('habits').select('id,title,target_per_week,archived,sort').eq('pillar', P).eq('archived', false).order('sort')),
+    q(sb.from('habit_logs').select('habit_id,done_on').gte('done_on', ws)),
+    q(sb.from('todos').select('id,title,done,due_date').eq('pillar', P).eq('done', false).order('sort').limit(20))]);
+  const cnt = {}; (lr.data || []).forEach(l => { cnt[l.habit_id] = (cnt[l.habit_id] || 0) + 1; });
+  const hs = hr.data || [], ts = tr.data || [];
+  $('#ph', el).innerHTML = hs.length ? `<div class="list">${hs.map(h => `<a class="li" href="#/a/habits"><span class="li-ic">${ic('habit')}</span><span class="li-tx"><b>${esc(h.title)}</b></span><span class="li-meta num">${cnt[h.id] || 0}${h.target_per_week ? '/' + h.target_per_week : ''}</span></a>`).join('')}</div>` : empty('habit', 'Nog geen habits');
+  $('#pt', el).innerHTML = ts.length ? `<div class="list">${ts.map(t => `<a class="li" href="#/a/todo"><span class="li-ic">${ic('check')}</span><span class="li-tx"><b>${esc(t.title)}</b>${t.due_date ? `<small>${esc(fmtDate(t.due_date, { day: 'numeric', month: 'short' }))}</small>` : ''}</span></a>`).join('')}</div>` : empty('check', 'Niets te doen');
+  const items = await feedItems(P), pf = $('#pf', el); if (!pf) return;
+  pf.innerHTML = items.length ? items.map(it => postHtml(it)).join('') : empty('feed', 'Nog geen berichten');
+  bindPosts(pf, items, () => viewPillar(el, m));
+}
+
 /* ---------- progress ---------- */
 async function viewProgress(el) {
   const tools = THPM_ADDONS.filter(a => a.placement === 'academy');
   el.innerHTML = backBtn() + `<h1 class="h1">Voortgang</h1><div id="pg"><div class="skel"></div></div>`;
-  const r = await q(sb.from('member_academy_entries').select('tool,updated_at').eq('deleted', false));
-  const rows = r.data || [], counts = {}; rows.forEach(x => { counts[x.tool] = (counts[x.tool] || 0) + 1; });
-  const last = rows.reduce((m, x) => x.updated_at > m ? x.updated_at : m, '');
+  const ws = weekStart(), since30 = isoDay(Date.now() - 60 * 864e5);
+  const [ar, hr, lr, tr] = await Promise.all([
+    q(sb.from('member_academy_entries').select('tool,updated_at').eq('deleted', false)),
+    q(sb.from('habits').select('id,title,target_per_week,pillar').eq('archived', false).order('sort')),
+    q(sb.from('habit_logs').select('habit_id,done_on').gte('done_on', since30)),
+    q(sb.from('todos').select('done,done_at'))]);
+  const rows = ar.data || [], counts = {}; rows.forEach(x => { counts[x.tool] = (counts[x.tool] || 0) + 1; });
+  const logs = lr.data || [], habits = hr.data || [], todos = tr.data || [];
+  const days = new Set(logs.map(l => l.done_on)); let streak = 0; const d = new Date(); if (!days.has(isoDay(d))) d.setDate(d.getDate() - 1);
+  while (days.has(isoDay(d))) { streak++; d.setDate(d.getDate() - 1); }
+  const wk = logs.filter(l => l.done_on >= isoDay(ws)), wkBy = {}; wk.forEach(l => { wkBy[l.habit_id] = (wkBy[l.habit_id] || 0) + 1; });
+  const todoDone = todos.filter(t => t.done && t.done_at && new Date(t.done_at) >= ws).length, todoOpen = todos.filter(t => !t.done).length;
   const since = (S.profile && S.profile.created_at) || S.user.created_at;
-  $('#pg', el).innerHTML = `<div class="stats"><div class="stat hot"><b>${rows.length}</b><span>Academy-items</span></div><div class="stat"><b>${pillarsOf().length}</b><span>Pijlers</span></div><div class="stat"><b>${Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5))}</b><span>Dagen lid</span></div></div>
+  $('#pg', el).innerHTML = `<div class="stats"><div class="stat hot"><b>${streak}</b><span>Dagen reeks</span></div><div class="stat"><b>${wk.length}</b><span>Habits deze week</span></div><div class="stat"><b>${rows.length}</b><span>Academy-items</span></div></div>
+    <div class="stats"><div class="stat"><b>${todoDone}</b><span>To do's klaar</span></div><div class="stat"><b>${todoOpen}</b><span>Open</span></div><div class="stat"><b>${Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5))}</b><span>Dagen lid</span></div></div>
+    <div class="sec">Habits deze week</div>${habits.length ? `<div class="list">${habits.map(h => { const n = wkBy[h.id] || 0, t = h.target_per_week || 7; return `<a class="li" href="#/a/habits"><span class="li-tx"><b>${esc(h.title)}</b><span class="bar"><i style="width:${Math.min(100, Math.round(n / t * 100))}%"></i></span></span><span class="li-meta num">${n}/${t}</span></a>`; }).join('')}</div>` : empty('habit', 'Nog geen habits')}
     <div class="sec">Academy</div><div class="list">${tools.map(t => `<a class="li" href="#/academy/${t.id.replace('academy-', '')}"><span class="li-ic">${ic(t.icon)}</span><span class="li-tx"><b>${esc(t.name)}</b></span><span class="li-meta num">${counts[t.tool] || 0}</span></a>`).join('')}</div>
-    ${pillarsOf().length ? `<div class="sec">Pijlers</div><div class="chips">${pillarsOf().map(p => `<span class="chip on">${esc(p)}</span>`).join('')}</div>` : ''}
-    ${last ? `<p class="mute small">Laatst actief ${esc(fmtDate(last))}</p>` : ''}`;
+    ${pillarsOf().length ? `<div class="sec">Pijlers</div><div class="chips">${pillarsOf().map(p => `<span class="chip on">${esc(p)}</span>`).join('')}</div>` : ''}`;
 }
 
 /* ---------- profile ---------- */
@@ -392,7 +650,12 @@ function viewWerkwijze(el) {
   const W = [
     ['Inloggen', 'Vul je e-mailadres in en tik op Stuur code. Je krijgt een e-mail met een code (of een inloglink). Vul de code in en tik op Inloggen. Er is geen wachtwoord. Geen e-mail? Kijk in je spam of tik na 60 seconden op Opnieuw sturen.'],
     ['Installeren op iPhone', 'Open de site in Safari, tik op Deel en kies "Zet op beginscherm". Daarna opent THP Leden als app. Log in de app zelf in met de code uit de e-mail.'],
-    ['Home', 'Grote knoppen naar Academy, Daily Pulse, Content, Events, Voortgang en Profiel. De onderste balk brengt je altijd terug.'],
+    ['Home', 'Knoppen naar Academy, Feed, Chat, Tools, Habit tracker, To do, Notes, Lifestyle, Movement, Voortgang, Widget en Profiel. Onderin staan Home, Feed, Chat, Academy en Profiel.'],
+    ['Feed', 'Bovenaan de Daily Pulse-quote en de komende events. Daaronder berichten van THP en leaders, plus lessen en artikelen. Filter op pijler. Tik op het hartje om te liken en op het tekstballonnetje om te reageren. Aankondigingen staan altijd bovenaan. Leaders en admins plaatsen berichten via het invoerveld bovenaan.'],
+    ['Chat', 'Kies een kanaal: Algemeen, Lifestyle, Movement (en Leaders voor leaders). Berichten komen direct binnen. Tik op je eigen bericht om het te verwijderen. Admins kunnen elk bericht verwijderen.'],
+    ['Lifestyle & Movement', 'Per pijler je habits van deze week, je open to do\'s met die pijler en de berichten en content uit die pijler. Via de knoppen bovenaan ga je naar de chat, habits of to do.'],
+    ['Habit tracker, To do & Notes', 'Je eigen habits, taken en notities. Alleen jij ziet ze. Deze tools worden binnenkort toegevoegd.'],
+    ['Tools', 'Extra THP-tools. Worden binnenkort toegevoegd.'],
     ['Academy', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Trigger Journal, Story Reflection en Daily Reflection. Wat je invult wordt automatisch bewaard en is alleen voor jou zichtbaar.'],
     ['Pulse Mapping', 'Maak per onderwerp een map met gedachten (rondje), gevoelens, ervaringen (vierkant) en patronen (ruit). Hoe groter het punt, hoe sterker. Sleep punten om ze te ordenen. Tik op Verbinden en daarna op twee punten om ze te koppelen (nog een keer tikken ontkoppelt). Tik op een punt om het te bewerken.'],
     ['Challenges', 'Opdrachten om uit je comfortzone te stappen, in categorieën en drie niveaus. Tik op Start en daarna op Voltooid, en schrijf op wat je hebt geleerd. Verras me kiest een willekeurige challenge. Je kunt ook eigen challenges toevoegen en challenges verbergen.'],
@@ -400,11 +663,10 @@ function viewWerkwijze(el) {
     ['Trigger Journal', 'Schrijf op wat je triggerde, welke emoties je voelde, hoe sterk (0–10), wat je dacht en deed, en welk patroon eronder zit. Onder Inzichten zie je wat steeds terugkomt.'],
     ['Story Reflection', 'Zeven stappen van ervaring naar les en volgende stap. Mijn lessen verzamelt al je lessen.'],
     ['Daily Reflection', 'Elke dag een nieuwe tekst met drie vragen. Je reeks, favorieten en archief staan eronder. Met de pijlen blader je naar eerdere dagen.'],
-    ['Daily Pulse', 'Elke dag een nieuwe THP-quote. Daaronder staan de Pulse-berichten van THP.'],
-    ['Content & Events', 'Lessen, artikelen, video\'s en events die THP voor leden klaarzet. Tik op een item om het te openen.'],
-    ['Voortgang', 'Hoeveel je in elke Academy-tool hebt gedaan, je pijlers en hoe lang je lid bent.'],
-    ['Profiel', 'Pas je naam en pijlers aan en kies licht of donker. Uitloggen kan hier ook. Met Account verwijderen vraag je aan dat je account en gegevens worden verwijderd.'],
-    ['Privacy', 'Je gegevens staan beveiligd in de database van THP. Elk lid ziet alleen zijn eigen profiel en Academy-gegevens.']
+    ['Voortgang', 'Je reeks (dagen op rij met een habit), habits van deze week, to do\'s, Academy-items en hoe lang je lid bent.'],
+    ['Widget', 'Maak een widget-sleutel, kies opties en kopieer het script voor Scriptable op je iPhone. Je kunt een sleutel altijd intrekken.'],
+    ['Profiel', 'Pas je naam en pijlers aan en kies licht of donker. Je ziet hier ook je lidmaatschap. Uitloggen kan hier ook. Met Account verwijderen vraag je aan dat je account en gegevens worden verwijderd.'],
+    ['Privacy', 'Je gegevens staan beveiligd in de database van THP. Notes, habits, to do\'s en Academy zijn alleen voor jou. Chat en Feed zijn zichtbaar voor andere leden.']
   ];
   el.innerHTML = (S.user ? backBtn('#/profiel', 'Profiel') : backBtn('#/login', 'Inloggen')) + `<h1 class="h1">Werkwijze</h1><div class="acc">${W.map((w, i) => `<details${i ? '' : ' open'}><summary>${esc(w[0])}${ic('chev')}</summary><p>${esc(w[1])}</p></details>`).join('')}</div>`;
 }
@@ -425,5 +687,5 @@ window.THPM.onRegister = () => { if (S.booted && /^#\/(home|academy|profiel|a\/)
   if (!location.hash) location.replace(S.user ? '#/home' : '#/login');
   render();
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=5').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=6').catch(() => {});
 })();
