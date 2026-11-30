@@ -8,6 +8,7 @@ BASE=${1:-http://localhost:8811/}
 if [[ "$BASE" == http://localhost:8811/ ]] && ! curl -fs -o /dev/null "$BASE"; then python3 -m http.server 8811 >/dev/null 2>&1 & sleep 1; fi
 for f in *.js academy/*.js tools/*.js widget/*.js test/*.js; do node --check "$f"; done
 echo "· THP Tools";            node test/tools-test.js
+echo "· Kaarten v2 (THP Academy › THP Tools)"; node test/cards-test.js | tail -1
 W=/workspace/thp-member-widget
 if [[ -d $W ]]; then echo "· THP Widget";  (cd $W && node test/run.mjs | tail -1 && node test/app-integration.mjs "$OLDPWD" | tail -1); fi
 RLS=/workspace/thp-members/supabase/tests/run.sh   # van THP Database (niet aanpassen)

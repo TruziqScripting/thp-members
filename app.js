@@ -419,6 +419,17 @@ async function mountAddon(a, el, extra) {
   if (typeof live.mount === 'function') { await live.mount(el, Object.assign(ctx(), extra || {})); return true; }
   return false;
 }
+/* Persoonlijk-kaarten onder THP Academy › THP Tools: regels uit THPM.toolsProgress (my_progress met browser-fallback), zelfde teksten als de Tools-hub; balkje = vandaag afgevinkt. */
+async function personalLines(box, ids) {
+  const set = (id, t, pct) => { const a = ids.includes(id) && box.querySelector(`[data-id="${id}"]`); if (!a) return; a.querySelector('[data-line]').textContent = t; const b = a.querySelector('.ac-prog'); if (b && pct != null) { b.classList.remove('is-off'); b.firstChild.style.width = pct + '%'; } };
+  try {
+    if (!THPM.toolsProgress) await loadScript('tools/progress.js?v=' + C.version);
+    const p = await THPM.toolsProgress(sb);
+    set('habits', `${p.habits_done_today}/${p.habits_total} vandaag${p.best_streak ? ` · ${p.best_streak} d reeks` : ''}`, p.habits_total ? Math.round(p.habits_done_today / p.habits_total * 100) : null);
+    set('todo', `${p.todos_open} open${p.todos_overdue ? ` · ${p.todos_overdue} te laat` : ''}`);
+    set('notes', `${p.notes} ${p.notes === 1 ? 'note' : 'notes'}`);
+  } catch (e) { console.error('Persoonlijk', e); }
+}
 async function viewAcademy(el, m) {
   const sub = m && m[1] ? m[1].slice(1) : '';
   const main = THPM_ADDONS.find(a => a.id === 'academy');
@@ -429,7 +440,7 @@ async function viewAcademy(el, m) {
     const [cr, pr, ar] = await Promise.all([q(sb.from('courses').select('id', { count: 'exact', head: true })), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
     const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
     if (lc) lc.textContent = cr.error ? '' : `${cr.count || 0} courses · ${pr.count || 0} lessen klaar`;
-    if (lt) lt.textContent = `${ar.error ? "" : (ar.count || 0) + " items · "}Habits · To do · Notes`;
+    if (lt) lt.textContent = `${ar.error ? "" : (ar.count || 0) + (ar.count === 1 ? " item · " : " items · ")}Habits · To do · Notes`;
     return;
   }
   if (main && (main.mount || main.src)) {
@@ -438,9 +449,8 @@ async function viewAcademy(el, m) {
       if (sub === 'tools') {
         const sl = THPM_ADDONS.filter(a => ['habits', 'todo', 'notes'].includes(a.id));
         const box = document.createElement('div');
-        box.className = 'acm-personal'; box.innerHTML = `<div class="sec">Persoonlijk</div><div class="thp-grid">${sl.map(a => `<a class="thp-tile${a.mount || a.src ? '' : ' is-soon'}" href="${a.route}" data-id="${a.id}"><span class="thp-tile__icon">${ic(a.icon)}</span><span class="thp-tile__label">${esc(a.name)}</span><span class="thp-tile__sub" data-line>${a.mount || a.src ? '' : 'Binnenkort'}</span></a>`).join('')}</div>`;
-        const ln = homeLines(); sl.forEach(async a => { try { const v = ln[a.id] && await ln[a.id](); const s = box.querySelector(`[data-id="${a.id}"] [data-line]`); if (s && v) s.textContent = v; } catch (e) {} });
-        el.appendChild(box);
+        box.className = 'acm-personal'; box.innerHTML = `<div class="sec">Persoonlijk</div><div class="thp-grid ac-hub">${sl.map(a => `<a class="thp-tile hub-tile ac-card${a.mount || a.src ? '' : ' is-soon'}" href="${a.route}" data-id="${a.id}"><span class="thp-tile__icon">${ic(a.icon)}</span><span class="thp-tile__label">${esc(a.name)}</span><span class="thp-tile__sub" data-line>${a.mount || a.src ? '' : 'Binnenkort'}</span><span class="ac-prog is-off" aria-hidden="true"><i></i></span></a>`).join('')}</div>`;
+        el.appendChild(box); personalLines(box, sl.filter(a => a.mount || a.src).map(a => a.id));
       }
       return;
     }

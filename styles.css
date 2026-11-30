@@ -265,6 +265,7 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--safe-t)
 .thp-tile--wide.thp-tile--alt{background:var(--panel);border-color:var(--line);color:var(--text)}
 .thp-tile--wide.thp-tile--alt .thp-tile__icon{background:var(--accent);color:var(--on-accent)}
 .thp-tile--wide.thp-tile--alt .thp-tile__sub{color:var(--mute);opacity:1}
+.thp-tile--wide>.thp-tile__label,.thp-tile--wide>.thp-tile__sub{grid-column:2}   /* sub onder de titel (niet in een 3e kolom), ook in de Academy-kaarten */
 /* THP Lifestyle content */
 .c-intro{color:var(--mute);font-size:14px;line-height:1.5;margin:-4px 0 12px}
 .c-today,.c-quote{display:flex;flex-direction:column;gap:6px;padding:16px;margin-bottom:10px}
