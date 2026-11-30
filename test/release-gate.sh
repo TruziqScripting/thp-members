@@ -13,5 +13,6 @@ if [[ -d $W ]]; then echo "· THP Widget";  (cd $W && node test/run.mjs | tail -
 RLS=/workspace/thp-members/supabase/tests/run.sh   # van THP Database (niet aanpassen)
 if [[ -n "${SUPABASE_DB_URL:-}" && -x $RLS ]]; then echo "· RLS (THP Database)"; (cd "$(dirname $RLS)" && ./run.sh)
 else echo "⚠ RLS-tests overgeslagen: SUPABASE_DB_URL niet gezet (of $RLS ontbreekt). Draai ze apart (zie tests/README.md)."; fi
+echo "· THP Lifestyle";       node test/lifestyle-test.js "$BASE"
 echo "· smoke";                node test/smoke.js "$BASE"
 echo "RELEASE GATE OK"

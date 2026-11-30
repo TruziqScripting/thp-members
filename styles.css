@@ -262,3 +262,17 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--safe-t)
 .thp-tile--wide.thp-tile--alt{background:var(--panel);border-color:var(--line);color:var(--text)}
 .thp-tile--wide.thp-tile--alt .thp-tile__icon{background:var(--accent);color:var(--on-accent)}
 .thp-tile--wide.thp-tile--alt .thp-tile__sub{color:var(--mute);opacity:1}
+/* THP Lifestyle content */
+.c-intro{color:var(--mute);font-size:14px;line-height:1.5;margin:-4px 0 12px}
+.c-today,.c-quote{display:flex;flex-direction:column;gap:6px;padding:16px;margin-bottom:10px}
+.c-title{font-family:var(--display);font-size:20px;line-height:1.2;font-weight:600}
+.c-snip{font-size:14px;line-height:1.45;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.c-quote blockquote{margin:0;font-family:var(--display);font-size:19px;line-height:1.3;font-weight:500}
+.c-quote--hero{background:var(--thp-black);color:var(--thp-white);border-color:var(--thp-black)}
+.c-quote--hero .eyebrow{color:rgba(255,255,255,.65)}
+.c-quote--hero blockquote{font-size:24px}
+.c-qli .li-tx b{font-weight:600;white-space:normal}
+.c-foot{font-size:12px;margin-top:18px}
+.prose p{margin:0 0 12px}
+[data-theme=dark] .c-quote--hero{background:var(--thp-white);color:var(--thp-black);border-color:var(--thp-white)}
+[data-theme=dark] .c-quote--hero .eyebrow{color:rgba(0,0,0,.6)}

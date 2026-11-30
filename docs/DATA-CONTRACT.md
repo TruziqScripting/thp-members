@@ -72,8 +72,20 @@ Alle eerdere voorstellen zijn door THP Database doorgevoerd in `supabase/migrati
 | `rpc('push_public_key')` | publieke VAPID-sleutel (fallback: vaste publieke sleutel in `app.js`) | — |
 | Edge function `thp-push` | — (server/admin) | payload `{ title, body, url, topic, badge, tag }` → `sw.js` toont de melding, zet de app-badge en opent `url` binnen de app |
 
-Topics (vast): `announcements`, `chat`, `habits`, `todo_due`, `daily_reflection`, `daily_pulse`.
+Topics (vast): `announcements`, `chat`, `habits`, `todo_due`, `daily_reflection`, `daily_pulse`, `content` (v9).
 iOS: push werkt alleen in de app vanaf het beginscherm (standalone, iOS 16.4+).
+
+### THP Lifestyle → content (v9)
+Contract: `/workspace/thp-brand/content_items-contract.md` (THP Database). Routes: `#/lifestyle` (hub), `#/lifestyle/daily|quotes|insights`, `#/lifestyle/<code>` (detail; push-URL `/#/lifestyle/<code>`). Habits/to do/chat van de pijler blijven op `#/pijler/lifestyle`.
+
+| Bron | Lezen | Schrijven |
+|---|---|---|
+| `content_items` | gewone select, RLS (`private.can_see_content`: published, `publish_at <= now()`, `min_role`, `min_membership`) filtert: `id, code, category (daily/quote/insight), theme, title, format, publication_type, publish_at, sections, media_path, quote_no`. `sections` daily: `title, message, reflection, action`; insight: `title, introduction, understanding, analysis, application, reflection, conclusion`. Tekst via veilige mini-markdown (eerst escapen, dan alleen vet/cursief/alinea's) | admin (CC) |
+| Storage `content-media` (privé) | `media_path` → `createSignedUrl(path, 3600)` | admin |
+| `daily_pulse_quotes` | `no, theme_en, theme_nl, text_en, text_nl` (THP Quotes: bladeren per thema op `theme_en`) | admin |
+| `rpc('daily_pulse_quote', { p_lang })` | `{ no, total, theme, text }` van vandaag; taal = `notification_settings.pulse_lang` (standaard nl) | — |
+| `kb_docs` | `content-daily`, `content-quotes`, `content-insights` (`visibility = members`): de **Purpose**-regel van `body` als korte intro | admin |
+| Push-topic `content` | eigen schakelaar "THP Content" in Meldingen; bestaande abonnementen hebben hem niet en krijgen hem pas als het lid hem aanzet | — |
 
 ### Inloggen (v8)
 Magic link is primair (Site URL `https://truziqscripting.github.io/thp-members/`); de code is optioneel. Daarnaast e-mail + wachtwoord (`signUp`, `signInWithPassword`, `resetPasswordForEmail` → `#/wachtwoord`, `updateUser`).

@@ -21,7 +21,7 @@ window.THPM_ADDONS = [
   { id: 'habits', name: 'Habit tracker', icon: 'habit', route: '#/a/habits', placement: 'home' },
   { id: 'todo', name: 'To do', icon: 'check', route: '#/a/todo', placement: 'home' },
   { id: 'notes', name: 'Notes', icon: 'notes', route: '#/a/notes', placement: 'home' },
-  { id: 'lifestyle', name: 'Lifestyle', icon: 'leaf', route: '#/pijler/lifestyle', placement: 'home', core: true },
+  { id: 'lifestyle', name: 'Lifestyle', icon: 'leaf', route: '#/lifestyle', placement: 'home', core: true },
   { id: 'movement', name: 'Movement', icon: 'run', route: '#/pijler/movement', placement: 'home', core: true },
   { id: 'progress', name: 'Voortgang', icon: 'progress', route: '#/voortgang', placement: 'home', core: true },
   { id: 'profile', name: 'Profiel', icon: 'user', route: '#/profiel', placement: 'home', core: true },

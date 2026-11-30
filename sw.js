@@ -1,6 +1,6 @@
 /* THP Members service worker: app-shell cache, network-first voor pagina's. Supabase/fonts (cross-origin) worden nooit gecachet. */
-const CACHE = 'thp-members-v8';
-const SHELL = ['./', 'index.html', 'boot.js?v=8', 'theme.js?v=8', 'fonts.css?v=8', 'styles.css?v=8', 'tiles.css?v=8', 'config.js?v=8', 'ui.js?v=8', 'addons.js?v=8', 'app.js?v=8', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=8',
+const CACHE = 'thp-members-v9';
+const SHELL = ['./', 'index.html', 'boot.js?v=9', 'theme.js?v=9', 'fonts.css?v=9', 'styles.css?v=9', 'tiles.css?v=9', 'config.js?v=9', 'ui.js?v=9', 'addons.js?v=9', 'app.js?v=9', 'vendor/supabase-2.120.0.js', 'manifest.webmanifest?v=9',
   'assets/brand/thp-mark.svg', 'assets/brand/the-heart-pulse-wordmark.svg', 'icons/icon-192-v4.png', 'icons/apple-touch-icon-v4.png', 'icons/favicon-32-v4.png', 'tools/thpm-tools.js?v=3', 'tools/progress.js?v=3', 'tools/tools.css?v=3',
   'assets/fonts/ClashDisplay-500.woff2', 'assets/fonts/ClashDisplay-600.woff2', 'assets/fonts/ClashDisplay-700.woff2', 'assets/fonts/Urbanist-latin.woff2', 'assets/fonts/Urbanist-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -23,7 +23,9 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const raw = (e.notification.data && e.notification.data.url) || './';
-  const target = new URL(raw === '/' ? './' : raw.startsWith('#') ? './' + raw : raw, self.registration.scope);
+  const base = new URL(self.registration.scope).pathname;  // push-URL's als /#/lifestyle/<code> horen onder de app-scope
+  const rel = raw === '/' ? './' : raw.startsWith('#') ? './' + raw : (raw.startsWith('/') && !raw.startsWith(base)) ? '.' + raw : raw;
+  const target = new URL(rel, self.registration.scope);
   if (target.origin !== location.origin) target.href = self.registration.scope;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     const c = cs.find(x => x.url.startsWith(self.registration.scope));

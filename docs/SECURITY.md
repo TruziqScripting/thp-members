@@ -19,3 +19,10 @@ Gecontroleerd: `app.js`, `academy/thpm-academy.js` + `academy.min.js`, `tools/th
 - **Gerepareerd**: inline `oninput` in `academy.min.js` (range-slider) vervangen door `data-out` + gedelegeerde listener; inline scripts en `onload`/`onclick` uit `index.html` gehaald (vereist voor de CSP).
 - Restrisico: `feed_posts` insert is volgens RLS voor elk lid toegestaan (de app toont het invoerveld alleen aan leader/admin). Inhoud wordt wel ge-escaped, maar THP Database moet `feed_posts_insert` beperken tot leader/admin.
 - Restrisico: storage-policy `course_media_read` geeft elke ingelogde gebruiker leestoegang tot alle bestanden in `course-media` (ook van paid-courses).
+
+## XSS-audit v9 (THP Lifestyle content)
+- `content_items` (titel, `sections.*`, thema, formaat, code), `daily_pulse_quotes`, `daily_pulse_quote()` en `kb_docs.body`: alles via `esc()`; lange teksten via `md()`, dat eerst volledig escapet en daarna alleen `<b>`, `<i>`, `<p>`, `<br>` toevoegt (geen links, geen HTML uit de data). kb-intro gaat via `textContent`.
+- Code uit de URL (`#/lifestyle/<code>`) wordt eerst getoetst op `^THP-[DQI]-\d{3,}$` en alleen als filterwaarde gebruikt.
+- Media: alleen `createSignedUrl` op `content-media`; `mediaHtml()` accepteert alleen https.
+- `sw.js` notificationclick: push-URL's (`/#/lifestyle/<code>`) worden binnen de app-scope gehouden; andere origins → app-start.
+- Gate: `test/lifestyle-test.js` zet XSS-payloads in alle velden en faalt bij uitvoering of een `<img src=x>` in de DOM. De smoke-test faalt nu ook als een ingelogde route op het loginscherm uitkomt.
