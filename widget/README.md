@@ -11,7 +11,9 @@ Bron en tests: `/workspace/thp-member-widget` (build: `node src/build.js <deze r
 | `member-widget-script.js` | `THP-Member.js` als string (`window.THP_MEMBER_SCRIPT`) voor de kopieerknop |
 | `THP-Member.js` | het Scriptable-script zelf (zonder sleutel), ook als download |
 
-Widget-types: **Voortgang** (`widget_progress`: naam, rol, streak, Academy, volgend event + Daily Pulse), **Vandaag** (`widget_today`: habits van vandaag + open to-do's), **Beide** (large: allebei; small/medium tonen Vandaag).
+Widget-types: **Voortgang** (`widget_progress`: naam, rol, streak, THP Tools (de zes tools binnen THP Academy), Courses zodra `courses` er is, volgend event + Daily Pulse), **Vandaag** (`widget_today`: habits van vandaag + open to-do's), **Beide** (large: allebei; small/medium tonen Vandaag).
 Habits afvinken: in medium/large is elke habit-rij een tik-URL `scriptable:///run/<scriptnaam>?check=<habit-id>&done=1|0`. Scriptable opent kort, roept `widget_check_habit(p_key, p_habit_id, p_done)` aan, werkt de cache bij en sluit (`App.close()`). Een small widget of het script in de app opent een afvinklijst (UITable).
 Supabase: `create_widget_key(p_label)` en `revoke_widget_key(p_id)` (ingelogd), `widget_keys` select eigen rijen (RLS), anon met sleutel: `widget_progress`, `widget_today`, `widget_check_habit`.
 De ruwe sleutel staat alleen in het geheugen van de pagina en in het gekopieerde script; nooit in localStorage.
+
+Courses: de widget toont een Courses-regel alleen als `widget_progress` een veld `courses: { done, total, lessons_done?, lessons_total? }` teruggeeft (nu nog niet live).
