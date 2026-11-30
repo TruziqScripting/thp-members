@@ -8,7 +8,9 @@
 .thpmw-app{--fg:var(--text);--card:var(--panel);--soft:var(--panel2)}
 .thpmw *{box-sizing:border-box}
 .thpmw-head{padding:4px 2px 0}
-.thpmw-pulse{width:120px;height:16px;color:var(--fg);display:block;margin-bottom:10px}
+.thpmw-brand{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.thpmw-logo{display:block;flex:none;width:34px;height:16px;color:var(--fg)}
+.thpmw-pulse{width:120px;height:16px;color:var(--fg);display:block}
 .thpmw h2{font:600 28px/1.05 var(--display);letter-spacing:-.01em;margin:0 0 6px}
 .thpmw-head p{margin:0;color:var(--mute)}
 .thpmw-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 16px}

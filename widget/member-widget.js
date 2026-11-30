@@ -18,6 +18,8 @@
    No service key, no other members' data. */
 (function (root) {
   'use strict';
+  /* official THP monogram (Project THP): exact paths, tight viewBox, fill=currentColor → black on light, white on dark */
+  var THPMW_LOGO = '<svg class="thpmw-logo" viewBox="130.3 281.04 79.41 37.93" fill="currentColor" role="img" aria-label="THP – The Heart Pulse"><path d="M143.52,298.44v-3.84c0-2.5-2.02-4.52-4.52-4.52h0c-4.81,0-8.7-3.9-8.7-8.7v-.34h28.53c4.99,0,9.04,4.05,9.04,9.04h0s-8.7,0-8.7,0c-2.5,0-4.52,2.02-4.52,4.52v14.97h0c-6.14,0-11.12-4.98-11.12-11.12Z"/><path d="M154.7,309.22v9.74s0,0,0,0c-6.14,0-11.12-4.98-11.12-11.12v-17.41h11.12s0,9.74,0,9.74h16.71v-9.74s11.15,0,11.15,0v28.53s-1.4,0-1.4,0c-5.38,0-9.74-4.36-9.74-9.74h0s-16.71,0-16.71,0Z"/><path d="M198.92,290.43c5.88-.06,10.87,4.88,10.78,10.78.08,5.88-4.9,10.87-10.78,10.78h-13.94c-1.34,0-2.43,1.09-2.43,2.43v4.53h0c-6.14,0-11.12-4.98-11.12-11.12v-14.98c0-1.34,1.09-2.43,2.43-2.43h25.06ZM196.06,303.64c.64,0,1.28-.23,1.74-.67.51-.49.76-1.08.76-1.75s-.23-1.25-.72-1.72c-.47-.49-1.04-.72-1.7-.72h-13.59s0,4.86,0,4.86,13.51,0,13.51,0Z"/></svg>';
   /* gedeelde dialogen uit ui.js (THPM.ui); de eigen fallback is weg sinds ui.js in de app zit */
   function thpUi() { return (window.THPM && window.THPM.ui) || (window.THP && window.THP.ui); }
   var UI = {
@@ -109,7 +111,7 @@
           (k.revoked_at ? '' : '<button type="button" class="thpmw-ghost" data-revoke="' + esc(k.id) + '"' + (st.busy ? ' disabled' : '') + '>' + esc(st.busy === k.id ? t.revoking : t.revoke) + '</button>') + '</li>'; }).join('')
         : '<li class="thpmw-empty">' + esc(t.none) + '</li>';
       host.innerHTML =
-        '<header class="thpmw-head"><svg class="thpmw-pulse" viewBox="0 0 120 16" aria-hidden="true"><path d="M0 8h46l5-6 6 12 5-9 3 3h55" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>' +
+        '<header class="thpmw-head"><div class="thpmw-brand">' + THPMW_LOGO + '<svg class="thpmw-pulse" viewBox="0 0 120 16" aria-hidden="true"><path d="M0 8h46l5-6 6 12 5-9 3 3h55" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg></div>' +
         (opts.hideTitle ? '' : '<h2>' + esc(t.title) + '</h2>') + '<p>' + esc(t.lead) + '</p></header>' +
         '<section class="thpmw-card"><h3><span>01</span>' + esc(t.s1) + '</h3>' +
         '<label>' + esc(t.type) + '</label>' + seg('type', [['progress', t.types.progress], ['today', t.types.today], ['combo', t.types.combo]]) +
