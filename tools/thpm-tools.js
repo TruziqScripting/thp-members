@@ -28,7 +28,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const ui = () => (window.THPM && THPM.ui) || (window.THP && THP.ui) || thpUiFallback();
 const ask = (title, message, confirm = 'Verwijderen') => ui().confirm({ title, message, confirm, cancel: 'Annuleren', danger: true });
 const toast = m => (C && C.toast ? C.toast(m) : ui().toast(m));
-const bad = r => { if (!r.error) return false; console.error('Tools', r.error); toast('Opslaan mislukt'); return true; };
+const bad = r => { if (!r.error) return false; console.error('Tools', r.error); toast('Opslaan mislukt. Probeer het opnieuw.'); return true; };
 const back = (h, t) => `<a class="app-back" href="${h}">${ic('left')}<span>${t}</span></a>`;
 // in een host-slot (#/a/<id>) tekent de host terugknop + titel; subpagina's krijgen een eigen terug + h2
 const head = (t, extra = '', up) => SLOT ? (up ? back(up[0], up[1]) + `<div class="tl-head"><h2 class="tl-h2">${t}</h2>${extra}</div>` : extra ? `<div class="tl-head">${extra}</div>` : '')
@@ -46,7 +46,7 @@ function sheet(title, body, del) {
       <div class="tl-sh-f">${body}</div><div class="tl-sh-b">${del ? `<button type="button" class="btn btn-ghost tl-del" data-del>${ic('trash')}Verwijderen</button>` : '<span></span>'}<button class="btn btn-primary">Opslaan</button></div></form>`;
     document.body.append(w); requestAnimationFrame(() => w.classList.add('open'));
     const f = w.firstChild, close = v => { w.classList.remove('open'); setTimeout(() => w.remove(), 200); res(v); };
-    w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-x]')) close(null); else if (e.target.closest('[data-del]')) ask(title + ' verwijderen?', `“${del}” wordt verwijderd.`).then(y => { if (y) close('del'); }); });
+    w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-x]')) close(null); else if (e.target.closest('[data-del]')) ask(title + ' verwijderen?', `“${del}” wordt verwijderd. Dit kun je niet ongedaan maken.`).then(y => { if (y) close('del'); }); });
     f.onsubmit = e => { e.preventDefault(); const t = f.querySelector('[name=title]'); if (t && !t.value.trim()) { t.focus(); return; } close(Object.fromEntries(new FormData(f))); };
   });
 }
@@ -82,7 +82,7 @@ function vHabits() {
       <div class="stat"><b>${act.length ? Math.max(...act.map(st)) : 0}</b><span>Beste reeks</span></div><div class="stat"><b>${goal ? Math.round(100 * got / goal) : 0}%</b><span>${H.week ? 'Die week' : 'Deze week'}</span></div></div>
     <div class="tl-week"><button class="tl-ib" data-a="wk" data-v="-1" aria-label="Vorige week">${ic('left')}</button><b>${dl(days[0])} – ${dl(days[6])}</b><button class="tl-ib" data-a="wk" data-v="1" aria-label="Volgende week"${H.week >= 0 ? ' disabled' : ''}>${ic('right')}</button></div>
     <div class="tl-stack">${act.map(row).join('')}</div>
-    <form class="tl-add" data-f="habit"><input name="title" maxlength="120" placeholder="Nieuwe gewoonte" autocomplete="off" aria-label="Nieuwe gewoonte"><button class="btn btn-primary btn-sm" aria-label="Toevoegen">${ic('plus')}</button></form>
+    <form class="tl-add" data-f="habit"><input name="title" maxlength="120" placeholder="Nieuwe habit" autocomplete="off" aria-label="Nieuwe habit"><button class="btn btn-primary btn-sm" aria-label="Toevoegen">${ic('plus')}</button></form>
     ${arch.length ? `<div class="sec">Gearchiveerd</div><div class="list">${arch.map(h => `<button class="li" data-id="${h.id}" data-a="hedit"><span class="li-tx"><b>${esc(h.title)}</b></span>${pill(h.pillar)}</button>`).join('')}</div>` : ''}`;
 }
 async function habitToggle(id, d) {
@@ -94,7 +94,7 @@ async function habitToggle(id, d) {
 }
 async function habitEdit(id) {
   const h = H.list.find(x => x.id === id); if (!h) return;
-  const v = await sheet('Gewoonte', field('Naam', 'title', h.title, 'maxlength="120" required') + pillSel(h.pillar)
+  const v = await sheet('Habit', field('Naam', 'title', h.title, 'maxlength="120" required') + pillSel(h.pillar)
     + `<label class="fl"><span>Doel per week</span><select name="target_per_week">${[7, 6, 5, 4, 3, 2, 1].map(n => `<option value="${n}"${n === h.target_per_week ? ' selected' : ''}>${n === 7 ? 'Elke dag' : n + '× per week'}</option>`).join('')}</select></label>
       <label class="tl-sw"><span>Gearchiveerd</span><input type="checkbox" name="archived"${h.archived ? ' checked' : ''}></label>`, h.title);
   if (!v) return;
@@ -166,7 +166,7 @@ async function todoEdit(id) {
   vTodo();
 }
 async function todoClear() {
-  const n = O.list.filter(x => x.done).length; if (!n || !(await ask('Voltooide taken wissen?', `${n} ${n === 1 ? 'taak wordt' : 'taken worden'} verwijderd.`, 'Wissen'))) return;
+  const n = O.list.filter(x => x.done).length; if (!n || !(await ask('Voltooide taken wissen?', `${n} ${n === 1 ? 'taak wordt' : 'taken worden'} verwijderd. Dit kun je niet ongedaan maken.`, 'Wissen'))) return;
   if (!bad(await C.sb.from('todos').delete().eq('done', true))) { O.list = O.list.filter(x => !x.done); vTodo(); }
 }
 /* lijsten beheren: <todo>/lists */
@@ -278,7 +278,7 @@ async function notePin() {
   if (n.id && bad(await C.sb.from('notes').update({ pinned: n.pinned }).eq('id', n.id))) { n.pinned = !n.pinned; b.classList.toggle('on', n.pinned); }
 }
 async function noteDel() {
-  const n = N.cur; if (!(await ask('Note verwijderen?', `“${nTitle(n)}” wordt verwijderd.`))) return;
+  const n = N.cur; if (!(await ask('Note verwijderen?', `“${nTitle(n)}” wordt verwijderd. Dit kun je niet ongedaan maken.`))) return;
   clearTimeout(N.timer); N.timer = 0; if (N.saving) await N.saving;
   if (n.id && bad(await C.sb.from('notes').delete().eq('id', n.id))) return;
   N.list = N.list.filter(x => x !== n); N.cur = null; location.hash = R('notes');
