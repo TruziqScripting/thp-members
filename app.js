@@ -231,7 +231,7 @@ async function viewHome(el) {
 function homeLines() {
   const today = isoDay(Date.now());
   return {
-    academy: async () => { const r = await q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false)); return r.error ? '6 tools' : `6 tools · ${r.count || 0} items`; },
+    academy: async () => { const r = await q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false)); return r.error ? '9 tools' : `9 tools · ${r.count || 0} items`; },
     feed: async () => { const r = await q(sb.from('feed_posts').select('created_at').order('created_at', { ascending: false }).limit(1)); return r.data && r.data[0] ? timeAgo(r.data[0].created_at) : ''; },
     chat: async () => { const r = await q(sb.from('chat_channels').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} kanalen`; },
     habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
@@ -654,8 +654,10 @@ function viewWerkwijze(el) {
     ['Feed', 'Bovenaan de Daily Pulse-quote en de komende events. Daaronder berichten van THP en leaders, plus lessen en artikelen. Filter op pijler. Tik op het hartje om te liken en op het tekstballonnetje om te reageren. Aankondigingen staan altijd bovenaan. Leaders en admins plaatsen berichten via het invoerveld bovenaan.'],
     ['Chat', 'Kies een kanaal: Algemeen, Lifestyle, Movement (en Leaders voor leaders). Berichten komen direct binnen. Tik op je eigen bericht om het te verwijderen. Admins kunnen elk bericht verwijderen.'],
     ['Lifestyle & Movement', 'Per pijler je habits van deze week, je open to do\'s met die pijler en de berichten en content uit die pijler. Via de knoppen bovenaan ga je naar de chat, habits of to do.'],
-    ['Habit tracker, To do & Notes', 'Je eigen habits, taken en notities. Alleen jij ziet ze. Deze tools worden binnenkort toegevoegd.'],
-    ['Tools', 'Extra THP-tools. Worden binnenkort toegevoegd.'],
+    ['THP Tools', 'Academy bestaat uit Courses en THP Tools. THP Tools zijn de zes Academy-tools plus Habit tracker, To do en Notes. Alles wordt meteen bewaard en alleen jij ziet het.'],
+    ['Habit tracker', 'Voeg een habit toe en tik op het rondje als je hem vandaag gedaan hebt. In de week eronder kun je eerdere dagen afvinken; met de pijlen ga je naar vorige weken. Het vlammetje is je reeks: het aantal dagen achter elkaar. Tik op een habit om de naam, pijler of het doel per week te wijzigen, of om hem te archiveren of te verwijderen.'],
+    ['To do', 'Typ een taak en kies eventueel een deadline en pijler. Tik op het rondje om een taak af te vinken (nog een keer tikken zet hem terug). Open, Vandaag en Gedaan filteren je lijst; taken over de deadline worden rood. Tik op een taak om hem te wijzigen of te verwijderen. Onder Gedaan kun je alle voltooide taken in een keer wissen.'],
+    ['Notes', 'Tik op Nieuw en begin te schrijven: je note wordt automatisch opgeslagen. Met de punaise zet je een note bovenaan. Zoeken doorzoekt titels en tekst. Een lege note wordt vanzelf opgeruimd.'],
     ['Academy', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Trigger Journal, Story Reflection en Daily Reflection. Wat je invult wordt automatisch bewaard en is alleen voor jou zichtbaar.'],
     ['Pulse Mapping', 'Maak per onderwerp een map met gedachten (rondje), gevoelens, ervaringen (vierkant) en patronen (ruit). Hoe groter het punt, hoe sterker. Sleep punten om ze te ordenen. Tik op Verbinden en daarna op twee punten om ze te koppelen (nog een keer tikken ontkoppelt). Tik op een punt om het te bewerken.'],
     ['Challenges', 'Opdrachten om uit je comfortzone te stappen, in categorieën en drie niveaus. Tik op Start en daarna op Voltooid, en schrijf op wat je hebt geleerd. Verras me kiest een willekeurige challenge. Je kunt ook eigen challenges toevoegen en challenges verbergen.'],
