@@ -90,7 +90,7 @@ sb.auth.onAuthStateChange((ev, session) => {
 /* ---------- router ---------- */
 const ROUTES = [
   [/^#\/login$/, viewLogin, { open: true }], [/^#\/werkwijze$/, viewWerkwijze, { open: true, tab: 'profiel' }],
-  [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy(\/[\w-]+)?$/, viewAcademy, { tab: 'academy' }],
+  [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy((?:\/[\w-]+){0,2})$/, viewAcademy, { tab: 'academy' }],
   [/^#\/pulse$/, viewPulse, { tab: 'pulse' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'home' }],
   [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'events' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
   [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/a\/([\w-]+)$/, viewAddon, { tab: 'home' }]
@@ -391,7 +391,13 @@ function viewWerkwijze(el) {
     ['Inloggen', 'Vul je e-mailadres in en tik op Stuur code. Je krijgt een e-mail met een code (of een inloglink). Vul de code in en tik op Inloggen. Er is geen wachtwoord. Geen e-mail? Kijk in je spam of tik na 60 seconden op Opnieuw sturen.'],
     ['Installeren op iPhone', 'Open de site in Safari, tik op Deel en kies "Zet op beginscherm". Daarna opent THP Leden als app. Log in de app zelf in met de code uit de e-mail.'],
     ['Home', 'Grote knoppen naar Academy, Daily Pulse, Content, Events, Voortgang en Profiel. De onderste balk brengt je altijd terug.'],
-    ['Academy', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Trigger Journal, Story Reflection en Daily Reflection. Tools met "Binnenkort" worden binnenkort toegevoegd. Wat je invult is alleen voor jou zichtbaar.'],
+    ['Academy', 'De zes THP Academy Tools: Pulse Mapping, Challenges, Moment Timeline, Trigger Journal, Story Reflection en Daily Reflection. Wat je invult wordt automatisch bewaard en is alleen voor jou zichtbaar.'],
+    ['Pulse Mapping', 'Maak per onderwerp een map met gedachten (rondje), gevoelens, ervaringen (vierkant) en patronen (ruit). Hoe groter het punt, hoe sterker. Sleep punten om ze te ordenen. Tik op Verbinden en daarna op twee punten om ze te koppelen (nog een keer tikken ontkoppelt). Tik op een punt om het te bewerken.'],
+    ['Challenges', 'Opdrachten om uit je comfortzone te stappen, in categorieën en drie niveaus. Tik op Start en daarna op Voltooid, en schrijf op wat je hebt geleerd. Verras me kiest een willekeurige challenge. Je kunt ook eigen challenges toevoegen en challenges verbergen.'],
+    ['Moment Timeline', 'Leg belangrijke momenten vast met datum, soort (Moment, Shock, Verandering, Mijlpaal, Inzicht), impact van −5 tot +5 en wat je ervan leerde. Reflecteer maakt er een Story Reflection van.'],
+    ['Trigger Journal', 'Schrijf op wat je triggerde, welke emoties je voelde, hoe sterk (0–10), wat je dacht en deed, en welk patroon eronder zit. Onder Inzichten zie je wat steeds terugkomt.'],
+    ['Story Reflection', 'Zeven stappen van ervaring naar les en volgende stap. Mijn lessen verzamelt al je lessen.'],
+    ['Daily Reflection', 'Elke dag een nieuwe tekst met drie vragen. Je reeks, favorieten en archief staan eronder. Met de pijlen blader je naar eerdere dagen.'],
     ['Daily Pulse', 'Elke dag een nieuwe THP-quote. Daaronder staan de Pulse-berichten van THP.'],
     ['Content & Events', 'Lessen, artikelen, video\'s en events die THP voor leden klaarzet. Tik op een item om het te openen.'],
     ['Voortgang', 'Hoeveel je in elke Academy-tool hebt gedaan, je pijlers en hoe lang je lid bent.'],
