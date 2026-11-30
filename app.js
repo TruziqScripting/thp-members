@@ -428,7 +428,7 @@ async function viewAcademy(el, m) {
     const [cr, pr, ar] = await Promise.all([q(sb.from('courses').select('id', { count: 'exact', head: true })), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
     const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
     if (lc) lc.textContent = cr.error ? '' : `${cr.count || 0} courses · ${pr.count || 0} lessen klaar`;
-    if (lt) lt.textContent = `6 tools${ar.error ? '' : ' · ' + (ar.count || 0) + ' items'} · Habits · To do · Notes`;
+    if (lt) lt.textContent = `${ar.error ? "" : (ar.count || 0) + " items · "}Habits · To do · Notes`;
     return;
   }
   if (main && (main.mount || main.src)) {
