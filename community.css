@@ -1,0 +1,39 @@
+/* THP Members · Feed (aankondigingen) + Chat (leader). Compacte lijstrijen, zwart-wit. */
+.fd-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fd-top .btn .ic{width:16px;height:16px}
+.fd-page #pf{margin:6px 0 10px}
+.fd-list{margin-bottom:12px}
+.fd-row{position:relative;display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-top:1px solid var(--line);color:var(--text)}
+.fd-row:first-child{border-top:0}
+.fd-row:active{background:var(--panel2)}
+.fd-row.hid{opacity:.55}
+.fd-row>.ic{color:var(--mute);margin-top:9px;flex:none}
+.fd-hit{position:absolute;inset:0;z-index:0}
+.fd-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--bg);border:1px solid var(--line);flex:none}
+.fd-row.pinned .fd-ic{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.fd-ic .ic{width:17px;height:17px}
+.fd-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fd-tx b{font-weight:700;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fd-snip{font-size:13.5px;line-height:1.4;color:var(--sec);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.fd-tx small,.fd-meta{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.fd-li,.fd-meta .ic{width:12px;height:12px}
+.fd-foot{position:relative;z-index:1;display:flex;gap:2px;margin:2px -8px -4px}
+.fd-foot>*{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 9px;border-radius:10px;font-weight:700;font-size:13px;color:var(--mute);background:none;border:0}
+.fd-foot>*:active{background:var(--panel2)}
+.fd-foot .ic{width:17px;height:17px}
+.fd-foot .on{color:var(--text)}.fd-foot .on svg{fill:currentColor}
+.fd-foot .fd-more{margin-left:auto}
+.fd-post{padding:4px 0 6px}
+.fd-post .fd-meta{margin-bottom:6px}
+.fd-h{margin:0 0 8px}
+.fd-body{font-size:15.5px;line-height:1.55;word-wrap:break-word}
+.fd-link{display:flex;align-items:center;gap:10px;min-height:48px;margin:12px 0 4px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700;color:var(--text)}
+.fd-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-link .ic{width:17px;height:17px;color:var(--mute)}
+.fd-post .fd-foot{margin-top:6px}
+.fd-more-l{margin-top:4px}
+.fd-sheet{display:flex;flex-direction:column;gap:8px}
+.fd-in{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:11px 12px;font:inherit;font-size:16px;outline:none;resize:none}
+.fd-sw{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:700}
+.ch-head{display:flex;align-items:center;gap:10px}
+.ch-head .chat-title{margin:0}

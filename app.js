@@ -111,7 +111,7 @@ const ROUTES = [
   [/^#\/login$/, viewLogin, { open: true }], [/^#\/werkwijze$/, viewWerkwijze, { open: true, tab: 'profiel' }],
   [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy\/courses(\/[\w-]+)?(\/[\w-]+)?$/, viewCourses, { tab: 'academy' }], [/^#\/academy((?:\/[\w-]+){0,2})$/, viewAcademy, { tab: 'academy' }],
   [/^#\/pulse$/, viewPulse, { tab: 'feed' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'feed' }],
-  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chat(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
+  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chats?(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
   [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'feed' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
   [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/instellingen$/, viewSettings, { tab: 'profiel' }], [/^#\/instellingen\/meldingen$/, viewNotifications, { tab: 'profiel' }], [/^#\/wachtwoord$/, viewPassword, { tab: 'profiel' }], [/^#\/a\/([\w-]+)((?:\/[\w-]+)*)$/, viewAddon, { tab: 'home' }]
 ];
@@ -403,7 +403,7 @@ function homeLines() {
   return {
     academy: async () => { const r = await q(sb.from('courses').select('id', { count: 'exact', head: true })); return `${r.error ? '' : (r.count || 0) + ' courses en '}THP Tools`; },
     feed: async () => { const r = await q(sb.from('feed_posts').select('created_at').order('created_at', { ascending: false }).limit(1)); return r.data && r.data[0] ? timeAgo(r.data[0].created_at) : ''; },
-    chat: async () => { const r = await q(sb.from('chat_channels').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} kanalen`; },
+    chat: () => ['leader', 'admin'].includes(roleOf()) ? 'Gesprekken' : 'Leader',
     habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
     todo: async () => { const r = await q(sb.from('todos').select('id', { count: 'exact', head: true }).eq('done', false)); return r.error ? '' : `${r.count || 0} open`; },
     notes: async () => { const r = await q(sb.from('notes').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} notes`; },
@@ -666,184 +666,12 @@ function mountPulse(pw, retry) {
   f.src = C.pulseWidget + (document.documentElement.dataset.theme === 'dark' ? '&theme=dark' : ''); pw.replaceChildren(f);
 }
 
-/* ---------- feed ---------- */
-const PILL = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
-const pinnedOf = p => !!(p.announcement || p.is_announcement || p.pinned);
-async function feedItems(pillar) {
-  let pq = sb.from('feed_posts').select('*').order('created_at', { ascending: false }).limit(50);
-  let cq = sb.from('content').select('id,kind,title,body,pillar,published_at').order('published_at', { ascending: false }).limit(30);
-  if (pillar) { pq = pq.eq('pillar', pillar); cq = cq.eq('pillar', pillar); }
-  const [pr, cr] = await Promise.all([q(pq), q(cq)]);
-  const posts = pr.data || [], ids = posts.map(p => p.id);
-  const likes = {}, mine = new Set(), comm = {};
-  if (ids.length) {
-    const [lr, kr] = await Promise.all([q(sb.from('feed_likes').select('post_id,member_id').in('post_id', ids)), q(sb.from('feed_comments').select('post_id,hidden').in('post_id', ids))]);
-    (lr.data || []).forEach(l => { likes[l.post_id] = (likes[l.post_id] || 0) + 1; if (l.member_id === S.user.id) mine.add(l.post_id); });
-    (kr.data || []).filter(c => !c.hidden).forEach(c => { comm[c.post_id] = (comm[c.post_id] || 0) + 1; });
-    await names(posts.map(p => p.member_id));
-  }
-  const items = posts.map(p => ({ t: 'post', at: p.created_at, pin: pinnedOf(p), p, likes: likes[p.id] || 0, liked: mine.has(p.id), comments: comm[p.id] || 0 }))
-    .concat((cr.data || []).map(c => ({ t: 'content', at: c.published_at, pin: false, c })));
-  return items.sort((a, b) => (b.pin - a.pin) || (new Date(b.at) - new Date(a.at)));
-}
-function postHtml(it, detail) {
-  if (it.t === 'content') {
-    const c = it.c, b = c.body || {};
-    return `<a class="post cpost" href="#/content/${c.id}"><div class="post-meta"><span class="badge soft">${esc(c.kind)}</span>${c.pillar ? `<span class="mute">${esc(c.pillar)}</span>` : ''}<span class="mute">${c.published_at ? esc(timeAgo(c.published_at)) : ''}</span></div><b class="post-title">${esc(c.title)}</b>${bodyText(b) ? `<p class="post-snip">${esc(bodyText(b).slice(0, 140))}</p>` : ''}</a>`;
-  }
-  const p = it.p, mod = isAdmin() || p.member_id === S.user.id;
-  return `<article class="post${it.pin ? ' pinned' : ''}${p.hidden ? ' hid' : ''}" data-id="${p.id}">
-    <header class="post-head"><span class="avatar sm">${esc(initials(nm(p.member_id)))}</span><div class="ph-tx"><b>${esc(nm(p.member_id))}</b><small>${esc(timeAgo(p.created_at))}${p.pillar ? ' · ' + esc(p.pillar) : ''}</small></div>
-      ${it.pin ? `<span class="badge">${ic('pin')}Aankondiging</span>` : ''}${p.hidden ? '<span class="badge soft">Verborgen</span>' : ''}${mod ? `<button class="icon-btn" type="button" data-act="pmenu" aria-label="Meer">${ic('more')}</button>` : ''}</header>
-    <div class="post-body allow-select">${text(p.body)}</div>
-    ${p.image_url && /^https:\/\//.test(p.image_url) ? `<img class="post-img" src="${esc(p.image_url)}" alt="" loading="lazy">` : ''}
-    <footer class="post-foot"><button type="button" data-act="like" class="${it.liked ? 'on' : ''}" aria-label="Like">${ic('heart')}<span>${it.likes || ''}</span></button>${detail ? '' : `<a href="#/feed/${p.id}" aria-label="Reacties">${ic('comment')}<span>${it.comments || ''}</span></a>`}</footer></article>`;
-}
-function bindPosts(root, items, reload) {
-  root.onclick = async e => {
-    const b = e.target.closest('[data-act]'); if (!b) return;
-    const card = b.closest('[data-id]'), it = items.find(x => x.t === 'post' && x.p.id === card.dataset.id); if (!it) return;
-    e.preventDefault();
-    if (b.dataset.act === 'like') {
-      const on = !it.liked; it.liked = on; it.likes += on ? 1 : -1; b.classList.toggle('on', on); b.querySelector('span').textContent = it.likes || '';
-      const r = on ? await q(sb.from('feed_likes').insert({ post_id: it.p.id, member_id: S.user.id })) : await q(sb.from('feed_likes').delete().eq('post_id', it.p.id).eq('member_id', S.user.id));
-      if (r.error) { toast('Mislukt'); reload(); }
-    } else if (b.dataset.act === 'pmenu') {
-      const p = it.p, opts = [];
-      if (isAdmin()) opts.push(p.hidden ? ['unhide', 'Zichtbaar maken'] : ['hide', 'Verbergen']);
-      opts.push(['del', 'Verwijderen']);
-      const v = await sheet(opts.map(o => `<button class="btn ${o[0] === 'del' ? 'btn-danger' : 'btn-outline'} btn-block" data-v="${o[0]}">${o[1]}</button>`).join('') + `<button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
-      if (!v) return;
-      const r = v === 'del' ? await q(sb.from('feed_posts').delete().eq('id', p.id)) : await q(sb.from('feed_posts').update({ hidden: v === 'hide' }).eq('id', p.id));
-      toast(r.error ? 'Mislukt' : v === 'del' ? 'Verwijderd' : 'Bijgewerkt'); reload();
-    }
-  };
-}
-function eventsStrip(rows) {
-  if (!rows || !rows.length) return '';
-  return `<div class="sec">Events</div><div class="ev-strip">${rows.map(x => { const d = new Date(x.starts_at); return `<a class="ev-card" href="#/events/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small>${esc(hhmm(x.starts_at))}${x.location ? ' · ' + esc(x.location) : ''}</small></span></a>`; }).join('')}</div>`;
-}
-async function viewFeed(el, m) {
-  const id = m && m[1] ? m[1].slice(1) : '';
-  if (id) return viewPost(el, id);
-  const pill = sessionStorage.getItem('thpm-pill') || '';
-  el.innerHTML = `<h1 class="h1">Feed</h1><div class="pulse-card" id="pw"><div class="skel"></div></div><div id="evs"></div>
-    ${canPost() ? `<form class="card compose" id="cp"><textarea name="b" rows="2" maxlength="5000" placeholder="Nieuw bericht"></textarea><div class="compose-row"><div class="chips mini" id="cpp">${PILL.map(p => `<button type="button" class="chip" data-p="${p}">${p}</button>`).join('')}</div><button class="btn btn-primary btn-sm" type="submit">Plaatsen</button></div></form>` : ''}
-    <div class="chips scroll" id="pf">${[''].concat(PILL).map(p => `<button type="button" class="chip${p === pill ? ' on' : ''}" data-p="${p}">${p || 'Alles'}</button>`).join('')}</div><div id="fl"><div class="skel"></div></div>`;
-  mountPulse($('#pw', el));
-  q(sb.from('events').select('id,title,starts_at,location').gte('starts_at', new Date().toISOString()).order('starts_at').limit(10)).then(r => { const e = $('#evs', el); if (e) e.innerHTML = eventsStrip(r.data); });
-  const fl = $('#fl', el); let items = [];
-  const load = async () => { items = await feedItems(pill); if (!fl.isConnected) return; fl.innerHTML = items.length ? items.map(it => postHtml(it)).join('') : empty('feed', 'Nog geen berichten'); };
-  const reload = debounce(() => load().then(() => bindPosts(fl, items, reload)), 400);
-  await load(); bindPosts(fl, items, reload);
-  $('#pf', el).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; sessionStorage.setItem('thpm-pill', b.dataset.p); viewFeed(el); };
-  const cp = $('#cp', el);
-  if (cp) {
-    let sel = '';
-    $('#cpp', el).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; sel = sel === b.dataset.p ? '' : b.dataset.p; $('#cpp', el).querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.p === sel)); };
-    cp.onsubmit = async e => {
-      e.preventDefault(); const body = cp.b.value.trim(); if (!body) return;
-      const btn = cp.querySelector('[type=submit]'); btn.disabled = true;
-      const r = await q(sb.from('feed_posts').insert({ member_id: S.user.id, body, pillar: sel || null }));
-      btn.disabled = false; if (r.error) { toast('Plaatsen mislukt'); return; }
-      cp.b.value = ''; toast('Geplaatst'); reload();
-    };
-  }
-  live('feed', [{ table: 'feed_posts' }, { table: 'feed_likes' }, { table: 'feed_comments' }], reload);
-}
-async function viewPost(el, id) {
-  el.innerHTML = backBtn('#/feed', 'Feed') + `<div id="pp"><div class="skel"></div></div><div class="sec">Reacties</div><div id="cm"></div>
-    <form class="composer inline" id="cf"><input name="m" maxlength="2000" autocomplete="off" placeholder="Reageer"><button class="btn btn-primary send" type="submit" aria-label="Versturen">${ic('send')}</button></form>`;
-  const pp = $('#pp', el), cm = $('#cm', el);
-  let items = [];
-  const loadPost = async () => {
-    const r = await q(sb.from('feed_posts').select('*').eq('id', id).maybeSingle());
-    if (!r.data) { pp.innerHTML = empty('feed', 'Niet gevonden'); $('#cf', el).hidden = true; return; }
-    const lr = await q(sb.from('feed_likes').select('member_id').eq('post_id', id));
-    await names([r.data.member_id]);
-    items = [{ t: 'post', p: r.data, pin: pinnedOf(r.data), likes: (lr.data || []).length, liked: (lr.data || []).some(l => l.member_id === S.user.id) }];
-    pp.innerHTML = postHtml(items[0], true); bindPosts(pp, items, () => loadPost());
-  };
-  const loadComments = async () => {
-    const r = await q(sb.from('feed_comments').select('*').eq('post_id', id).order('created_at'));
-    const rows = r.data || []; await names(rows.map(c => c.member_id));
-    if (!cm.isConnected) return;
-    cm.innerHTML = rows.length ? `<div class="list">${rows.map(c => `<div class="li cmt${c.hidden ? ' hid' : ''}" data-cid="${c.id}"><span class="avatar sm">${esc(initials(nm(c.member_id)))}</span><span class="li-tx wrap"><b>${esc(nm(c.member_id))} <small class="mute">${esc(timeAgo(c.created_at))}${c.hidden ? ' · Verborgen' : ''}</small></b><span class="allow-select">${text(c.body)}</span></span>${isAdmin() || c.member_id === S.user.id ? `<button class="icon-btn" type="button" data-cm="${c.id}" aria-label="Meer">${ic('more')}</button>` : ''}</div>`).join('')}</div>` : empty('comment', 'Nog geen reacties');
-    cm.onclick = async e => {
-      const b = e.target.closest('[data-cm]'); if (!b) return; const c = rows.find(x => x.id === b.dataset.cm); if (!c) return;
-      const opts = []; if (isAdmin()) opts.push(c.hidden ? ['unhide', 'Zichtbaar maken'] : ['hide', 'Verbergen']); opts.push(['del', 'Verwijderen']);
-      const v = await sheet(opts.map(o => `<button class="btn ${o[0] === 'del' ? 'btn-danger' : 'btn-outline'} btn-block" data-v="${o[0]}">${o[1]}</button>`).join('') + `<button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
-      if (!v) return;
-      const x = v === 'del' ? await q(sb.from('feed_comments').delete().eq('id', c.id)) : await q(sb.from('feed_comments').update({ hidden: v === 'hide' }).eq('id', c.id));
-      toast(x.error ? 'Mislukt' : 'Bijgewerkt'); loadComments();
-    };
-  };
-  await Promise.all([loadPost(), loadComments()]);
-  const cf = $('#cf', el);
-  cf.onsubmit = async e => {
-    e.preventDefault(); const body = cf.m.value.trim(); if (!body) return;
-    const r = await q(sb.from('feed_comments').insert({ post_id: id, member_id: S.user.id, body }));
-    if (r.error) { toast('Reageren mislukt'); return; } cf.m.value = ''; loadComments();
-  };
-  live('post', [{ table: 'feed_comments', filter: 'post_id=eq.' + id }], debounce(loadComments, 300));
-  live('postl', [{ table: 'feed_likes', filter: 'post_id=eq.' + id }], debounce(loadPost, 300));
-}
-
-/* ---------- chat ---------- */
-async function viewChat(el, m) {
-  const slug = m && m[1] ? m[1].slice(1) : '';
-  const r = await q(sb.from('chat_channels').select('id,slug,name,min_role').order('created_at'));
-  const chans = r.data || [];
-  if (!slug) {
-    el.innerHTML = `<h1 class="h1">Chat</h1>` + (chans.length ? `<div class="list">${chans.map(c => `<a class="li" href="#/chat/${esc(c.slug)}"><span class="li-ic">${ic(c.slug === 'lifestyle' ? 'leaf' : c.slug === 'movement' ? 'run' : c.slug === 'leaders' ? 'shield' : 'chat')}</span><span class="li-tx"><b>${esc(c.name)}</b><small data-last="${c.id}"></small></span>${ic('chev')}</a>`).join('')}</div>` : empty('chat', 'Nog geen kanalen'));
-    chans.forEach(async c => {
-      const x = await q(sb.from('chat_messages').select('member_id,body,created_at').eq('channel_id', c.id).eq('deleted', false).order('created_at', { ascending: false }).limit(1));
-      const s = el.querySelector(`[data-last="${c.id}"]`), l = x.data && x.data[0];
-      if (s && l) { await names([l.member_id]); s.textContent = `${nm(l.member_id)}: ${l.body.slice(0, 60)}`; }
-    });
-    return;
-  }
-  const c = chans.find(x => x.slug === slug);
-  if (!c) { el.innerHTML = backBtn('#/chat', 'Chat') + empty('chat', 'Niet gevonden'); return; }
-  el.className = 'page chat';
-  el.innerHTML = `${backBtn('#/chat', 'Chat')}<h1 class="h1 chat-title">${esc(c.name)}</h1><div class="msgs" id="msgs"><div class="skel"></div></div>
-    <form class="composer" id="cmp"><input name="m" maxlength="2000" autocomplete="off" enterkeyhint="send" placeholder="Bericht"><button class="btn btn-primary send" type="submit" aria-label="Versturen">${ic('send')}</button></form>`;
-  const fc = $('#cmp', el); fc.classList.add('fixed'); document.body.appendChild(fc);
-  document.body.classList.add('has-composer'); CLEAN.push(() => { document.body.classList.remove('has-composer'); fc.remove(); });
-  const box = $('#msgs', el), msgs = new Map();
-  const draw = (stick) => {
-    const list = [...msgs.values()].filter(x => !x.deleted).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-    let day = '', prev = '';
-    box.innerHTML = list.length ? list.map(x => {
-      const d = new Date(x.created_at).toDateString(), own = x.member_id === S.user.id, sep = d !== day; day = d;
-      const showName = !own && (sep || prev !== x.member_id); prev = x.member_id;
-      return `${sep ? `<div class="day">${esc(fmtDate(x.created_at, { weekday: 'short', day: 'numeric', month: 'short' }))}</div>` : ''}<div class="msg${own ? ' own' : ''}" data-mid="${x.id}">${showName ? `<b class="who">${esc(nm(x.member_id))}</b>` : ''}<div class="bubble allow-select">${text(x.body)}</div><small>${esc(hhmm(x.created_at))}</small></div>`;
-    }).join('') : empty('chat', 'Nog geen berichten');
-    const near = stick || (window.innerHeight + window.scrollY >= document.body.scrollHeight - 160);
-    if (near) requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
-  };
-  const r2 = await q(sb.from('chat_messages').select('id,member_id,body,deleted,created_at').eq('channel_id', c.id).eq('deleted', false).order('created_at', { ascending: false }).limit(100));
-  (r2.data || []).forEach(x => msgs.set(x.id, x)); await names([...msgs.values()].map(x => x.member_id)); draw(true);
-  live('chat', [{ table: 'chat_messages', filter: 'channel_id=eq.' + c.id }], async pl => {
-    if (pl.eventType === 'DELETE') msgs.delete(pl.old.id); else { await names([pl.new.member_id]); msgs.set(pl.new.id, pl.new); }
-    if (box.isConnected) draw(pl.new && pl.new.member_id === S.user.id);
-  });
-  box.onclick = async e => {
-    const mEl = e.target.closest('[data-mid]'); if (!mEl) return; const x = msgs.get(mEl.dataset.mid); if (!x) return;
-    if (!(isAdmin() || x.member_id === S.user.id)) return;
-    const v = await sheet(`<button class="btn btn-danger btn-block" data-v="del">Verwijderen</button><button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
-    if (v !== 'del') return;
-    const rr = await q(sb.from('chat_messages').update({ deleted: true }).eq('id', x.id));
-    if (rr.error) toast('Mislukt'); else { x.deleted = true; draw(); }
-  };
-  const f = fc;
-  f.onsubmit = async e => {
-    e.preventDefault(); const body = f.m.value.trim(); if (!body) return;
-    f.m.value = ''; const rr = await q(sb.from('chat_messages').insert({ channel_id: c.id, member_id: S.user.id, body }).select('id,member_id,body,deleted,created_at').single());
-    if (rr.error) { toast('Versturen mislukt'); f.m.value = body; return; }
-    msgs.set(rr.data.id, rr.data); draw(true); f.m.focus();
-  };
-}
+/* ---------- feed + chat (modules feed.js / chat.js) ---------- */
+let _comm = null;
+const COMM = () => _comm || (_comm = (() => { const c = { sb, S, $, q, esc, ic, empty, backBtn, sheet, toast, go, names, nm, isAdmin, timeAgo, hhmm, text, live, debounce, fmtDate, initials, bodyText, CLEAN }; const f = window.THPM_FEED(c); return { ...f, ...window.THPM_CHAT({ ...c, ...f }) }; })());
+function viewFeed(el, m) { return COMM().viewFeed(el, m); }
+function viewChat(el, m) { return COMM().viewChat(el, m); }
+const feedItems = p => COMM().feedItems(p), postHtml = (it, d) => COMM().postHtml(it, d), bindPosts = (r, i, f) => COMM().bindPosts(r, i, f);
 
 /* ---------- pillars ---------- */
 const weekStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -851,7 +679,7 @@ const isoDay = d => { const x = new Date(d); return x.getFullYear() + '-' + Stri
 async function viewPillar(el, m) {
   const P = m[1] === 'movement' ? 'Movement' : 'Lifestyle', slug = P.toLowerCase();
   el.innerHTML = (slug === 'lifestyle' ? backBtn('#/lifestyle', 'THP Lifestyle') : backBtn()) + `<span class="eyebrow">Pijler</span><h1 class="h1">${P}</h1>
-    <div class="row-tiles"><a class="mini-tile" href="#/chat/${slug}">${ic('chat')}<span>Chat</span></a><a class="mini-tile" href="#/a/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/a/todo">${ic('check')}<span>To do</span></a></div>
+    <div class="row-tiles"><a class="mini-tile" href="#/chat">${ic('chat')}<span>Leader</span></a><a class="mini-tile" href="#/a/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/a/todo">${ic('check')}<span>To do</span></a></div>
     <div class="sec">Habits</div><div id="ph"><div class="skel"></div></div><div class="sec">To do</div><div id="pt"></div><div class="sec">Feed</div><div id="pf"><div class="skel"></div></div>`;
   const ws = isoDay(weekStart());
   const [hr, lr, tr] = await Promise.all([
