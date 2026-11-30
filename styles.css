@@ -168,3 +168,4 @@ main{padding:16px 16px calc(var(--tab-h) + 24px + var(--safe-b));max-width:720px
 .sheet p{margin:6px 0 14px}
 .toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + 16px + var(--safe-b));transform:translate(-50%,20px);z-index:70;padding:10px 16px;border-radius:99px;background:var(--text);color:var(--bg);font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:all .2s;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.badge.soft{background:var(--panel2);color:var(--sec)}

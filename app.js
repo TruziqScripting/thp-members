@@ -11,6 +11,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const S = { user: null, profile: null, booted: false };
 const PILLARS = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
 const RANK = { lid: 0, member: 0, leader: 1, admin: 2 };
+const PCOLS = 'id,display_name,avatar_url,role,pillars,membership,membership_until,created_at';
 const MISSING = ['PGRST205', '42P01', 'PGRST202', '42883'];
 
 /* ---------- icons ---------- */
@@ -47,7 +48,7 @@ const go = h => { if (location.hash === h) render(); else location.hash = h; };
 const meta = () => (S.user && S.user.user_metadata) || {};
 const nameOf = () => (S.profile && S.profile.display_name) || meta().display_name || '';
 const roleOf = () => (S.profile && S.profile.role) || 'lid';
-const pillarsOf = () => Array.isArray(meta().pillars) ? meta().pillars : [];
+const pillarsOf = () => S.profile && Array.isArray(S.profile.pillars) ? S.profile.pillars : (Array.isArray(meta().pillars) ? meta().pillars : []);
 const initials = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 const fmtDate = (d, o) => new Date(d).toLocaleDateString('nl-NL', o || { day: 'numeric', month: 'short', year: 'numeric' });
 const isMissing = e => !!e && (MISSING.includes(e.code) || /does not exist|schema cache/i.test(e.message || ''));
@@ -68,8 +69,14 @@ function sheet(html) {
 /* ---------- auth / profile ---------- */
 async function loadProfile() {
   S.profile = null; if (!S.user) return;
-  const r = await q(sb.from('profiles').select('id,display_name,avatar_url,role,created_at').eq('id', S.user.id).maybeSingle());
+  const r = await q(sb.from('profiles').select(PCOLS).eq('id', S.user.id).maybeSingle());
   S.profile = r.data || null;
+  const old = meta().pillars;
+  if (S.profile && Array.isArray(old)) {
+    const pl = old.filter(x => PILLARS.includes(x));
+    if (!S.profile.pillars || !S.profile.pillars.length) { const u = await q(sb.from('profiles').update({ pillars: pl }).eq('id', S.user.id).select(PCOLS).maybeSingle()); if (u.data) S.profile = u.data; }
+    const c = await sb.auth.updateUser({ data: { pillars: null } }); if (!c.error) S.user = c.data.user;
+  }
 }
 sb.auth.onAuthStateChange((ev, session) => {
   const u = session ? session.user : null, changed = (u && u.id) !== (S.user && S.user.id);
@@ -188,14 +195,11 @@ function viewOnboarding(el) {
   };
 }
 async function saveProfile({ name, pillars }) {
-  const data = {}; if (name != null) data.display_name = name; if (pillars) data.pillars = pillars;
-  const u = await sb.auth.updateUser({ data });
-  if (u.error) { console.warn(u.error); return false; }
-  S.user = u.data.user;
-  if (name != null) {
-    const r = await q(sb.from('profiles').update({ display_name: name }).eq('id', S.user.id).select('id,display_name,avatar_url,role,created_at').maybeSingle());
-    if (r.data) S.profile = r.data; else if (r.error && !r.missing) console.warn(r.error);
-  }
+  const row = {}; if (name != null) row.display_name = name; if (pillars) row.pillars = pillars.filter(x => PILLARS.includes(x));
+  const r = await q(sb.from('profiles').update(row).eq('id', S.user.id).select(PCOLS).maybeSingle());
+  if (r.error || !r.data) { console.warn('profile', r.error); return false; }
+  S.profile = r.data;
+  if (name != null && meta().display_name !== name) { const u = await sb.auth.updateUser({ data: { display_name: name } }); if (!u.error) S.user = u.data.user; }
   return true;
 }
 
@@ -272,12 +276,11 @@ async function viewPulse(el) {
     f.src = src; pw.replaceChildren(f);
   }
   const r = await q(sb.from('content').select('id,kind,title,body,min_role,published_at').eq('kind', 'pulse').order('published_at', { ascending: false }).limit(20));
-  $('#pl', el).innerHTML = list(visible(r.data), 'Nog geen content');
+  $('#pl', el).innerHTML = list(r.data, 'Nog geen content');
 }
 
 /* ---------- content ---------- */
 const KINDS = [['', 'Alles'], ['pulse', 'Pulse'], ['les', 'Lessen'], ['artikel', 'Artikelen'], ['video', "Video's"]];
-const visible = rows => (rows || []).filter(x => (RANK[x.min_role] || 0) <= (RANK[roleOf()] || 0));
 const bodyText = b => (b && (b.text || b.summary || b.body)) || '';
 function list(rows, emptyTxt) {
   if (!rows || !rows.length) return empty('content', emptyTxt);
@@ -301,7 +304,7 @@ async function viewContent(el, m) {
   let qy = sb.from('content').select('id,kind,title,body,min_role,published_at').order('published_at', { ascending: false }).limit(50);
   if (kind) qy = qy.eq('kind', kind);
   const r = await q(qy);
-  $('#cl', el).innerHTML = list(visible(r.data), 'Nog geen content');
+  $('#cl', el).innerHTML = list(r.data, 'Nog geen content');
 }
 
 /* ---------- events ---------- */
@@ -341,12 +344,17 @@ async function viewProgress(el) {
 async function viewProfile(el) {
   const sel = new Set(pillarsOf()), dark = document.documentElement.dataset.theme === 'dark';
   const slots = THPM_ADDONS.filter(a => a.placement === 'profile');
-  const delReq = meta().delete_requested_at;
+  const dr = await q(sb.from('deletion_requests').select('requested_at').eq('member_id', S.user.id).maybeSingle());
+  const delReq = dr.data && dr.data.requested_at;
+  const pf = S.profile || {}, paid = pf.membership === 'paid' && (!pf.membership_until || new Date(pf.membership_until) > new Date());
+  const memTxt = paid ? 'Betaald' + (pf.membership_until ? ' · tot ' + fmtDate(pf.membership_until) : '') : 'Gratis';
   el.innerHTML = `<div class="prof-head"><span class="avatar lg">${esc(initials(nameOf()))}</span><div><h1 class="h1">${esc(nameOf())}</h1><span class="mute">${esc(S.user.email || '')}</span></div><span class="badge">${esc(roleOf())}</span></div>
     <form class="card form" id="fP" novalidate>
       <label class="fl"><span>Naam</span><input name="name" maxlength="60" value="${esc(nameOf())}"></label>
       <div class="fl"><span>Pijlers</span><div class="chips" id="pp">${PILLARS.map(p => `<button type="button" class="chip${sel.has(p) ? ' on' : ''}" data-p="${p}">${p}</button>`).join('')}</div></div>
       <button class="btn btn-primary btn-block" type="submit">Opslaan</button></form>
+    <div class="sec">Lidmaatschap</div>
+    <div class="list"><div class="li"><span class="li-ic">${ic('shield')}</span><span class="li-tx"><b>${esc(memTxt)}</b></span><span class="badge${paid ? '' : ' soft'}">${paid ? 'Paid' : 'Free'}</span></div></div>
     <div class="sec">App</div>
     <div class="list">
       <label class="li"><span class="li-ic">${ic('moon')}</span><span class="li-tx"><b>Donker</b></span><span class="switch"><input type="checkbox" id="dk"${dark ? ' checked' : ''}><i></i></span></label>
@@ -371,7 +379,7 @@ async function viewProfile(el) {
   $('#del', el).onclick = async () => {
     const v = await sheet(`<b class="sh-t">Account verwijderen?</b><p class="mute">Je account en gegevens worden verwijderd. Dit kan niet ongedaan worden.</p><button class="btn btn-danger btn-block" data-v="yes">Verwijderen aanvragen</button><button class="btn btn-ghost btn-block" data-v="">Annuleren</button>`);
     if (v !== 'yes') return;
-    const { error } = await sb.auth.updateUser({ data: { delete_requested_at: new Date().toISOString() } });
+    const { error } = await sb.from('deletion_requests').insert({ member_id: S.user.id });
     if (error) { toast('Aanvraag mislukt'); return; }
     toast('Aanvraag verstuurd'); await sb.auth.signOut();
   };
@@ -409,5 +417,5 @@ window.THPM.onRegister = () => { if (S.booted && /^#\/(home|academy|profiel|a\/)
   if (!location.hash) location.replace(S.user ? '#/home' : '#/login');
   render();
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=2').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=3').catch(() => {});
 })();
