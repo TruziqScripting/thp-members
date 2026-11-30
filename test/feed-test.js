@@ -65,7 +65,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m)
     ok(s.length === 2 && s.includes('Sara') && !s.includes('Algemeen'), 'admin: lijst met gesprekken per lid, geen groepen');
     await shot(p, 'feed-chat-admin.png');
     await go(p, '#/chats/dm-sara', '.msgs .msg');
-    ok(await p.evaluate(() => document.querySelector('.chat-title').textContent === 'Sara' && /bericht van Sara/.test(document.querySelector('.msgs').innerText)), 'push-link #/chats/<id> opent het gesprek');
+    ok(await p.evaluate(() => location.hash === '#/chat/dm-sara' && document.querySelector('.chat-title').textContent === 'Sara' && /bericht van Sara/.test(document.querySelector('.msgs').innerText)), 'oude link #/chats/<id> → #/chat/<id> opent het gesprek');
     ok(!errs.length, 'geen JS-fouten (admin)' + (errs.length ? ': ' + errs.join('; ') : '')); await ctx.close();
   } finally { await b.close(); srv.close && srv.close(); }
   console.log(fails ? `FAIL (${fails})` : 'OK feed + chat'); process.exit(fails ? 1 : 0);

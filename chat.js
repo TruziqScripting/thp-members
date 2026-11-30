@@ -1,7 +1,7 @@
 /* THP Members · Chat = één privégesprek per lid met de leader (Omar 30-11 22:01: "Chats is voor leden naar leader. Niet naar elkaar").
    Schema (THP Database, live): chat_channels.kind = 'dm' + chat_channels.member_id (één dm-kanaal per lid), RPC my_leader_chat() maakt/geeft het eigen kanaal (live sinds 30-11),
    RLS: lid ziet alleen het eigen dm-kanaal en de berichten daarin; admin ziet alles. Groepskanalen worden hier nooit getoond (ook niet als RLS ze nog doorlaat).
-   Admin ziet in de ledenapp de lijst met gesprekken; het volledige inbox-paneel staat in het CC (#/leden/chats). */
+   Admin ziet in de ledenapp de lijst met gesprekken; de inbox staat in het CC (#/chat). */
 'use strict';
 window.THPM_CHAT = ctx => {
 const { sb, S, $, q, esc, ic, empty, backBtn, sheet, toast, go, names, nm, isAdmin, timeAgo, hhmm, text, live, debounce, fmtDate, initials, bodyText, CLEAN, feedItems } = ctx;
@@ -21,6 +21,7 @@ async function chThreads() {
   return rows;
 }
 async function viewChat(el, m) {
+  if (/^#\/chats(\/|$)/.test(location.hash)) { location.replace(location.hash.replace(/^#\/chats/, '#/chat')); return; }   // oude push-links
   const id = m && m[1] ? m[1].slice(1) : '';
   if (isLead() && !id) {
     const rows = await chThreads();
