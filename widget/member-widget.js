@@ -14,32 +14,34 @@
    `supabase` = the app's signed-in supabase-js v2 client. Uses only:
      rpc('create_widget_key', { p_label })      → raw key (shown once; kept in memory only, never stored)
      from('widget_keys').select (own rows) + rpc('revoke_widget_key', { p_id }) → true when revoked
-     rpc('widget_progress', { p_key })           → preview with the member's real data once a key exists
+     rpc('widget_progress' / 'widget_today', { p_key }) → preview with the member's real data once a key exists
    No service key, no other members' data. */
 (function (root) {
   'use strict';
   var UI = {
-    en: { title: 'Your iPhone widget', lead: 'Your Academy progress, next event and the Daily Pulse on your home and lock screen.',
-      s1: 'Options', s2: 'Widget key', s3: 'Install', lang: 'Language', theme: 'Colour', quote: 'Daily Pulse quote', size: 'Preview',
+    en: { title: 'Your iPhone widget', lead: 'Your Academy progress, today\'s habits and to-do\'s, your next event and the Daily Pulse on your home and lock screen.',
+      s1: 'Options', s2: 'Widget key', s3: 'Install', type: 'Widget', types: { progress: 'Progress', today: 'Today', combo: 'Both' },
+      typeHint: { progress: 'Academy progress, next event and the Daily Pulse.', today: 'Today\'s habits and open to-do\'s. Tap a habit in the widget to tick it off.', combo: 'Large widget: progress + today. Small and medium show Today.' }, lang: 'Language', theme: 'Colour', quote: 'Daily Pulse quote', size: 'Preview',
       themes: { auto: 'Auto', dark: 'Black', light: 'White', offwhite: 'Off-white' }, on: 'On', off: 'Off', lock: 'Lock',
       sample: 'Example data — create a key to see your own.', live: 'Your real data', make: 'Create widget key', making: 'Creating…',
       keyReady: 'Key ready. It goes into your script and is shown only now — copy the script before you leave this page.',
-      keyHint: 'A widget key can only read your own progress. It cannot change anything. Revoke it any time, e.g. for a lost phone.',
+      keyHint: 'A widget key can only read your own progress, habits and to-do\'s, and tick today\'s habits on or off. Nothing else. Revoke it any time, e.g. for a lost phone.',
       keys: 'Your keys', none: 'No keys yet.', active: 'Active', revoked: 'Revoked', revoke: 'Revoke', revoking: 'Revoking…',
       confirm: 'Revoke this key? Widgets that use it stop updating straight away.', thisOne: 'in this script',
       copy: 'Copy my script', needKey: 'Create a widget key first', ok: 'Copied ✓ — paste it in Scriptable', err: 'Copy failed — try again',
-      steps: ['Install the free app <b>Scriptable</b> from the App Store.', 'In Scriptable tap <b>+</b>, name it <b>THP-Member</b> and paste.', 'Run it once. Then long-press your home screen → <b>+</b> → Scriptable → pick a size → <b>Edit widget</b> → Script: THP-Member.'],
+      steps: ['Install the free app <b>Scriptable</b> from the App Store.', 'In Scriptable tap <b>+</b>, name it exactly <b>THP-Member</b> and paste.', 'Run it once. Then long-press your home screen → <b>+</b> → Scriptable → pick a size → <b>Edit widget</b> → Script: THP-Member.'],
       errLoad: 'Could not load your keys.', errMake: 'Could not create a key. Are you signed in?', errRevoke: 'Could not revoke the key.', created: 'Created ' },
-    nl: { title: 'Jouw iPhone-widget', lead: 'Je Academy-voortgang, je volgende event en de Daily Pulse op je beginscherm en vergrendelscherm.',
-      s1: 'Opties', s2: 'Widget-sleutel', s3: 'Installeren', lang: 'Taal', theme: 'Kleur', quote: 'Daily Pulse-quote', size: 'Voorbeeld',
+    nl: { title: 'Jouw iPhone-widget', lead: 'Je Academy-voortgang, je habits en to-do\'s van vandaag, je volgende event en de Daily Pulse op je beginscherm en vergrendelscherm.',
+      s1: 'Opties', s2: 'Widget-sleutel', s3: 'Installeren', type: 'Widget', types: { progress: 'Voortgang', today: 'Vandaag', combo: 'Beide' },
+      typeHint: { progress: 'Academy-voortgang, volgende event en de Daily Pulse.', today: 'Je habits van vandaag en open to-do\'s. Tik in de widget op een habit om hem af te vinken.', combo: 'Grote widget: voortgang + vandaag. Klein en middel tonen Vandaag.' }, lang: 'Taal', theme: 'Kleur', quote: 'Daily Pulse-quote', size: 'Voorbeeld',
       themes: { auto: 'Auto', dark: 'Zwart', light: 'Wit', offwhite: 'Off-white' }, on: 'Aan', off: 'Uit', lock: 'Lock',
       sample: 'Voorbeelddata — maak een sleutel om je eigen data te zien.', live: 'Jouw echte data', make: 'Maak widget-sleutel', making: 'Bezig…',
       keyReady: 'Sleutel klaar. Hij gaat in je script en wordt alleen nu getoond — kopieer het script voordat je deze pagina verlaat.',
-      keyHint: 'Een widget-sleutel kan alleen je eigen voortgang lezen en niets veranderen. Trek hem in wanneer je wilt, bijvoorbeeld bij een verloren telefoon.',
+      keyHint: 'Een widget-sleutel kan alleen je eigen voortgang, habits en to-do\'s lezen en de habits van vandaag aan- of uitvinken. Verder niets. Trek hem in wanneer je wilt, bijvoorbeeld bij een verloren telefoon.',
       keys: 'Jouw sleutels', none: 'Nog geen sleutels.', active: 'Actief', revoked: 'Ingetrokken', revoke: 'Intrekken', revoking: 'Intrekken…',
       confirm: 'Deze sleutel intrekken? Widgets die hem gebruiken stoppen meteen met bijwerken.', thisOne: 'in dit script',
       copy: 'Kopieer mijn script', needKey: 'Maak eerst een widget-sleutel', ok: 'Gekopieerd ✓ — plak het in Scriptable', err: 'Kopiëren mislukt — probeer opnieuw',
-      steps: ['Installeer de gratis app <b>Scriptable</b> uit de App Store.', 'Tik in Scriptable op <b>+</b>, noem het <b>THP-Member</b> en plak.', 'Voer het één keer uit. Houd dan je beginscherm ingedrukt → <b>+</b> → Scriptable → kies een formaat → <b>Wijzig widget</b> → Script: THP-Member.'],
+      steps: ['Installeer de gratis app <b>Scriptable</b> uit de App Store.', 'Tik in Scriptable op <b>+</b>, noem het precies <b>THP-Member</b> en plak.', 'Voer het één keer uit. Houd dan je beginscherm ingedrukt → <b>+</b> → Scriptable → kies een formaat → <b>Wijzig widget</b> → Script: THP-Member.'],
       errLoad: 'Je sleutels konden niet geladen worden.', errMake: 'Sleutel maken lukte niet. Ben je ingelogd?', errRevoke: 'Intrekken lukte niet.', created: 'Gemaakt ' }
   };
   var MONTHS = { en: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], nl: ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'] };
@@ -50,11 +52,20 @@
       next_event: { title: 'THP Pulse Night', starts_at: e.toISOString(), location: 'Amsterdam' } };
   }
 
+  function sampleToday() {
+    var n = new Date(), d = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    var t = new Date(n); t.setDate(t.getDate() + 1); var dt = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+    return { date: d, habits: [{ id: 'h1', title: 'Ochtendwandeling', pillar: 'Lifestyle', done: true }, { id: 'h2', title: '10 min reflectie', pillar: 'Academy', done: true },
+      { id: 'h3', title: '2 liter water', pillar: 'Lifestyle', done: false }, { id: 'h4', title: 'Training', pillar: 'Movement', done: false }],
+      todos: [{ id: 't1', title: 'Story Reflection afmaken', due_date: d }, { id: 't2', title: 'Pulse Night tickets', due_date: dt }, { id: 't3', title: 'Challenge kiezen', due_date: null }] };
+  }
+
   /* Bake key + options into the script's DEFAULT_* lines. Synchronous, so it runs inside the tap (iOS). */
   function buildScript(src, o) {
     var rep = [[/^const DEFAULT_KEY = "[^"]*";/m, 'const DEFAULT_KEY = "' + (/^[0-9a-f]{64}$/i.test(o.key || '') ? o.key : '') + '";'],
       [/^const DEFAULT_LANG = "[^"]*";/m, 'const DEFAULT_LANG = "' + (o.lang === 'nl' ? 'nl' : 'en') + '";'],
       [/^const DEFAULT_THEME = "[^"]*";/m, 'const DEFAULT_THEME = "' + (['dark', 'light', 'offwhite'].indexOf(o.theme) >= 0 ? o.theme : 'auto') + '";'],
+      [/^const DEFAULT_TYPE = "[^"]*";/m, 'const DEFAULT_TYPE = "' + (['today', 'combo'].indexOf(o.type) >= 0 ? o.type : 'progress') + '";'],
       [/^const DEFAULT_QUOTE = (true|false);/m, 'const DEFAULT_QUOTE = ' + (o.quote !== false) + ';'],
       [/^const APP_URL = "[^"]*";/m, 'const APP_URL = ' + JSON.stringify(/^https:\/\//.test(o.appUrl || '') ? o.appUrl : '') + ';']];
     rep.forEach(function (r) { if (!r[0].test(src)) throw new Error('THP-Member.js is missing ' + r[0]); src = src.replace(r[0], function () { return r[1]; }); });
@@ -75,7 +86,7 @@
   function mount(host, opts) {
     opts = opts || {};
     var sb = opts.supabase, src = opts.script || root.THP_MEMBER_SCRIPT, Sim = opts.sim || root.THPSim;
-    var st = { lang: opts.lang === 'en' ? 'en' : 'nl', theme: 'auto', quote: true, size: 'medium', key: null, keys: [], live: null, busy: '', msg: '' };
+    var st = { lang: opts.lang === 'en' ? 'en' : 'nl', type: 'progress', theme: 'auto', quote: true, size: 'medium', key: null, keys: [], live: null, liveToday: null, busy: '', msg: '' };
     var dark = root.matchMedia ? root.matchMedia('(prefers-color-scheme: dark)') : null;
     host.classList.add('thpmw', opts.appTheme ? 'thpmw-app' : 'thpmw-auto');
     function u() { return UI[st.lang]; }
@@ -99,9 +110,11 @@
         '<header class="thpmw-head"><svg class="thpmw-pulse" viewBox="0 0 120 16" aria-hidden="true"><path d="M0 8h46l5-6 6 12 5-9 3 3h55" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>' +
         (opts.hideTitle ? '' : '<h2>' + esc(t.title) + '</h2>') + '<p>' + esc(t.lead) + '</p></header>' +
         '<section class="thpmw-card"><h3><span>01</span>' + esc(t.s1) + '</h3>' +
+        '<label>' + esc(t.type) + '</label>' + seg('type', [['progress', t.types.progress], ['today', t.types.today], ['combo', t.types.combo]]) +
+        '<p class="thpmw-note thpmw-typehint">' + esc(t.typeHint[st.type]) + '</p>' +
         '<label>' + esc(t.lang) + '</label>' + seg('lang', [['en', 'English'], ['nl', 'Nederlands']]) +
         '<label>' + esc(t.theme) + '</label>' + seg('theme', thm) +
-        '<label>' + esc(t.quote) + '</label>' + seg('quote', [['true', t.on], ['false', t.off]]) +
+        (st.type === 'today' ? '' : '<label>' + esc(t.quote) + '</label>' + seg('quote', [['true', t.on], ['false', t.off]])) +
         '<label>' + esc(t.size) + '</label>' + seg('size', [['small', 'S'], ['medium', 'M'], ['large', 'L'], ['lock', t.lock]]) +
         '<div class="thpmw-stage thpmw-stage-' + st.size + (st.theme === 'light' || st.theme === 'offwhite' || (st.theme === 'auto' && !sysDark()) ? ' lightbg' : '') + '" id="thpmwStage" aria-live="polite"></div>' +
         '<p class="thpmw-note">' + esc(st.live ? t.live : t.sample) + '</p></section>' +
@@ -117,12 +130,12 @@
     var seq = 0;
     function preview() {
       var stage = host.querySelector('#thpmwStage'); if (!stage || !Sim || !src) return;
-      var my = ++seq, data = st.live || sample(opts.memberName);
-      var script = buildScript(src, { key: 'f'.repeat(64), lang: st.lang, theme: st.theme, quote: st.quote, appUrl: '' });
+      var my = ++seq, data = st.live || sample(opts.memberName), today = st.liveToday || sampleToday();
+      var script = buildScript(src, { key: 'f'.repeat(64), lang: st.lang, theme: st.theme, quote: st.quote, type: st.type, appUrl: '' });
       var fams = st.size === 'lock' ? ['accessoryCircular', 'accessoryRectangular', 'accessoryInline'] : [st.size];
       var isDark = st.theme === 'dark' || (st.theme === 'auto' && sysDark());
       Promise.all(fams.map(function (f) {
-        return Sim.run(script, { family: f, dark: isDark, fetch: function () { return { status: 200, body: JSON.stringify(data) }; } });
+        return Sim.run(script, { family: f, dark: isDark, fetch: function (req) { return { status: 200, body: JSON.stringify(/widget_today$/.test(req.url) ? today : data) }; } });
       })).then(function (rs) {
         if (my !== seq) return; stage.innerHTML = '';
         var avail = stage.clientWidth - 20;
@@ -145,7 +158,8 @@
         st.key = r.data;
         return loadKeys().then(function () {
           var fresh = st.keys.filter(function (k) { return before.indexOf(k.id) < 0; })[0]; if (fresh) fresh._mine = true;
-          return sb.rpc('widget_progress', { p_key: st.key }).then(function (p) { if (!p.error && p.data) st.live = p.data; }, function () {});
+          return Promise.all([sb.rpc('widget_progress', { p_key: st.key }).then(function (p) { if (!p.error && p.data) st.live = p.data; }, function () {}),
+            sb.rpc('widget_today', { p_key: st.key }).then(function (p) { if (!p.error && p.data) st.liveToday = p.data; }, function () {})]);
         });
       }).catch(function () { st.msg = u().errMake; }).then(function () { st.busy = ''; render(); });
     }
@@ -155,7 +169,7 @@
       /* revoke_widget_key(p_id) (THP Database): revokes only the member's own active key; returns true when a key was revoked. */
       sb.rpc('revoke_widget_key', { p_id: id }).then(function (r) {
         if (r.error) throw r.error; if (r.data !== true) throw new Error('not revoked');
-        if (mine) { st.key = null; st.live = null; } return loadKeys();
+        if (mine) { st.key = null; st.live = null; st.liveToday = null; } return loadKeys();
       }).catch(function () { st.msg = u().errRevoke; }).then(function () { st.busy = ''; render(); });
     }
     host.addEventListener('click', function (e) {
@@ -169,7 +183,7 @@
       if (b.hasAttribute('data-copy')) {
         if (!st.key) return;
         var t = u(), s, label = b.querySelector('span');
-        try { s = buildScript(src, { key: st.key, lang: st.lang, theme: st.theme, quote: st.quote, appUrl: opts.appUrl }); } catch (err) { s = null; }
+        try { s = buildScript(src, { key: st.key, lang: st.lang, theme: st.theme, quote: st.quote, type: st.type, appUrl: opts.appUrl }); } catch (err) { s = null; }
         (s ? copyText(s) : Promise.resolve(false)).then(function (ok) {
           b.classList.remove('ok', 'err'); b.classList.add(ok ? 'ok' : 'err'); label.textContent = ok ? t.ok : t.err;
           clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('ok', 'err'); label.textContent = u().copy; }, 2800);

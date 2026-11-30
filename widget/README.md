@@ -1,6 +1,6 @@
 # iPhone-widget voor leden (THP Widget)
 
-Add-on voor het Profiel-slot (`addons.js` → `{ id: 'widget', src: 'widget/member-widget.addon.js?v=5' }`), lazy geladen.
+Add-on voor het Profiel-slot (`addons.js` → `{ id: 'widget', src: 'widget/member-widget.addon.js?v=7' }`), lazy geladen.
 Bron en tests: `/workspace/thp-member-widget` (build: `node src/build.js <deze repo>`; niet hier met de hand bewerken).
 
 | Bestand | Wat |
@@ -11,6 +11,7 @@ Bron en tests: `/workspace/thp-member-widget` (build: `node src/build.js <deze r
 | `member-widget-script.js` | `THP-Member.js` als string (`window.THP_MEMBER_SCRIPT`) voor de kopieerknop |
 | `THP-Member.js` | het Scriptable-script zelf (zonder sleutel), ook als download |
 
-Supabase: `create_widget_key(p_label)` (ingelogd), `widget_keys` select/update eigen rijen (RLS), `widget_progress(p_key)`.
-Intrekken: `revoke_widget_key(p_id)` (live). Let op: in thp-members is member-widget.js hierop aangepast (geen update-fallback meer).
+Widget-types: **Voortgang** (`widget_progress`: naam, rol, streak, Academy, volgend event + Daily Pulse), **Vandaag** (`widget_today`: habits van vandaag + open to-do's), **Beide** (large: allebei; small/medium tonen Vandaag).
+Habits afvinken: in medium/large is elke habit-rij een tik-URL `scriptable:///run/<scriptnaam>?check=<habit-id>&done=1|0`. Scriptable opent kort, roept `widget_check_habit(p_key, p_habit_id, p_done)` aan, werkt de cache bij en sluit (`App.close()`). Een small widget of het script in de app opent een afvinklijst (UITable).
+Supabase: `create_widget_key(p_label)` en `revoke_widget_key(p_id)` (ingelogd), `widget_keys` select eigen rijen (RLS), anon met sleutel: `widget_progress`, `widget_today`, `widget_check_habit`.
 De ruwe sleutel staat alleen in het geheugen van de pagina en in het gekopieerde script; nooit in localStorage.

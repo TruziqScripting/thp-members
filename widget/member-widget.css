@@ -43,3 +43,4 @@
 .thpmw-copy.ok{background:#00a152;color:#fff}.thpmw-copy.err{background:#c62828;color:#fff}
 .thpmw-steps{margin:14px 0 0;padding-left:20px;color:var(--mute);font-size:14px}
 .thpmw-steps li{margin:4px 0}.thpmw-steps b{color:var(--fg)}
+.thpmw-typehint{margin-top:6px}
