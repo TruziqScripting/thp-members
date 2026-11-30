@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>THP Members</title>
+<meta name="description" content="THP – The Heart Pulse · ledenplatform">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32-v4.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v4.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167-v4.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152-v4.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="THP Leden">
+<link rel="preconnect" href="https://jspsfhpuxuqzimhobhfv.supabase.co">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="styles.css?v=1">
+<script>try{if(localStorage.getItem('thpm-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+</head>
+<body>
+<div class="shell">
+<header class="topbar" id="topbar" hidden>
+  <a class="brand" href="#/home" aria-label="Home"><span class="logo top-mark" aria-hidden="true"></span><span class="logo logo-wordmark top-word" aria-hidden="true"></span></a>
+  <a class="avatar" id="avatar" href="#/profiel" aria-label="Profiel"></a>
+</header>
+<main id="app" tabindex="-1"><div class="boot"><span class="logo boot-mark" aria-hidden="true"></span></div></main>
+</div>
+<nav class="tabbar" id="tabbar" hidden></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+function thpHardReload(){var d=function(){location.reload()};try{Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0]).then(d,d)}catch(e){d()}}
+window.addEventListener('error',function(e){var a=document.getElementById('app');if(a&&a.querySelector('.boot')){a.innerHTML='<div class="boot"><b>App kon niet starten</b><button type="button" class="btn" onclick="thpHardReload()">↻ Vernieuwen</button></div>'}});
+</script>
+<script src="config.js?v=1"></script>
+<script src="vendor/supabase-2.120.0.js"></script>
+<script src="addons.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
