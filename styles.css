@@ -147,7 +147,7 @@ main{padding:16px 16px calc(var(--tab-h) + 24px + var(--safe-b));max-width:720px
 @keyframes sk{to{background-position:-200% 0}}
 
 /* pulse */
-.pulse-card{padding:0;overflow:hidden;min-height:150px;display:flex;align-items:stretch}
+.pulse-card{padding:0;overflow:hidden;min-height:150px;display:flex;align-items:stretch;justify-content:center;background:none;border:0;box-shadow:none}
 .pulse-card>.skel{flex:1;height:auto;border-radius:0}
 .pulse-frame{display:block;width:100%;height:190px;border:0;background:transparent}
 

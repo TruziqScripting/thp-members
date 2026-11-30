@@ -6,7 +6,7 @@ Live: https://truziqscripting.github.io/thp-members/
 - Vanilla HTML/CSS/JS, geen build. GitHub Pages.
 - Login: Supabase Auth met e-mailcode of magic link (geen wachtwoord).
 - Schermen: inloggen → welkom (naam, pijlers) → Home (Academy, Daily Pulse, Content, Events, Voortgang, Profiel) → Profiel (naam, pijlers, donker, uitloggen, account verwijderen) → Werkwijze.
-- Data en RLS: zie `docs/DATA-CONTRACT.md`. Schema van THP Database: `supabase/migrations/20261201_members.sql`.
+- Data en RLS: zie `docs/DATA-CONTRACT.md`. Auth-instellingen: `docs/SETUP-AUTH.md`. Schema van THP Database: `supabase/migrations/20261201_members.sql`.
 
 ## Add-ons
 `addons.js` is de registry (zoals `apps.js` in de admin-app). Een add-on registreert zich met

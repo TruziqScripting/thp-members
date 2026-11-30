@@ -159,6 +159,7 @@ async function sendCode(email, err) {
   if (!error) return true;
   err.hidden = false;
   err.textContent = (error.status === 429 || /rate limit/i.test(error.message)) ? 'Te veel aanvragen. Probeer het later opnieuw.'
+    : /not authorized/i.test(error.message) ? 'Dit e-mailadres kan nog niet inloggen'
     : /signups? not allowed|disabled/i.test(error.message) ? 'Aanmelden staat uit' : 'Versturen mislukt';
   console.warn('otp', error.status, error.message);
   return false;
@@ -217,7 +218,8 @@ function homeLines() {
     pulse: () => fmtDate(Date.now(), { day: 'numeric', month: 'long' }),
     content: async () => { const r = await q(sb.from('content').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} items`; },
     events: async () => { const r = await q(sb.from('events').select('starts_at').gte('starts_at', new Date().toISOString()).order('starts_at').limit(1)); return r.data && r.data[0] ? fmtDate(r.data[0].starts_at, { day: 'numeric', month: 'short' }) : r.error ? '' : 'Geen gepland'; },
-    profile: () => roleOf() === 'lid' ? 'Lid' : roleOf()
+    progress: () => { const d = Math.max(1, Math.ceil((Date.now() - new Date((S.profile && S.profile.created_at) || S.user.created_at)) / 864e5)); return `${d} ${d === 1 ? 'dag' : 'dagen'} lid`; },
+    profile: () => roleOf() === 'lid' ? 'Lid' : roleOf().charAt(0).toUpperCase() + roleOf().slice(1)
   };
 }
 
@@ -397,13 +399,15 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); }, { passive: false });
 window.THPM.onRegister = () => { if (S.booted && /^#\/(home|academy|profiel|a\/)/.test(location.hash)) render(); };
 (async function boot() {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('token_hash')) { const r = await sb.auth.verifyOtp({ token_hash: qs.get('token_hash'), type: qs.get('type') || 'email' }); if (r.error) console.warn('link', r.error.message); }
   const { data } = await sb.auth.getSession();
   S.user = data.session ? data.session.user : null;
-  if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + (location.hash || '#/home'));
+  if (/[?&](code|error|token_hash)=/.test(location.search)) history.replaceState(null, '', location.pathname + (location.hash || '#/home'));
   if (S.user) await loadProfile();
   S.booted = true;
   if (!location.hash) location.replace(S.user ? '#/home' : '#/login');
   render();
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=1').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js?v=2').catch(() => {});
 })();
