@@ -1,7 +1,8 @@
 # THP Members — beveiliging
 
 ## Vaste eisen per release
-- **CSP** als meta in `index.html`: `script-src 'self'` (geen inline scripts of handlers; `boot.js` en `theme.js` zijn losse bestanden), verbindingen alleen naar `'self'` en de Supabase-URL (https + wss), stylesheets van fontshare en Google Fonts, frames alleen voor de Daily Pulse-widget (truziqscripting.github.io), YouTube (nocookie) en Vimeo, afbeeldingen en media alleen `'self'`, `data:`/`blob:` en Supabase Storage, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`.
+- **CSP** als meta in `index.html`: `script-src 'self'` (geen inline scripts of handlers; `boot.js` en `theme.js` zijn losse bestanden), verbindingen alleen naar `'self'` en de Supabase-URL (https + wss), fonts en stylesheets alleen van `'self'` (fonts self-hosted in `assets/fonts`), frames alleen voor de Daily Pulse-widget (truziqscripting.github.io), YouTube (nocookie) en Vimeo, afbeeldingen en media alleen `'self'`, `data:`/`blob:` en Supabase Storage, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`.
+  **Tijdelijk `'unsafe-eval'` in `script-src`**: de widget-preview (`widget/scriptable-sim.js`) voert het Scriptable-script uit met `new AsyncFunction(bron)`. De bron is ons eigen statische bestand (geen gebruikersdata) en inline scripts blijven geblokkeerd, dus XSS via HTML kan nog steeds niets uitvoeren. Verzoek aan THP Widget: de simulator eval-vrij maken (voorgecompileerde functie), daarna `'unsafe-eval'` schrappen.
   `style-src` staat `'unsafe-inline'` toe voor `style="width:…"`-attributen (voortgangsbalken); scripts niet.
   Nieuwe CDN of host? Eerst hier en in de CSP toevoegen.
 - **Escapen**: alle data uit de database gaat door `esc()` (of `text()` = `esc` + `<br>`) voordat het in `innerHTML` komt. URL's uit de database worden alleen gebruikt als ze met `https://` beginnen.

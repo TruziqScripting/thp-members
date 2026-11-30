@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com; font-src 'self' data: https://cdn.fontshare.com https://fonts.gstatic.com; img-src 'self' data: blob: https://jspsfhpuxuqzimhobhfv.supabase.co; media-src 'self' blob: https://jspsfhpuxuqzimhobhfv.supabase.co; connect-src 'self' https://jspsfhpuxuqzimhobhfv.supabase.co wss://jspsfhpuxuqzimhobhfv.supabase.co https://api.pwnedpasswords.com; frame-src https://truziqscripting.github.io https://www.youtube-nocookie.com https://player.vimeo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://jspsfhpuxuqzimhobhfv.supabase.co; media-src 'self' blob: https://jspsfhpuxuqzimhobhfv.supabase.co; connect-src 'self' https://jspsfhpuxuqzimhobhfv.supabase.co wss://jspsfhpuxuqzimhobhfv.supabase.co https://api.pwnedpasswords.com; frame-src https://truziqscripting.github.io https://www.youtube-nocookie.com https://player.vimeo.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>THP Members</title>
@@ -18,8 +18,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="THP Leden">
 <link rel="preconnect" href="https://jspsfhpuxuqzimhobhfv.supabase.co">
-<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap">
+<link rel="preload" href="assets/fonts/Urbanist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/ClashDisplay-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=8">
 <link rel="stylesheet" href="styles.css?v=8">
 <link rel="stylesheet" href="tiles.css?v=8">
 <script src="theme.js?v=8"></script>

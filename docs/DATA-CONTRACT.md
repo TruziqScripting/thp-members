@@ -63,3 +63,22 @@ Rollen: `lid` < `leader` < `admin`; admins zien een tegel naar het Command Cente
 Membership: `free` | `paid` (+ `membership_until`), getoond in Profiel; wordt later door admin/webhook (bijv. Whop) gezet.
 
 Alle eerdere voorstellen zijn door THP Database doorgevoerd in `supabase/migrations/20261201_members_v2.sql`.
+
+### Instellingen → Meldingen (v8)
+
+| Bron | Lezen | Schrijven |
+|---|---|---|
+| `push_subscriptions` | eigen rijen (`endpoint, topics`) | upsert `{ member_id, endpoint, p256dh, auth, app: 'members', device, topics }` op `endpoint`; update `topics`; delete bij uitzetten |
+| `notification_settings` | eigen rij | upsert op `member_id`: `enabled, habit_time, reflection_time, daily_pulse_time, pulse_lang (nl/en), quiet_start, quiet_end` |
+| `rpc('push_public_key')` | publieke VAPID-sleutel (fallback: vaste publieke sleutel in `app.js`) | — |
+| Edge function `thp-push` | — (server/admin) | payload `{ title, body, url, topic, badge, tag }` → `sw.js` toont de melding, zet de app-badge en opent `url` binnen de app |
+
+Topics (vast): `announcements`, `chat`, `habits`, `todo_due`, `daily_reflection`, `daily_pulse`.
+iOS: push werkt alleen in de app vanaf het beginscherm (standalone, iOS 16.4+).
+
+### Inloggen (v8)
+Magic link is primair (Site URL `https://truziqscripting.github.io/thp-members/`); de code is optioneel. Daarnaast e-mail + wachtwoord (`signUp`, `signInWithPassword`, `resetPasswordForEmail` → `#/wachtwoord`, `updateUser`).
+Nieuw wachtwoord: minimaal 10 tekens + Have I Been Pwned k-anonymity-check (`api.pwnedpasswords.com/range/<5 tekens SHA-1>`, in de CSP).
+
+### Later
+`kb_docs` (visibility `members`): pijler-intro's Lifestyle/Movement en onboarding-tekst, markdown gesanitized renderen.
