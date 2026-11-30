@@ -1,6 +1,6 @@
 /* Nep-community voor tests (na fake-supabase.js laden). Feed + Chat met het DOEL-RLS-model:
    feed_posts: lezen alle niet-verborgen; insert alleen leader/admin; announcement/pinned alleen admin. Likes/reacties: eigen rijen.
-   chat_channels: kind 'group' | 'dm' (+ member_id). Lid ziet alleen het eigen dm-kanaal (en berichten daarin), admin alles. RPC my_leader_thread().
+   chat_channels: kind 'group' | 'dm' (+ member_id). Lid ziet alleen het eigen dm-kanaal (en berichten daarin), admin alles. RPC my_leader_chat().
    window.FAKE_ROLE = 'lid' | 'admin' (vóór laden zetten). Realtime: channel().on().subscribe() no-op. */
 (() => {
 const B = window.FAKE_CLIENT, DB = window.FAKE_DB, UID = 'u-omar', role = window.FAKE_ROLE || 'lid', adm = role === 'admin';
@@ -66,6 +66,6 @@ const profQ = () => { const calls = []; const px = new Proxy({}, { get: (o, k) =
   if (inC) { const ids = inC[1][1]; const rows = P.concat(window.FAKE_DB.profiles).filter(r => ids.includes(r.id)); return Promise.resolve({ data: cp(rows), error: null }).then(a, b); }
   let qq = from0('profiles'); calls.forEach(([m, args]) => { qq = qq[m](...args); }); return qq.then(a, b); } : (...args) => { calls.push([k, args]); return px; } }); return px; };
 B.from = t => t === 'profiles' ? profQ() : t in C ? new Q(t) : from0(t);
-B.rpc = (fn, args) => fn === 'my_leader_thread' ? Promise.resolve(adm ? { data: null, error: { message: 'admin heeft geen eigen thread' } } : { data: 'dm-omar', error: null }) : rpc0(fn, args);
+B.rpc = (fn, args) => fn === 'my_leader_chat' ? Promise.resolve(adm ? { data: null, error: { message: 'admin heeft geen eigen thread' } } : { data: 'dm-omar', error: null }) : rpc0(fn, args);
 B.channel = () => { const ch = { on: () => ch, subscribe: () => ch }; return ch; }; B.removeChannel = () => {};
 })();

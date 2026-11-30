@@ -109,7 +109,7 @@ const ROUTES = [
   [/^#\/login$/, viewLogin, { open: true }], [/^#\/werkwijze$/, viewWerkwijze, { open: true, tab: 'profiel' }],
   [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy\/courses(\/[\w-]+)?(\/[\w-]+)?$/, viewCourses, { tab: 'academy' }], [/^#\/academy((?:\/[\w-]+){0,2})$/, viewAcademy, { tab: 'academy' }],
   [/^#\/pulse$/, viewPulse, { tab: 'feed' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'feed' }],
-  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chat(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
+  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chats?(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
   [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'feed' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
   [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/instellingen$/, viewSettings, { tab: 'profiel' }], [/^#\/instellingen\/meldingen$/, viewNotifications, { tab: 'profiel' }], [/^#\/wachtwoord$/, viewPassword, { tab: 'profiel' }], [/^#\/a\/([\w-]+)((?:\/[\w-]+)*)$/, viewAddon, { tab: 'home' }]
 ];
@@ -399,7 +399,7 @@ function homeLines() {
   return {
     academy: async () => { const r = await q(sb.from('courses').select('id', { count: 'exact', head: true })); return `${r.error ? '' : (r.count || 0) + ' courses · '}THP Tools`; },
     feed: async () => { const r = await q(sb.from('feed_posts').select('created_at').order('created_at', { ascending: false }).limit(1)); return r.data && r.data[0] ? timeAgo(r.data[0].created_at) : ''; },
-    chat: () => isAdmin() ? 'Gesprekken' : 'Leader',
+    chat: () => ['leader', 'admin'].includes(roleOf()) ? 'Gesprekken' : 'Leader',
     habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
     todo: async () => { const r = await q(sb.from('todos').select('id', { count: 'exact', head: true }).eq('done', false)); return r.error ? '' : `${r.count || 0} open`; },
     notes: async () => { const r = await q(sb.from('notes').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} notes`; },
