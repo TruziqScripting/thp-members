@@ -39,14 +39,14 @@ const pillSel = v => `<label class="fl"><span>Pijler</span><select name="pillar"
 const field = (lbl, name, v, a = '') => `<label class="fl"><span>${lbl}</span><input name="${name}" value="${esc(v == null ? '' : v)}" ${a}></label>`;
 
 /* bottom sheet met formulier → Promise<object | 'del' | null>; del = naam van het item (bevestigen via ask) */
-function sheet(title, body, del) {
+function sheet(title, body, del, on) {
   return new Promise(res => {
     const w = document.createElement('div'); w.className = 'sheet-wrap tl-sheet';
     w.innerHTML = `<form class="sheet" role="dialog" aria-modal="true" novalidate><div class="tl-sh-h"><b class="sh-t">${title}</b><button type="button" class="tl-ib" data-x aria-label="Sluiten">${ic('x')}</button></div>
       <div class="tl-sh-f">${body}</div><div class="tl-sh-b">${del ? `<button type="button" class="btn btn-ghost tl-del" data-del>${ic('trash')}Verwijderen</button>` : '<span></span>'}<button class="btn btn-primary">Opslaan</button></div></form>`;
     document.body.append(w); requestAnimationFrame(() => w.classList.add('open'));
     const f = w.firstChild, close = v => { w.classList.remove('open'); setTimeout(() => w.remove(), 200); res(v); };
-    w.addEventListener('click', e => { if (e.target === w || e.target.closest('[data-x]')) close(null); else if (e.target.closest('[data-del]')) ask(title + ' verwijderen?', `“${del}” wordt verwijderd. Dit kun je niet ongedaan maken.`).then(y => { if (y) close('del'); }); });
+    w.addEventListener('click', e => { if (on && on(e)) return; if (e.target === w || e.target.closest('[data-x]')) close(null); else if (e.target.closest('[data-del]')) ask(title + ' verwijderen?', `“${del}” wordt verwijderd. Dit kun je niet ongedaan maken.`).then(y => { if (y) close('del'); }); });
     f.onsubmit = e => { e.preventDefault(); const t = f.querySelector('[name=title]'); if (t && !t.value.trim()) { t.focus(); return; } close(Object.fromEntries(new FormData(f))); };
   });
 }
@@ -74,17 +74,19 @@ function vHabits() {
   const days = WD.map((_, i) => D().add(mon, i)), act = H.list.filter(h => !h.archived), arch = H.list.filter(h => h.archived);
   const wc = h => days.filter(d => has(h.id, d)).length, st = h => D().streak(H.logs[h.id] || new Set(), t);
   const goal = act.reduce((n, h) => n + h.target_per_week, 0), got = act.reduce((n, h) => n + Math.min(wc(h), h.target_per_week), 0);
-  const row = h => `<div class="card tl-hab" data-id="${h.id}"><div class="tl-hr">
-      <button class="tl-ck${has(h.id, t) ? ' on' : ''}" data-a="hk" data-d="${t}" aria-label="Vandaag gedaan"><i>${ic('check')}</i></button>
-      <button class="tl-tx" data-a="hedit"><b>${esc(h.title)}</b><small>${ic('flame', 'ic tl-fl')}${st(h)} · ${wc(h)}/${h.target_per_week} week</small></button>${pill(h.pillar)}</div>
-    <div class="tl-days">${days.map((d, i) => `<button class="tl-d${has(h.id, d) ? ' on' : ''}${d === t ? ' now' : ''}" data-a="hk" data-d="${d}"${d > t ? ' disabled' : ''} aria-label="${WD[i]} ${dl(d)}"><small>${WD[i]}</small><span>${+d.slice(8)}</span></button>`).join('')}</div></div>`;
-  el.innerHTML = head('Habit tracker') + `<div class="stats"><div class="stat hot"><b>${act.filter(h => has(h.id, t)).length}/${act.length}</b><span>Vandaag</span></div>
-      <div class="stat"><b>${act.length ? Math.max(...act.map(st)) : 0}</b><span>Beste reeks</span></div><div class="stat"><b>${goal ? Math.round(100 * got / goal) : 0}%</b><span>${H.week ? 'Die week' : 'Deze week'}</span></div></div>
-    <div class="tl-week"><button class="tl-ib" data-a="wk" data-v="-1" aria-label="Vorige week">${ic('left')}</button><b>${dl(days[0])} – ${dl(days[6])}</b><button class="tl-ib" data-a="wk" data-v="1" aria-label="Volgende week"${H.week >= 0 ? ' disabled' : ''}>${ic('right')}</button></div>
-    <div class="tl-stack">${act.map(row).join('')}</div>
-    <form class="tl-add" data-f="habit"><input name="title" maxlength="120" placeholder="Nieuwe habit" autocomplete="off" aria-label="Nieuwe habit"><button class="btn btn-primary btn-sm" aria-label="Toevoegen">${ic('plus')}</button></form>
-    ${arch.length ? `<div class="sec">Gearchiveerd</div><div class="list">${arch.map(h => `<button class="li" data-id="${h.id}" data-a="hedit"><span class="li-tx"><b>${esc(h.title)}</b></span>${pill(h.pillar)}</button>`).join('')}</div>` : ''}`;
+  const row = h => `<div class="li tl-hab" data-id="${h.id}">
+      <button class="tl-ck sm${has(h.id, t) ? ' on' : ''}" data-a="hk" data-d="${t}" aria-label="${esc(h.title)}: vandaag ${has(h.id, t) ? 'niet ' : ''}gedaan"><i>${ic('check')}</i></button>
+      <button class="li-tx" data-a="hedit"><b>${esc(h.title)}</b><small>${ic('flame', 'ic tl-fl')}<span class="tl-st">${st(h)}</span> · ${wc(h)}/${h.target_per_week} week${h.pillar ? ' · ' + esc(h.pillar) : ''}</small></button>
+      <span class="tl-dots" aria-hidden="true">${days.map(d => `<i class="${has(h.id, d) ? 'on' : ''}${d === t ? ' now' : ''}${d > t ? ' fut' : ''}"></i>`).join('')}</span></div>`;
+  el.innerHTML = head('Habit tracker') + `<div class="tl-kpis"><div><b>${act.filter(h => has(h.id, t)).length}/${act.length}</b><small>Vandaag</small></div>
+      <div><b>${act.length ? Math.max(...act.map(st)) : 0}</b><small>Beste reeks</small></div><div><b>${goal ? Math.round(100 * got / goal) : 0}%</b><small>${H.week ? 'Die week' : 'Deze week'}</small></div></div>
+    <div class="tl-week"><button class="tl-ib" data-a="wk" data-v="-1" aria-label="Vorige week">${ic('left')}</button><b>${dl(days[0])} tot ${dl(days[6])}</b><button class="tl-ib" data-a="wk" data-v="1" aria-label="Volgende week"${H.week >= 0 ? ' disabled' : ''}>${ic('right')}</button></div>
+    ${act.length ? `<div class="list">${act.map(row).join('')}</div>` : `<div class="empty sm">${ic('habit', 'ic empty-ic')}<b>Nog geen habits</b><span>Voeg hieronder je eerste habit toe.</span></div>`}
+    <form class="tl-add" data-f="habit"><input name="title" maxlength="120" placeholder="Nieuwe habit" autocomplete="off" enterkeyhint="done" aria-label="Nieuwe habit"><button class="btn btn-primary btn-sm" aria-label="Toevoegen">${ic('plus')}</button></form>
+    ${arch.length ? `<div class="sec">Gearchiveerd</div><div class="list">${arch.map(h => `<button class="li" data-id="${h.id}" data-a="hedit"><span class="li-tx"><b>${esc(h.title)}</b><small>Tik om terug te zetten of te verwijderen</small></span>${pill(h.pillar)}</button>`).join('')}</div>` : ''}`;
 }
+/* dagen van de getoonde week (voor het blad: eerdere dagen afvinken) */
+function weekDays() { const t = D().today(), dow = (new Date(t + 'T12:00:00Z').getUTCDay() + 6) % 7, mon = D().add(t, 7 * H.week - dow); return WD.map((_, i) => D().add(mon, i)); }
 async function habitToggle(id, d) {
   const s = H.logs[id] = H.logs[id] || new Set(), on = !s.has(d);
   on ? s.add(d) : s.delete(d); vHabits();
@@ -94,9 +96,12 @@ async function habitToggle(id, d) {
 }
 async function habitEdit(id) {
   const h = H.list.find(x => x.id === id); if (!h) return;
-  const v = await sheet('Habit', field('Naam', 'title', h.title, 'maxlength="120" required') + pillSel(h.pillar)
+  const t = D().today(), days = weekDays();
+  const strip = () => days.map((d, i) => `<button type="button" class="tl-d${has(id, d) ? ' on' : ''}${d === t ? ' now' : ''}" data-hk="${d}"${d > t ? ' disabled' : ''} aria-pressed="${has(id, d)}" aria-label="${WD[i]} ${dl(d)}"><small>${WD[i]}</small><span>${+d.slice(8)}</span></button>`).join('');
+  const on = e => { const b = e.target.closest('[data-hk]'); if (!b) return false; if (!b.disabled) { const w = b.parentNode; habitToggle(id, b.dataset.hk).then(() => { w.innerHTML = strip(); }); w.innerHTML = strip(); } return true; };
+  const v = await sheet('Habit', `<div class="fl"><span>${H.week ? dl(days[0]) + ' tot ' + dl(days[6]) : 'Deze week'}</span><div class="tl-days" data-days>${strip()}</div></div>` + field('Naam', 'title', h.title, 'maxlength="120" required') + pillSel(h.pillar)
     + `<label class="fl"><span>Doel per week</span><select name="target_per_week">${[7, 6, 5, 4, 3, 2, 1].map(n => `<option value="${n}"${n === h.target_per_week ? ' selected' : ''}>${n === 7 ? 'Elke dag' : n + '× per week'}</option>`).join('')}</select></label>
-      <label class="tl-sw"><span>Gearchiveerd</span><input type="checkbox" name="archived"${h.archived ? ' checked' : ''}></label>`, h.title);
+      <label class="tl-sw"><span>Gearchiveerd</span><input type="checkbox" name="archived"${h.archived ? ' checked' : ''}></label>`, h.title, on);
   if (!v) return;
   if (v === 'del') { if (!bad(await C.sb.from('habits').delete().eq('id', id))) { H.list = H.list.filter(x => x !== h); delete H.logs[id]; } return vHabits(); }
   const p = { title: v.title.trim(), pillar: v.pillar || null, target_per_week: +v.target_per_week, archived: !!v.archived };
@@ -127,16 +132,14 @@ function vTodo() {
   const n = k => sets[k].filter(inF).length, used = PILLARS.filter(p => O.list.some(x => x.pillar === p)), prs = [3, 2, 1].filter(i => O.list.some(x => x.priority === i));
   const chip = (a, k, lbl, cur) => `<button class="chip${String(cur) === String(k) ? ' on' : ''}" data-a="${a}" data-v="${esc(k)}">${esc(lbl)}</button>`;
   el.innerHTML = head('To do') + `<form class="tl-add tl-add2" data-f="todo"><input name="title" maxlength="300" placeholder="Nieuwe taak" autocomplete="off" enterkeyhint="done" aria-label="Nieuwe taak">
-      <input type="date" name="due_date" aria-label="Deadline">${prioSel(0, 'priority', 'Prioriteit')}<select name="pillar" aria-label="Pijler">${opts([['', 'Pijler'], ...PILLARS.map(p => [p, p])], '')}</select>
-      <button class="btn btn-primary btn-sm" aria-label="Toevoegen">${ic('plus')}</button></form>
-    <div class="chips scroll">${chip('tf', 'open', `Open ${n('open')}`, O.f)}${chip('tf', 'today', `Vandaag ${n('today')}`, O.f)}${chip('tf', 'done', `Gedaan ${n('done')}`, O.f)}
-      ${O.f === 'done' ? '' : `<button class="chip tl-sort" data-a="tsort" aria-label="Sorteren">${ic('sort')}${O.sort === 'prio' ? 'Prioriteit' : 'Deadline'}</button>`}</div>
-    <div class="chips scroll">${chip('tl', '', 'Alle lijsten', O.l)}${chip('tl', '_', 'Zonder lijst', O.l)}${O.lists.map(l => chip('tl', l.id, l.title, O.l)).join('')}<a class="chip tl-ed-l" href="${R('todo', 'lists')}" aria-label="Lijsten beheren">${ic('edit')}</a></div>
-    ${prs.length || used.length ? `<div class="chips scroll">${prs.map(i => chip('tpr', i, PRIO[i], O.pr)).join('')}${used.map(p => chip('tp', p, p, O.p)).join('')}</div>` : ''}
+      <button class="btn btn-primary btn-sm" aria-label="Toevoegen">${ic('plus')}</button>
+      <div class="tl-more"><input type="date" name="due_date" aria-label="Deadline">${prioSel(0, 'priority', 'Prioriteit')}<select name="pillar" aria-label="Pijler">${opts([['', 'Pijler'], ...PILLARS.map(p => [p, p])], '')}</select></div></form>
+    <div class="tl-seg" role="tablist">${[['open', 'Open'], ['today', 'Vandaag'], ['done', 'Gedaan']].map(([k, l]) => `<button class="${O.f === k ? 'on' : ''}" role="tab" aria-selected="${O.f === k}" data-a="tf" data-v="${k}">${l} <small>${n(k)}</small></button>`).join('')}</div>
+    <div class="chips scroll">${O.f === 'done' ? '' : `<button class="chip tl-sort" data-a="tsort" aria-label="Sorteren op ${O.sort === 'prio' ? 'deadline' : 'prioriteit'}">${ic('sort')}${O.sort === 'prio' ? 'Prioriteit' : 'Deadline'}</button>`}${chip('tl', '', 'Alle lijsten', O.l)}${chip('tl', '_', 'Zonder lijst', O.l)}${O.lists.map(l => chip('tl', l.id, l.title, O.l)).join('')}<a class="chip tl-ed-l" href="${R('todo', 'lists')}" aria-label="Lijsten beheren">${ic('edit')}Lijsten</a>${prs.map(i => chip('tpr', i, PRIO[i], O.pr)).join('')}${used.map(p => chip('tp', p, p, O.p)).join('')}</div>
     ${rows.length ? `<div class="list">${rows.map(x => `<div class="li tl-todo${x.done ? ' done' : ''}${!x.done && x.due_date && x.due_date < t ? ' late' : ''}" data-id="${x.id}">
         <button class="tl-ck sm${x.done ? ' on' : ''}" data-a="tk" aria-label="${x.done ? 'Niet gedaan' : 'Gedaan'}"><i>${ic('check')}</i></button>
         <button class="li-tx" data-a="tedit"><b>${esc(x.title)}</b>${x.priority || x.due_date || (x.list_id && O.l !== x.list_id) ? `<small>${[x.priority ? `<span class="tl-pr p${x.priority}">${PRIO[x.priority]}</span>` : '', x.due_date ? `<span class="tl-due">${dueTx(x.due_date, t)}</span>` : '', x.list_id && O.l !== x.list_id ? esc(listName(x.list_id)) : ''].filter(Boolean).join(' · ')}</small>` : ''}</button>${pill(x.pillar)}</div>`).join('')}</div>`
-      : `<div class="empty sm">${ic('todo', 'ic empty-ic')}<b>${O.f === 'done' ? 'Nog niets afgerond' : 'Niets open'}</b></div>`}
+      : `<div class="empty sm">${ic('todo', 'ic empty-ic')}<b>${O.f === 'done' ? 'Nog niets afgerond' : O.f === 'today' ? 'Niets voor vandaag' : 'Niets open'}</b>${O.f === 'open' && !O.list.length ? '<span>Voeg hierboven je eerste taak toe.</span>' : ''}</div>`}
     ${O.f === 'done' && sets.done.length ? `<button class="btn btn-ghost btn-sm tl-clear" data-a="tclear">${ic('trash')}Voltooide wissen</button>` : ''}`;
 }
 const maxSort = a => a.reduce((m, x) => Math.max(m, x.sort), 0) + 1;
@@ -220,7 +223,7 @@ function noteRows() {
       && (!N.tag || (n.tags || []).includes(N.tag)) && (!N.p || n.pillar === N.p))
     .sort((a, b) => (b.pinned - a.pinned) || String(b.updated_at).localeCompare(String(a.updated_at)));
   return rows.length ? `<div class="list">${rows.map(n => `<a class="li" href="${R('notes', n.id)}">${n.pinned ? ic('pin', 'ic tl-pin') : ''}<span class="li-tx"><b>${esc(nTitle(n))}</b><small>${(n.tags || []).length ? `<span class="tl-tg">${n.tags.map(t => '#' + esc(t)).join(' ')}</span> ` : ''}${esc((n.title.trim() ? n.body : n.body.split('\n').slice(1).join(' ')).replace(/\s+/g, ' ').slice(0, 90)) || ((n.tags || []).length ? '' : '&nbsp;')}</small></span>${pill(n.pillar)}<span class="li-meta">${new Date(n.updated_at).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}</span></a>`).join('')}</div>`
-    : `<div class="empty sm">${ic('note', 'ic empty-ic')}<b>${q || N.tag || N.p ? 'Niets gevonden' : 'Nog geen notes'}</b></div>`;
+    : `<div class="empty sm">${ic('note', 'ic empty-ic')}<b>${q || N.tag || N.p ? 'Niets gevonden' : 'Nog geen notes'}</b>${q || N.tag || N.p ? '' : '<span>Tik op Nieuw om je eerste note te schrijven.</span>'}</div>`;
 }
 function vNotes() {
   const tags = [...new Set(N.list.flatMap(n => n.tags || []))].sort(), used = PILLARS.filter(p => N.list.some(n => n.pillar === p));
@@ -238,7 +241,7 @@ function vNote(id) {
       <button class="tl-ib${n.pinned ? ' on' : ''}" data-a="npin" aria-label="Vastzetten">${ic('pin')}</button><button class="tl-ib" data-a="ndel" aria-label="Verwijderen">${ic('trash')}</button></div>
     <input class="tl-nt" data-f="nt" maxlength="200" placeholder="Titel" value="${esc(n.title)}" aria-label="Titel">
     <div class="tl-meta"><select data-f="npil" aria-label="Pijler">${opts([['', 'Pijler'], ...PILLARS.map(p => [p, p])], n.pillar)}</select><div class="tl-tags" data-tags>${tagsHtml(n)}</div></div>
-    <textarea class="tl-nb" data-f="nb" maxlength="20000" placeholder="Schrijf…" aria-label="Note">${esc(n.body)}</textarea></div>`;
+    <textarea class="tl-nb" data-f="nb" maxlength="20000" placeholder="Schrijf je note" aria-label="Note">${esc(n.body)}</textarea></div>`;
   const ta = el.querySelector('.tl-nb'); grow(ta); if (!n.id) el.querySelector('.tl-nt').focus();
 }
 const tagsHtml = n => n.tags.map(t => `<button class="tl-tag" data-a="ntx" data-v="${esc(t)}" aria-label="Tag ${esc(t)} verwijderen"><span>#${esc(t)}${ic('x', 'ic tl-tx-x')}</span></button>`).join('')

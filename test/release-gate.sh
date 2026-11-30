@@ -10,6 +10,7 @@ for f in *.js academy/*.js tools/*.js widget/*.js test/*.js; do node --check "$f
 echo "· THP Tools";            node test/tools-test.js
 echo "· Kaarten v2 (THP Academy › THP Tools)"; node test/cards-test.js | tail -1
 echo "· Geen zichtbare versielabels"; node test/novis-test.js
+echo "· Compacte THP Tools (lijstrijen, tikvlakken, CRUD 7 tools)"; node test/compact-test.js | tail -1
 W=/workspace/thp-member-widget
 if [[ -d $W ]]; then echo "· THP Widget";  (cd $W && node test/run.mjs | tail -1 && node test/app-integration.mjs "$OLDPWD" | tail -1); fi
 RLS=/workspace/thp-members/supabase/tests/run.sh   # van THP Database (niet aanpassen)

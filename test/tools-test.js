@@ -38,13 +38,18 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
     const W = await hid('Water drinken'), L = await hid('Lopen');
     await p.click(`.tl-hab[data-id="${W}"] .tl-ck`); await p.waitForTimeout(150);
     ok((await db('habit_logs')).some(l => l.habit_id === W && l.done_on === T), 'vandaag afvinken → habit_logs.done_on = vandaag (Amsterdam)');
-    ok((await txt('.stats')).includes('1/3'), 'stat Vandaag 1/3');
+    ok((await txt('.tl-kpis')).includes('1/3'), 'kerncijfer Vandaag 1/3');
     const dIdx = await p.evaluate(t => (new Date(t + 'T12:00:00Z').getUTCDay() + 6) % 7, T);
-    ok(await p.locator(`.tl-hab[data-id="${W}"] .tl-d:disabled`).count() === 6 - dIdx, 'toekomstige dagen in de week niet aanklikbaar');
+    ok(await p.locator(`.tl-hab[data-id="${W}"] .tl-dots i`).count() === 7 && await p.locator(`.tl-hab[data-id="${W}"] .tl-dots i.fut`).count() === 6 - dIdx, 'compacte rij: 7 weekstipjes, toekomstige dagen gedimd');
+    // eerdere dag afvinken: tik op de naam → blad met de 7 dagen van de getoonde week (direct opgeslagen), daarna sluiten zonder wijziging
     const Y = await p.evaluate(t => THPM.toolsDate.add(t, -1), T);
-    if (dIdx === 0) { await p.click('[data-a=wk][data-v="-1"]'); await p.click(`.tl-hab[data-id="${W}"] .tl-d >> nth=6`); await p.click('[data-a=wk][data-v="1"]'); }
-    else await p.click(`.tl-hab[data-id="${W}"] .tl-d >> nth=${dIdx - 1}`);
-    await p.waitForTimeout(150);
+    if (dIdx === 0) await p.click('[data-a=wk][data-v="-1"]');
+    await p.click(`.tl-hab[data-id="${W}"] [data-a=hedit]`); await p.waitForSelector('.tl-sheet.open');
+    ok(await p.locator('.tl-sheet .tl-d:disabled').count() === (dIdx === 0 ? 0 : 6 - dIdx), 'toekomstige dagen in het blad niet aanklikbaar');
+    await p.click(`.tl-sheet .tl-d >> nth=${dIdx === 0 ? 6 : dIdx - 1}`); await p.waitForTimeout(200);
+    ok(await p.locator(`.tl-sheet .tl-d.on[data-hk="${Y}"]`).count() === 1, 'dagknop in het blad staat direct aan');
+    await p.click('.tl-sheet [data-x]'); await p.waitForTimeout(300);
+    if (dIdx === 0) await p.click('[data-a=wk][data-v="1"]');
     ok((await db('habit_logs')).filter(l => l.habit_id === W).map(l => l.done_on).sort().join() === [Y, T].join(), 'eerdere dag afvinken via weekoverzicht' + (dIdx === 0 ? ' (vorige week)' : ''));
     ok((await txt(`.tl-hab[data-id="${W}"] small`)).trim().startsWith('2'), 'reeks = 2 dagen');
     await p.click(`.tl-hab[data-id="${W}"] .tl-ck`); await p.waitForTimeout(150);

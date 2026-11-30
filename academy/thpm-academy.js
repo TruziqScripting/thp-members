@@ -18,7 +18,7 @@ const js = s => new Promise((ok, no) => document.head.append(Object.assign(docum
 /* range-uitvoer zonder inline handler (CSP) */
 document.addEventListener('input', e => { const r = e.target; if (r && r.matches && r.matches('input[type=range][data-out]') && r.previousElementSibling) r.previousElementSibling.value = r.value; });
 const NAMES = { map: 'Pulse Mapping', shock: 'Shock Breakdown Template', story: 'Story Reflection Page', daily: 'Daily Reflection' };
-let el = null, store = null, storeUser = null, dlg = null;
+let el = null, store = null, storeUser = null, dlg = null, loading = null;   // loading: één laadbelofte, zodat snelle hash-wissels het script niet twee keer laden (dubbele klik-handlers)
 
 /* Storage-adapter: load() synchroon uit cache, save(obj) → diff → upsert.
    Weigert de database een tool (CHECK member_academy_entries_tool_check, code 23514; bijv. 'shock' zolang THP Database die niet heeft
@@ -68,7 +68,7 @@ THPM.register({ id: 'academy', async mount(target, ctx) {
   try {
     if (!ctx.sb || !ctx.user) throw new Error('niet ingelogd');
     if (storeUser !== ctx.user.id) { if (store) await store.flush(); store = null; store = await membersStore(ctx.sb, ctx.user); storeUser = ctx.user.id; }
-    if (!window.ACADEMY) await js(BASE + 'academy.min.js?v=' + V);
+    if (!window.ACADEMY) await (loading = loading || js(BASE + 'academy.min.js?v=' + V).catch(e => { loading = null; throw e; }));
     draw();
   } catch (e) { el.innerHTML = `<div class="empty"><b>Academy kon niet laden</b></div>`; console.error('Academy', e); }
 } });

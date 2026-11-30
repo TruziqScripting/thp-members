@@ -29,7 +29,7 @@ const CHECK = {
   member_academy_entries: r => (window.FAKE_TOOLS || ['map', 'challenge', 'moment', 'trigger', 'shock', 'story', 'daily']).includes(r.tool),   // = member_academy_entries_tool_check (live, incl. 'shock')
   notes: r => r.title.length <= 200 && r.body.length <= 20000 && Array.isArray(r.tags) && (r.pillar == null || PILL.includes(r.pillar))
 };
-const PK = { habit_logs: r => r.habit_id + '|' + r.done_on };
+const PK = { habit_logs: r => r.habit_id + '|' + r.done_on, member_academy_entries: r => r.member_id + '|' + r.tool + '|' + r.entry_id };   // = unique (member_id, tool, entry_id), het onConflict-doel van de adapter
 const DB = window.FAKE_DB = {
   profiles: [{ id: UID, display_name: 'Omar Test', role: 'lid', pillars: [], membership: 'free', created_at: '2026-11-01T10:00:00Z' }],
   habits: [{ id: 'h-other', member_id: OTHER, title: 'GEHEIM habit', pillar: null, target_per_week: 7, archived: false, created_at: now(), sort: 0 }],

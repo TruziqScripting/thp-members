@@ -67,3 +67,46 @@
 .tl-tx-x{width:14px;height:14px;color:var(--mute)}
 .tl-tagin{flex:1;min-width:90px;border-color:transparent!important;background:transparent!important}
 @media (prefers-reduced-motion:reduce){.tl-ck i{transition:none}}
+/* Compact (leden v16): Persoonlijk als iOS-lijsten. Alle rijen even hoog (58px), titel + één sub-regel met ellips, tikvlakken ≥44px.
+   Habits: rij = vinkje vandaag + naam/reeks + 7 weekstipjes; eerdere dagen afvinken in het blad (tik op de naam). Alleen zwart-wit. */
+.tl .list{margin:0 0 12px;border-radius:14px}
+.tl .list>.li{height:58px;min-height:58px;padding:0 14px;gap:10px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color .15s ease,box-shadow .15s ease}
+.tl .list>.li .li-tx{align-self:stretch;justify-content:center;min-width:0;padding:0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.tl .list>.li .li-tx b{font-size:15px;line-height:1.25;font-weight:700}
+.tl .list>.li .li-tx small{display:block;font-weight:600;line-height:1.3}
+.tl .list>.li:active,.tl .list>.li .li-tx:active{background:var(--line)}
+@media (hover:hover) and (pointer:fine){.tl .list>.li:hover{box-shadow:inset 3px 0 0 var(--text)}}
+.tl .list>.li:focus-visible,.tl .li-tx:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.tl .tl-pill{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl .li-meta{flex:none}
+/* habits */
+.tl-hab{padding-left:4px!important}
+.tl-hab .tl-ck.sm{margin:0}
+.tl-hab .li-tx small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tl-hab .tl-fl{display:inline;vertical-align:-2px;margin-right:2px}
+.tl-dots{display:grid;grid-template-columns:repeat(7,7px);gap:3px;flex:none}
+.tl-dots i{width:7px;height:7px;border-radius:2px;background:var(--line)}
+.tl-dots i.on{background:var(--text)}.tl-dots i.now{box-shadow:0 0 0 1.5px var(--bg),0 0 0 2.5px var(--text)}.tl-dots i.fut{opacity:.35}
+.tl-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tl-kpis>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px}.tl-kpis>div+div{border-left:1px solid var(--line)}
+.tl-kpis b{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.1}
+.tl-kpis small{font-size:11.5px;font-weight:700;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-week{margin:6px 0}
+.tl-sheet .tl-days{margin-top:0}
+.tl-sheet .tl-d{min-height:48px;color:var(--text)}
+/* to do: één invoerregel; deadline/prioriteit/pijler verschijnen zodra je typt (niet op focus: dat zou bij wegtikken verspringen) */
+.tl-add{margin:8px 0}
+.tl-add2{flex-wrap:wrap}.tl-add2 input[name=title]{flex:1 1 0;min-width:0}
+.tl-more{display:none;flex:1 1 100%;gap:8px}.tl-more input[type=date]{flex:1 1 40%;width:auto}.tl-more select{flex:1 1 28%;min-width:0}
+.tl-add2:has(input[name=title]:not(:placeholder-shown)) .tl-more{display:flex}
+.tl-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;margin:0 0 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.tl-seg button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;border:0;border-radius:10px;background:none;color:var(--sec);font:inherit;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation;transition:transform .15s ease}
+.tl-seg button small{font-weight:700;color:var(--mute)}
+.tl-seg button.on{background:var(--text);color:var(--bg)}.tl-seg button.on small{color:inherit;opacity:.75}
+.tl .chips.scroll{margin-bottom:8px}
+.tl .chip,.tl-seg button,.tl .btn,.tl-ck,.tl-ib,.tl-d{transition:transform .15s ease}
+.tl .chip:active,.tl-seg button:active,.tl .btn:active,.tl-d:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){.tl .chip:hover,.tl .btn:hover{transform:translateY(-1px)}}
+.tl .btn-sm{height:44px}
+.tl .empty.sm span{font-size:13px}
+@media (prefers-reduced-motion:reduce){.tl .list>.li,.tl .chip,.tl-seg button,.tl .btn,.tl-ck,.tl-ib,.tl-d{transition:none}.tl .chip:active,.tl-seg button:active,.tl .btn:active,.tl-d:active,.tl .chip:hover,.tl .btn:hover{transform:none}}
+.tl .app-back{height:44px;margin:-10px 0 0 -8px}
