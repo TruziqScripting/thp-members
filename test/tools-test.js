@@ -11,21 +11,22 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/nep-fout|Failed to load resource/.test(m.text())) errs.push(m.text()); });
   p.on('dialog', d => { errs.push('native dialog: ' + d.type() + ' ' + d.message()); d.dismiss(); });   // native confirm/alert/prompt is verboden
-  const dlg = async (txt, yes = true) => { await p.waitForSelector('.thp-dlg.open'); const t = await p.textContent('.thp-dlg'); ok(!txt || t.includes(txt), `in-app dialoog${txt ? ' noemt “' + txt + '”' : ''}`); await p.click(yes ? '.thp-dlg .ok' : '.thp-dlg .no'); await p.waitForTimeout(300); };
+  // members-app: gedeelde ui.js (dialog.thp-dialog); de eigen fallback (.thp-dlg) blijft voor hosts zonder ui.js
+  const dlg = async (txt, yes = true) => { const D = 'dialog.thp-dialog[open], .thp-dlg.open'; await p.waitForSelector(D); const t = await p.textContent(D); ok(!txt || t.includes(txt), `in-app dialoog${txt ? ' noemt “' + txt + '”' : ''}`); await p.click(yes ? 'dialog.thp-dialog [data-dlg=ok], .thp-dlg .ok' : 'dialog.thp-dialog [data-dlg=cancel], .thp-dlg .no'); await p.waitForTimeout(300); };
   const go = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(300); };
   const db = t => p.evaluate(t => FAKE_DB[t].filter(r => r.member_id === 'u-omar'), t);
   const txt = s => p.textContent(s);
   const today = await p.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date())).catch(() => null);
   try {
     await p.goto(`http://127.0.0.1:${PORT}/index.html#/home`);
-    await p.waitForSelector('.hub-tile[data-id=academy]');
+    await p.waitForSelector('.thp-tile[data-id=academy]');
     await p.waitForFunction(() => /THP Tools/.test(document.querySelector('[data-id=academy] [data-line]').textContent));
     ok(await p.evaluate(() => !document.querySelector('script[src*="thpm-tools.js"],script[src*="progress.js"]')), 'Tools-code niet geladen op Home (lazy)');
-    await p.click('.hub-tile[data-id=academy]'); await p.waitForSelector('a.hub-tile[href="#/academy/tools"]');
+    await p.click('.thp-tile[data-id=academy]'); await p.waitForSelector('a.thp-tile[href="#/academy/tools"]');
     ok(/Courses[\s\S]*THP Tools/.test(await txt('#app')), 'THP Academy = Courses + THP Tools');
-    await go('#/academy/tools'); await p.waitForSelector('a.hub-tile[href="#/a/notes"]');
+    await go('#/academy/tools'); await p.waitForSelector('a.thp-tile[href="#/a/notes"]');
     ok(/Pulse Mapping[\s\S]*Daily Reflection[\s\S]*Habit tracker[\s\S]*To do[\s\S]*Notes/.test(await txt('#app')) && await p.locator('a[href="#/a/habits"],a[href="#/a/todo"],a[href="#/a/notes"]').count() >= 3, 'THP Tools = 6 Academy-tools + Habit tracker, To do, Notes');
-    const tiles = await p.evaluate(() => [...document.querySelectorAll('#app .hub-grid')].map(g => { const t = [...g.querySelectorAll('.hub-tile:not(.wide)')]; return { n: t.length, h: [...new Set(t.map(x => Math.round(x.getBoundingClientRect().height)))], tr: t[0] && getComputedStyle(t[0]).transitionProperty }; }).filter(g => g.n));
+    const tiles = await p.evaluate(() => [...document.querySelectorAll('#app .hub-grid, #app .thp-grid')].map(g => { const t = [...g.querySelectorAll(':scope > .hub-tile:not(.wide), :scope > .thp-tile:not(.thp-tile--wide)')]; return { n: t.length, h: [...new Set(t.map(x => Math.round(x.getBoundingClientRect().height)))], tr: t[0] && getComputedStyle(t[0]).transitionProperty }; }).filter(g => g.n));
     ok(tiles.length && tiles.every(g => g.h.length === 1), 'tegels per raster even hoog: ' + JSON.stringify(tiles));
     await go('#/a/tools'); await p.waitForTimeout(200); ok(await p.evaluate(() => location.hash) === '#/academy/tools', 'oud slot #/a/tools → #/academy/tools');
     /* ── Habit tracker ── */
