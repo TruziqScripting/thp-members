@@ -16,7 +16,7 @@
 .thpmw h3 span{font:600 11px var(--body);letter-spacing:.08em;color:var(--mute)}
 .thpmw label{display:block;font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
 .thpmw-seg{display:flex;background:var(--soft);border-radius:14px;padding:3px;gap:2px}
-.thpmw .thpmw-seg button{flex:1 1 0;min-width:0;padding:0 4px;text-align:center;min-height:40px;border:0;border-radius:11px;background:transparent;color:var(--fg);font:600 14px var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.thpmw .thpmw-seg button{flex:1 1 0;min-width:0;padding:0 4px;text-align:center;min-height:44px;border:0;border-radius:11px;background:transparent;color:var(--fg);font:600 14px var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .thpmw-seg button.on{background:var(--fg);color:var(--bg)}
 .thpmw-seg button:focus-visible,.thpmw button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .thpmw-stage{margin-top:16px;border-radius:20px;padding:22px 10px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;
@@ -34,13 +34,42 @@
 .thpmw-keys small{display:block;color:var(--mute);font-size:12px}
 .thpmw-keys .thpmw-empty{color:var(--mute);font-size:13px}
 .thpmw-tag{font:600 10px var(--body);letter-spacing:.06em;text-transform:uppercase;background:var(--fg);color:var(--bg);border-radius:6px;padding:1px 6px;vertical-align:1px}
-.thpmw .thpmw-ghost{text-align:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font:600 13px var(--body);cursor:pointer}
+.thpmw .thpmw-ghost{text-align:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font:600 13px var(--body);cursor:pointer}
 .thpmw-copy{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:8px;border:0;border-radius:16px;background:var(--fg);color:var(--bg);
   font:600 17px var(--display);letter-spacing:.01em;cursor:pointer;box-shadow:0 10px 15px -3px rgba(0,0,0,.2);-webkit-tap-highlight-color:transparent}
 .thpmw-copy svg{width:20px;height:20px}
-.thpmw-copy:active{transform:scale(.985)}
 .thpmw-copy:disabled{opacity:.35;box-shadow:none;cursor:default}
 .thpmw-copy.ok{background:#00a152;color:#fff}.thpmw-copy.err{background:#c62828;color:#fff}
 .thpmw-steps{margin:14px 0 0;padding-left:20px;color:var(--mute);font-size:14px}
 .thpmw-steps li{margin:4px 0}.thpmw-steps b{color:var(--fg)}
 .thpmw-typehint{margin-top:6px}
+
+/* cards: same lift as the THP tiles (tiles.css) — hover on pointer devices, press feedback for touch */
+.thpmw-card{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+@media (hover:hover){.thpmw-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.10);border-color:var(--mute)}}
+.thpmw-seg button,.thpmw-copy,.thpmw-btn2,.thpmw-ghost{transition:transform .16s ease,background-color .16s ease}
+.thpmw .thpmw-seg button:active,.thpmw .thpmw-btn2:active,.thpmw .thpmw-ghost:active,.thpmw-copy:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){.thpmw-card,.thpmw-seg button,.thpmw-copy,.thpmw-btn2,.thpmw-ghost{transition:none}.thpmw-card:hover,.thpmw .thpmw-seg button:active,.thpmw .thpmw-btn2:active,.thpmw .thpmw-ghost:active,.thpmw-copy:active{transform:none}}
+/* THP dialog/toast fallback (until the members app ships THPM.ui) — dark sheet on phones, modal on wider screens */
+.thp-dialog{box-sizing:border-box;width:min(92vw,420px);max-width:none;max-height:90vh;margin:auto;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:#0d0d0d;color:#fff;box-shadow:0 24px 48px rgba(0,0,0,.45);font:500 15px/1.45 Urbanist,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;overflow:auto}
+.thp-dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.thp-dialog__box{padding:22px 20px 18px}
+.thp-dialog__eyebrow{margin:0 0 6px;font:600 11px Urbanist,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.thp-dialog__title{margin:0 0 8px;font:600 22px/1.15 "Clash Display",Urbanist,system-ui,sans-serif;letter-spacing:-.01em;color:#fff}
+.thp-dialog__body{margin:0;color:rgba(255,255,255,.72)}
+.thp-dialog__acts{display:flex;gap:10px;margin-top:20px}
+.thp-dialog__btn{flex:1 1 0;min-width:0;min-height:48px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;font:600 15px "Clash Display",Urbanist,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .16s ease,background-color .16s ease,border-color .16s ease}
+.thp-dialog__btn--primary{background:#fff;border-color:#fff;color:#000}
+.thp-dialog__btn--danger{background:#c62828;border-color:#c62828;color:#fff}
+@media (hover:hover){.thp-dialog__btn:hover{border-color:#fff}.thp-dialog__btn--danger:hover{background:#d93636;border-color:#d93636}}
+.thp-dialog__btn:active{transform:scale(.98)}
+.thp-dialog__btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.thp-dialog[open]{animation:thpDlgIn .2s ease}
+@keyframes thpDlgIn{from{opacity:0;transform:translateY(16px)}}
+@media (max-width:640px){.thp-dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:22px 22px 0 0;border-bottom:0;max-height:92vh}.thp-dialog__box{padding-bottom:max(18px,calc(12px + env(safe-area-inset-bottom)))}}
+@media (prefers-reduced-motion:reduce){.thp-dialog[open]{animation:none}.thp-dialog__btn{transition:none}.thp-dialog__btn:active{transform:none}}
+.thp-dialog__input{box-sizing:border-box;width:100%;min-height:48px;margin-top:14px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:#000;color:#fff;font:500 16px Urbanist,system-ui,sans-serif}
+.thp-dialog__input:focus{outline:2px solid #fff;outline-offset:1px}
+.thp-toast{position:fixed;left:50%;bottom:max(20px,calc(12px + env(safe-area-inset-bottom)));z-index:1000;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:#0d0d0d;color:#fff;border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 30px rgba(0,0,0,.35);font:600 14px Urbanist,system-ui,sans-serif;animation:thpDlgIn .2s ease;transition:opacity .25s}
+.thp-toast.out{opacity:0}
+@media (prefers-reduced-motion:reduce){.thp-toast{animation:none;transition:none}}

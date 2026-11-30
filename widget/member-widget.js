@@ -18,6 +18,8 @@
    No service key, no other members' data. */
 (function (root) {
   'use strict';
+  /* gedeelde dialogen uit ui.js (THPM.ui); de eigen fallback is weg sinds ui.js in de app zit */
+  function thpUi() { return (window.THPM && window.THPM.ui) || (window.THP && window.THP.ui); }
   var UI = {
     en: { title: 'Your iPhone widget', lead: 'Your THP Tools progress, today\'s habits and to-do\'s, your next event and the Daily Pulse on your home and lock screen.',
       s1: 'Options', s2: 'Widget key', s3: 'Install', type: 'Widget', types: { progress: 'Progress', today: 'Today', combo: 'Both' },
@@ -27,7 +29,7 @@
       keyReady: 'Key ready. It goes into your script and is shown only now — copy the script before you leave this page.',
       keyHint: 'A widget key can only read your own progress, habits and to-do\'s, and tick today\'s habits on or off. Nothing else. Revoke it any time, e.g. for a lost phone.',
       keys: 'Your keys', none: 'No keys yet.', active: 'Active', revoked: 'Revoked', revoke: 'Revoke', revoking: 'Revoking…',
-      confirm: 'Revoke this key? Widgets that use it stop updating straight away.', thisOne: 'in this script',
+      confirm: 'Widgets that use it stop updating straight away. This can\'t be undone.', confirmTitle: 'Revoke this key?', cancel: 'Cancel', thisOne: 'in this script',
       copy: 'Copy my script', needKey: 'Create a widget key first', ok: 'Copied ✓ — paste it in Scriptable', err: 'Copy failed — try again',
       steps: ['Install the free app <b>Scriptable</b> from the App Store.', 'In Scriptable tap <b>+</b>, name it exactly <b>THP-Member</b> and paste.', 'Run it once. Then long-press your home screen → <b>+</b> → Scriptable → pick a size → <b>Edit widget</b> → Script: THP-Member.'],
       errLoad: 'Could not load your keys.', errMake: 'Could not create a key. Are you signed in?', errRevoke: 'Could not revoke the key.', created: 'Created ' },
@@ -39,7 +41,7 @@
       keyReady: 'Sleutel klaar. Hij gaat in je script en wordt alleen nu getoond — kopieer het script voordat je deze pagina verlaat.',
       keyHint: 'Een widget-sleutel kan alleen je eigen voortgang, habits en to-do\'s lezen en de habits van vandaag aan- of uitvinken. Verder niets. Trek hem in wanneer je wilt, bijvoorbeeld bij een verloren telefoon.',
       keys: 'Jouw sleutels', none: 'Nog geen sleutels.', active: 'Actief', revoked: 'Ingetrokken', revoke: 'Intrekken', revoking: 'Intrekken…',
-      confirm: 'Deze sleutel intrekken? Widgets die hem gebruiken stoppen meteen met bijwerken.', thisOne: 'in dit script',
+      confirm: 'Widgets die hem gebruiken stoppen meteen met bijwerken. Dit kun je niet terugdraaien.', confirmTitle: 'Deze sleutel intrekken?', cancel: 'Annuleren', thisOne: 'in dit script',
       copy: 'Kopieer mijn script', needKey: 'Maak eerst een widget-sleutel', ok: 'Gekopieerd ✓ — plak het in Scriptable', err: 'Kopiëren mislukt — probeer opnieuw',
       steps: ['Installeer de gratis app <b>Scriptable</b> uit de App Store.', 'Tik in Scriptable op <b>+</b>, noem het precies <b>THP-Member</b> en plak.', 'Voer het één keer uit. Houd dan je beginscherm ingedrukt → <b>+</b> → Scriptable → kies een formaat → <b>Wijzig widget</b> → Script: THP-Member.'],
       errLoad: 'Je sleutels konden niet geladen worden.', errMake: 'Sleutel maken lukte niet. Ben je ingelogd?', errRevoke: 'Intrekken lukte niet.', created: 'Gemaakt ' }
@@ -163,14 +165,12 @@
         });
       }).catch(function () { st.msg = u().errMake; }).then(function () { st.busy = ''; render(); });
     }
-    function revoke(id) {   /* in-app THP-dialoog (ui.js) i.p.v. native confirm() */
+    function revoke(id) {
       if (!sb || st.busy) return;
-      var ui = root.THPM && root.THPM.ui;
-      if (!ui) return;
-      ui.confirm({ title: u().confirm, confirm: u().revoke, danger: true }).then(function (ok) { if (ok) doRevoke(id); });
+      thpUi().confirm({ title: u().confirmTitle, message: u().confirm, confirm: u().revoke, cancel: u().cancel, danger: true }).then(function (yes) { if (yes && !st.busy) doRevoke(id); });
     }
     function doRevoke(id) {
-      if (!sb || st.busy) return; st.busy = id; st.msg = ''; render();
+      st.busy = id; st.msg = ''; render();
       var mine = st.keys.some(function (k) { return k.id === id && k._mine; });
       /* revoke_widget_key(p_id) (THP Database): revokes only the member's own active key; returns true when a key was revoked. */
       sb.rpc('revoke_widget_key', { p_id: id }).then(function (r) {
