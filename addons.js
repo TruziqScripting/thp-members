@@ -29,8 +29,8 @@ window.THPM_ADDONS = [
   { id: 'academy-story', tool: 'story', name: 'Story Reflection', icon: 'book', placement: 'academy' },
   { id: 'academy-daily', tool: 'daily', name: 'Daily Reflection', icon: 'sun', placement: 'academy' },
 
-  /* Profiel-slot: THP Widget levert hier het leden-widgetblok (sleutel maken, opties, script kopiëren). */
-  { id: 'widget', name: 'iPhone-widget', icon: 'phone', placement: 'profile' }
+  /* Profiel-slot: leden-widgetblok van THP Widget (sleutel maken/intrekken, opties met live voorbeeld, script kopiëren). Code in widget/. */
+  { id: 'widget', name: 'iPhone-widget', icon: 'phone', placement: 'profile', src: 'widget/member-widget.addon.js?v=1' }
 ];
 window.THPM = window.THPM || {};
 window.THPM.register = function (a) {

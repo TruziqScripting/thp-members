@@ -18,7 +18,8 @@ Trigger `on_auth_user_created` maakt de rij in `profiles` (role `lid`).
 | `member_academy_entries` | `tool, updated_at` waar `deleted = false` | niets — Academy-module van THP Tools |
 | `content` | `id, kind, title, body, min_role, published_at` — `min_role` wordt in de database gefilterd | niets |
 | `events` | `id, title, starts_at, location, details` | niets |
-| `widget_keys` / `create_widget_key()` | — | gereserveerd voor het widgetblok van THP Widget |
+| `widget_keys` / `create_widget_key()` | `id, label, created_at, revoked_at` van de eigen sleutels (widgetblok, `widget/`) | `create_widget_key(p_label)` → ruwe sleutel (alleen in geheugen, gaat in het gekopieerde script); intrekken = `revoke_widget_key(p_id)` als die bestaat, anders `update({ revoked_at })` op de eigen rij |
+| `widget_progress(p_key)` | door de iPhone-widget (`widget/THP-Member.js`, anon + publishable key, sleutel in de POST-body): `{ name, counts, next_event }` of `null` (onbekend/ingetrokken); optioneel `role`, `streak` | — |
 
 Rollen: `lid` < `leader` < `admin`; admins zien een tegel naar het Command Center. De app roept geen `is_admin()` aan (staat nu in `private`).
 Membership: `free` | `paid` (+ `membership_until`), getoond in Profiel; wordt later door admin/webhook (bijv. Whop) gezet.

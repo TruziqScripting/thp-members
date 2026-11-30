@@ -1,0 +1,45 @@
+/* THP Member Widget configurator — scoped under .thpmw. Brand: black/white/off-white, Clash Display + Urbanist. */
+.thpmw{color:var(--fg);font:500 15px/1.45 var(--body);max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+/* standalone: own palette, follows the OS light/dark setting */
+.thpmw-auto{--fg:#000;--bg:#fff;--card:#fff;--line:rgba(0,0,0,.09);--mute:rgba(0,0,0,.5);--soft:#F5F3EE;
+  --display:"Clash Display","Urbanist",system-ui,sans-serif;--body:Urbanist,Inter,-apple-system,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){.thpmw-auto{--fg:#fff;--bg:#000;--card:#0d0d0d;--line:rgba(255,255,255,.12);--mute:rgba(255,255,255,.55);--soft:#161616}}
+/* inside the THP members app: use the app's theme variables (--bg, --line, --mute, --display, --body come from styles.css) */
+.thpmw-app{--fg:var(--text);--card:var(--panel);--soft:var(--panel2)}
+.thpmw *{box-sizing:border-box}
+.thpmw-head{padding:4px 2px 0}
+.thpmw-pulse{width:120px;height:16px;color:var(--fg);display:block;margin-bottom:10px}
+.thpmw h2{font:600 28px/1.05 var(--display);letter-spacing:-.01em;margin:0 0 6px}
+.thpmw-head p{margin:0;color:var(--mute)}
+.thpmw-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 16px}
+.thpmw h3{display:flex;align-items:center;gap:10px;font:600 18px var(--display);margin:0 0 6px}
+.thpmw h3 span{font:600 11px var(--body);letter-spacing:.08em;color:var(--mute)}
+.thpmw label{display:block;font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:14px 0 6px}
+.thpmw-seg{display:flex;background:var(--soft);border-radius:14px;padding:3px;gap:2px}
+.thpmw .thpmw-seg button{flex:1 1 0;min-width:0;padding:0 4px;text-align:center;min-height:40px;border:0;border-radius:11px;background:transparent;color:var(--fg);font:600 14px var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.thpmw-seg button.on{background:var(--fg);color:var(--bg)}
+.thpmw-seg button:focus-visible,.thpmw button:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.thpmw-stage{margin-top:16px;border-radius:20px;padding:22px 10px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;
+  background:linear-gradient(160deg,#2b2b2b,#0b0b0b);min-height:150px;overflow:hidden}
+.thpmw-stage.lightbg{background:linear-gradient(160deg,#dcdcdf,#b9b9c0)}
+.thpmw-stage-lock{background:linear-gradient(160deg,#30343c,#111317)!important;flex-direction:column}
+.thpmw-note{margin:10px 2px 0;font-size:13px;color:var(--mute)}
+.thpmw-ok{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px;font-weight:600}
+.thpmw-err{margin:10px 0 0;color:#c62828;font-size:13px;font-weight:600}
+.thpmw .thpmw-btn2{text-align:center;width:100%;min-height:48px;margin-top:12px;border:1.5px solid var(--fg);border-radius:14px;background:transparent;color:var(--fg);font:600 16px var(--display);cursor:pointer}
+.thpmw-btn2:disabled{opacity:.5}
+.thpmw-keys{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.thpmw-keys li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.thpmw-keys li.rev{opacity:.5}
+.thpmw-keys small{display:block;color:var(--mute);font-size:12px}
+.thpmw-keys .thpmw-empty{color:var(--mute);font-size:13px}
+.thpmw-tag{font:600 10px var(--body);letter-spacing:.06em;text-transform:uppercase;background:var(--fg);color:var(--bg);border-radius:6px;padding:1px 6px;vertical-align:1px}
+.thpmw .thpmw-ghost{text-align:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font:600 13px var(--body);cursor:pointer}
+.thpmw-copy{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:8px;border:0;border-radius:16px;background:var(--fg);color:var(--bg);
+  font:600 17px var(--display);letter-spacing:.01em;cursor:pointer;box-shadow:0 10px 15px -3px rgba(0,0,0,.2);-webkit-tap-highlight-color:transparent}
+.thpmw-copy svg{width:20px;height:20px}
+.thpmw-copy:active{transform:scale(.985)}
+.thpmw-copy:disabled{opacity:.35;box-shadow:none;cursor:default}
+.thpmw-copy.ok{background:#00a152;color:#fff}.thpmw-copy.err{background:#c62828;color:#fff}
+.thpmw-steps{margin:14px 0 0;padding-left:20px;color:var(--mute);font-size:14px}
+.thpmw-steps li{margin:4px 0}.thpmw-steps b{color:var(--fg)}
