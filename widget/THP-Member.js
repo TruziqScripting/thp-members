@@ -3,19 +3,24 @@
 // Easiest: THP members app → Widget → choose your options → "Copy my script" (your key and options are filled in below).
 // Setup: Scriptable → + → name it "THP-Member" → paste → run once. Then long-press your home screen → + → Scriptable
 //   → pick a size → Edit widget → Script: THP-Member. Works on the lock screen too (circular, rectangular, inline).
-// Shows: your name, Academy progress, your next THP event and today's Daily Pulse quote. Refreshes about every 30 min.
+// Widget types: "progress" (Academy progress, next event, Daily Pulse) · "today" (today's habits + open to-do's)
+//   · "combo" (large: both; small/medium/lock screen show Today). Refreshes about every 30 min.
+// Tick off a habit: tap it in the medium/large widget (Scriptable opens for a moment, ticks it and closes),
+//   or run this script in Scriptable for a checklist. A small widget opens that checklist.
 // Optional widget Parameter (Edit widget → Parameter) overrides the options below, words in any order:
-//   colour auto|dark|light|offwhite · language en|nl · quote|noquote.   Examples: "nl"  "dark,nl"  "offwhite noquote"
-// Privacy: the key below can ONLY read your own progress. It cannot change anything and you can revoke it in the app
-//   at any time. Keep it private anyway. No password or login is stored in this script.
+//   type progress|today|combo · colour auto|dark|light|offwhite · language en|nl · quote|noquote.
+//   Examples: "today"  "nl dark"  "combo offwhite"  "progress noquote"
+// Privacy: the key below can only read your own progress, habits and to-do's, and tick today's habits on or off.
+//   Nothing else. Revoke it in the app at any time and keep it private. No password or login is stored here.
 
 const DEFAULT_KEY = "";       // your personal widget key — filled in by the THP members app
 const DEFAULT_LANG = "en";    // "en" | "nl"
 const DEFAULT_THEME = "auto"; // "auto" (follows iPhone light/dark) | "dark" | "light" | "offwhite"
-const DEFAULT_QUOTE = true;   // show today's Daily Pulse quote (large widget, and medium when there is no event)
+const DEFAULT_TYPE = "progress"; // "progress" | "today" (habits + to-do's) | "combo" (large: both)
+const DEFAULT_QUOTE = true;   // show today's Daily Pulse quote (progress: large widget, and medium when there is no event)
 const APP_URL = "";           // tapping the widget opens this (the THP members app)
 
-const API = "https://jspsfhpuxuqzimhobhfv.supabase.co/rest/v1/rpc/widget_progress";
+const RPC = "https://jspsfhpuxuqzimhobhfv.supabase.co/rest/v1/rpc/"; // widget_progress · widget_today · widget_check_habit
 const PUBLIC_KEY = "sb_publishable_JiKTqi1h-CSCGFnQT-OyeQ_WZn5I3C2"; // public client key, not a secret
 const REFRESH_MIN = 30;
 const MARK = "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";
@@ -89,7 +94,9 @@ const TOOLS = ["map", "challenge", "moment", "trigger", "story", "daily"];
 // ---------- options ----------
 function parseOptions(raw) {
   const t = String(DEFAULT_THEME).toLowerCase();
-  const o = { theme: ["dark", "light", "offwhite"].includes(t) ? t : "auto", lang: String(DEFAULT_LANG).toLowerCase() === "nl" ? "nl" : "en", quote: DEFAULT_QUOTE !== false };
+  const y = String(DEFAULT_TYPE).toLowerCase();
+  const o = { theme: ["dark", "light", "offwhite"].includes(t) ? t : "auto", lang: String(DEFAULT_LANG).toLowerCase() === "nl" ? "nl" : "en", quote: DEFAULT_QUOTE !== false,
+              type: ["today", "combo"].includes(y) ? y : "progress" };
   String(raw || "").toLowerCase().split(/[\s,;\/|]+/).forEach(w => {
     if (["auto", "system", "dark", "light", "offwhite"].includes(w)) o.theme = w === "system" ? "auto" : w;
     else if (["off-white", "off"].includes(w)) o.theme = "offwhite";
@@ -97,6 +104,9 @@ function parseOptions(raw) {
     else if (["en", "english", "engels"].includes(w)) o.lang = "en";
     else if (["quote", "quotes", "pulse"].includes(w)) o.quote = true;
     else if (["noquote", "no-quote", "geenquote"].includes(w)) o.quote = false;
+    else if (["progress", "voortgang"].includes(w)) o.type = "progress";
+    else if (["today", "vandaag", "habits", "todo", "todos"].includes(w)) o.type = "today";
+    else if (["combo", "both", "beide", "combi"].includes(w)) o.type = "combo";
   });
   return o;
 }
@@ -123,7 +133,11 @@ const TEXT = {
         noKey: "Set up your widget", noKeyLong: "Open the THP members app → Widget and tap Copy my script.",
         revoked: "Widget key revoked", revokedLong: "This key no longer works. Create a new one in the THP members app → Widget.",
         offline: "Offline · cached ", offlineNo: "Offline", offlineNoLong: "No connection yet. The widget fills in once your iPhone is online.",
-        now: "just now", min: " min ago", h: " h ago", d: " d ago", setUpShort: "THP · set up widget" },
+        now: "just now", min: " min ago", h: " h ago", d: " d ago", setUpShort: "THP · set up widget",
+        todayH: "TODAY", habits: "HABITS", habitsW: "habits", todos: "TO-DO", todosW: "to-do's", allDone: "All done ✓", noHabits: "No habits yet — add them in the app.",
+        noTodos: "No open to-do's", more: " more", overdue: "overdue", checkTitle: "Today", checkTap: "Tap a habit to tick it on or off.",
+        checked: "Ticked off ✓", unchecked: "Unticked", checkFail: "Couldn't update this habit. Is your key still active?", close: "Close", openApp: "Open THP app",
+        preview: "Preview widget", offlineCheck: "No connection — try again when you're online." },
   nl: { hi: "Hoi", there: "", member: "LID", roles: { lid: "LID", leader: "LEADER", admin: "ADMIN" }, academy: "ACADEMY",
         tools: "tools", entries: "items", entry: "item", streak: "dagen op rij", next: "VOLGEND EVENT", noEvent: "Geen events gepland",
         pulse: "DAILY PULSE", toolNames: { map: "Mapping", challenge: "Challenges", moment: "Tijdlijn", trigger: "Triggers", story: "Story", daily: "Dagelijks" },
@@ -132,40 +146,72 @@ const TEXT = {
         noKey: "Stel je widget in", noKeyLong: "Open de THP-ledenapp → Widget en tik op Kopieer mijn script.",
         revoked: "Widget-sleutel ingetrokken", revokedLong: "Deze sleutel werkt niet meer. Maak een nieuwe in de THP-ledenapp → Widget.",
         offline: "Offline · opgeslagen ", offlineNo: "Offline", offlineNoLong: "Nog geen verbinding. De widget vult zich zodra je iPhone online is.",
-        now: "zojuist", min: " min geleden", h: " u geleden", d: " d geleden", setUpShort: "THP · widget instellen" }
+        now: "zojuist", min: " min geleden", h: " u geleden", d: " d geleden", setUpShort: "THP · widget instellen",
+        todayH: "VANDAAG", habits: "HABITS", habitsW: "habits", todos: "TO-DO", todosW: "to-do's", allDone: "Alles gedaan ✓", noHabits: "Nog geen habits — voeg ze toe in de app.",
+        noTodos: "Geen open to-do's", more: " meer", overdue: "te laat", checkTitle: "Vandaag", checkTap: "Tik op een habit om hem aan of uit te vinken.",
+        checked: "Afgevinkt ✓", unchecked: "Uitgevinkt", checkFail: "Deze habit kon niet worden bijgewerkt. Is je sleutel nog actief?", close: "Sluiten", openApp: "Open THP-app",
+        preview: "Voorbeeld widget", offlineCheck: "Geen verbinding — probeer het opnieuw als je online bent." }
 };
 const T = TEXT[OPT.lang];
 
-// ---------- data: one read-only call, cached for offline ----------
-// widget_progress(p_key) → { name, counts: { tool: n }, next_event: { title, starts_at, location } | null }
-//   or null when the key is unknown or revoked. Optional extra fields (role, streak, progress) are shown when present.
+// ---------- data: read-only calls, cached for offline ----------
+// widget_progress(p_key) → { name, role, streak, counts: { tool: n }, next_event: { title, starts_at, location } | null } | null
+// widget_today(p_key)    → { date, habits: [{ id, title, pillar, sort, done }], todos: [{ id, title, due_date, pillar, sort }] } | null
+// widget_check_habit(p_key, p_habit_id, p_done) → true | false   (only today's tick of one of your own habits)
+// null = the key is unknown or revoked.
+const KEY = String(DEFAULT_KEY || "").trim();
 function cacheFile() { const fm = FileManager.local(); return fm.joinPath(fm.documentsDirectory(), "thp-member-cache.json"); }
-function readCache() {
-  try { const fm = FileManager.local(), p = cacheFile(); if (!fm.fileExists(p)) return null; const c = JSON.parse(fm.readString(p)); return c && c.k === keyTag() ? c : null; } catch (e) { return null; }
+function readCacheAll() {
+  try { const fm = FileManager.local(), p = cacheFile(); if (!fm.fileExists(p)) return {}; const c = JSON.parse(fm.readString(p)); return c && c.k === keyTag() ? c : {}; } catch (e) { return {}; }
 }
-function writeCache(data) { try { FileManager.local().writeString(cacheFile(), JSON.stringify({ k: keyTag(), at: Date.now(), data })); } catch (e) {} }
+function readCache(fn) { const c = readCacheAll(); return c[fn] || null; }
+function writeCache(fn, data) { try { const c = readCacheAll(); c.k = keyTag(); c[fn] = { at: Date.now(), data }; FileManager.local().writeString(cacheFile(), JSON.stringify(c)); } catch (e) {} }
 function dropCache() { try { const fm = FileManager.local(), p = cacheFile(); if (fm.fileExists(p)) fm.remove(p); } catch (e) {} }
-function keyTag() { return String(DEFAULT_KEY).slice(-6); } // so a new key never shows someone else's cached data
+function keyTag() { return KEY.slice(-6); } // so a new key never shows someone else's cached data
+const pad2 = n => String(n).padStart(2, "0");
+function todayStr() { const n = new Date(); return n.getFullYear() + "-" + pad2(n.getMonth() + 1) + "-" + pad2(n.getDate()); }
 
-async function loadData() {
-  const key = String(DEFAULT_KEY || "").trim();
-  if (!/^[0-9a-f]{64}$/i.test(key)) return { state: "nokey" };
+async function rpc(fn, body) {
+  const req = new Request(RPC + fn);
+  req.method = "POST"; req.timeoutInterval = 10;
+  req.headers = { apikey: PUBLIC_KEY, "Content-Type": "application/json", Accept: "application/json" };
+  req.body = JSON.stringify(Object.assign({ p_key: KEY }, body || {}));
+  const raw = await req.loadString(), code = req.response && req.response.statusCode;
+  if (code !== 200) throw new Error("HTTP " + code);
+  return JSON.parse(raw);
+}
+async function load(fn) {
   try {
-    const req = new Request(API);
-    req.method = "POST"; req.timeoutInterval = 10;
-    req.headers = { apikey: PUBLIC_KEY, "Content-Type": "application/json", Accept: "application/json" };
-    req.body = JSON.stringify({ p_key: key });
-    const raw = await req.loadString(), code = req.response && req.response.statusCode;
-    if (code !== 200) throw new Error("HTTP " + code);
-    const data = JSON.parse(raw);
-    if (data === null) { dropCache(); return { state: "revoked" }; }
+    const data = await rpc(fn);
+    if (data === null) return { state: "revoked" };
     if (typeof data !== "object") throw new Error("bad response");
-    writeCache(data);
+    writeCache(fn, data);
     return { state: "ok", data, at: Date.now() };
   } catch (e) {
-    const c = readCache();
+    const c = readCache(fn);
     return c ? { state: "ok", data: c.data, at: c.at, offline: true } : { state: "offline" };
   }
+}
+async function loadData(type) {
+  if (!/^[0-9a-f]{64}$/i.test(KEY)) return { state: "nokey" };
+  const want = type === "progress" ? ["widget_progress"] : type === "today" ? ["widget_today"] : ["widget_progress", "widget_today"];
+  const rs = await Promise.all(want.map(load));
+  if (rs.some(r => r.state === "revoked")) { dropCache(); return { state: "revoked" }; }
+  if (rs.every(r => r.state === "offline")) return { state: "offline" };
+  const out = { state: "ok", offline: rs.some(r => r.offline || r.state === "offline"), at: Math.min(...rs.map(r => r.at || Date.now())) };
+  want.forEach((fn, i) => { if (rs[i].state === "ok") out[fn === "widget_progress" ? "data" : "today"] = rs[i].data; });
+  if (out.today && out.today.date && out.today.date !== todayStr()) // cached from an earlier day: nothing ticked yet today
+    out.today = Object.assign({}, out.today, { habits: (out.today.habits || []).map(h => Object.assign({}, h, { done: false })), stale: true });
+  return out;
+}
+// Tick today's habit on/off; updates the cache so the widget shows it straight away.
+async function checkHabit(id, done) {
+  const ok = await rpc("widget_check_habit", { p_habit_id: id, p_done: !!done });
+  if (ok === true) {
+    const c = readCache("widget_today");
+    if (c && c.data && Array.isArray(c.data.habits)) { c.data.habits.forEach(h => { if (h.id === id) h.done = !!done; }); writeCache("widget_today", c.data); }
+  }
+  return ok === true;
 }
 
 // ---------- helpers ----------
@@ -217,6 +263,52 @@ function header(w, small, label) {
   const n = new Date(); txt(h, (small ? "" : T.days[n.getDay()] + " ") + n.getDate() + " " + T.months[n.getMonth()], 600, 10, MUTE, 1);
 }
 function footerNote(w, s) { w.addSpacer(4); txt(w, s, 500, 9, MUTE, 1); }
+const SCRIPT_NAME = (typeof Script !== "undefined" && Script.name && Script.name()) || "THP-Member";
+const runUrl = q => "scriptable:///run/" + encodeURIComponent(SCRIPT_NAME) + (q ? "?" + q : "");
+function dueLabel(d) {
+  if (!d) return "";
+  const days = Math.round((new Date(d + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 864e5), [, m, dd] = d.split("-");
+  return days < 0 ? T.overdue : days === 0 ? T.today : days === 1 ? T.tomorrow : (+dd) + " " + T.months[+m - 1];
+}
+function todayStats(td) { const h = (td && td.habits) || [], t = (td && td.todos) || []; const done = h.filter(x => x.done).length; return { h, t, done, total: h.length, pct: h.length ? Math.round(done / h.length * 100) : 0 }; }
+// one habit row; in medium/large the row itself is a tap target that ticks it on/off
+function habitRow(parent, h, size, tappable) {
+  const r = parent.addStack(); r.centerAlignContent();
+  if (tappable) r.url = runUrl("check=" + encodeURIComponent(h.id) + "&done=" + (h.done ? 0 : 1));
+  const box = r.addStack(); box.size = new Size(size, size); box.cornerRadius = size / 2; box.centerAlignContent();
+  if (h.done) { box.backgroundColor = FG; const ck = box.addText("✓"); ck.font = Font.boldSystemFont(size * 0.62); ck.textColor = BG; }
+  else { box.borderWidth = 1.5; box.borderColor = MUTE; }
+  r.addSpacer(7);
+  const t = txt(r, h.title || "—", h.done ? 500 : 600, size + 3, h.done ? MUTE : FG, 1);
+  r.addSpacer();
+  return r;
+}
+function todoRow(parent, t, fs) {
+  const r = parent.addStack(); r.centerAlignContent();
+  const dot = r.addStack(); dot.size = new Size(5, 5); dot.cornerRadius = 1; dot.backgroundColor = SEC;
+  r.addSpacer(7); txt(r, t.title || "—", 600, fs, FG, 1); r.addSpacer(6);
+  const dl = dueLabel(t.due_date); if (dl) txt(r, dl, 600, fs - 2, dl === T.overdue || dl === T.today ? FG : MUTE, 1);
+  return r;
+}
+function section(parent, label, right) {
+  const h = parent.addStack(); h.centerAlignContent(); txt(h, label, 600, 9, MUTE, 1); h.addSpacer(); if (right) txt(h, right, 600, 9, MUTE, 1); return h;
+}
+function habitList(parent, td, max, size, tappable) {
+  const s = todayStats(td);
+  if (!s.total) { txt(parent, T.noHabits, 500, 11, SEC, 2); return; }
+  if (s.total > max) max = Math.max(1, max - 1);             // room for the "+N more" line
+  const open = s.h.filter(x => !x.done), shown = s.h.slice(0, max);
+  // keep open habits visible when the list is cut
+  const list = s.total > max ? open.slice(0, max).concat(s.h.filter(x => x.done)).slice(0, max) : shown;
+  list.forEach((h, i) => { if (i) parent.addSpacer(4); habitRow(parent, h, size, tappable); });
+  if (s.total > max) { parent.addSpacer(3); txt(parent, "+" + (s.total - max) + T.more, 600, 9, MUTE, 1); }
+}
+function todoList(parent, td, max, fs) {
+  const s = todayStats(td);
+  if (!s.t.length) { txt(parent, T.noTodos, 500, 11, SEC, 1); return; }
+  s.t.slice(0, max).forEach((t, i) => { if (i) parent.addSpacer(4); todoRow(parent, t, fs); });
+  if (s.t.length > max) { parent.addSpacer(3); txt(parent, "+" + (s.t.length - max) + T.more, 600, 9, MUTE, 1); }
+}
 
 // ---------- states without data ----------
 function messageWidget(w, family, title, long) {
@@ -237,10 +329,13 @@ function messageWidget(w, family, title, long) {
 function build(family, res) {
   const w = new ListWidget();
   if (APP_URL) w.url = APP_URL;
-  w.refreshAfterDate = new Date(Date.now() + REFRESH_MIN * 6e4);
+  w.refreshAfterDate = new Date(Date.now() + (OPT.type === "progress" ? REFRESH_MIN : 10) * 6e4); // habits: refresh sooner
   if (res.state === "nokey") return messageWidget(w, family, T.noKey, T.noKeyLong);
   if (res.state === "revoked") return messageWidget(w, family, T.revoked, T.revokedLong);
   if (res.state === "offline") return messageWidget(w, family, T.offlineNo, T.offlineNoLong);
+
+  const type = OPT.type === "combo" && !(family === "large" || family === "extraLarge") ? "today" : OPT.type;
+  if (type === "today") return buildToday(w, family, res);
 
   const d = res.data || {}, p = progressOf(d), name = firstName(d.name), ev = d.next_event && d.next_event.title ? d.next_event : null;
   const hello = T.hi + (name ? ", " + name : T.there ? " " + T.there : "");
@@ -318,6 +413,7 @@ function build(family, res) {
   }
 
   // large
+  if (type === "combo") return buildCombo(w, res, d, p, hello, streak, ev, status);
   const g = w.addStack(); g.centerAlignContent();
   txt(g, hello, 700, 24, FG, 1); g.addSpacer();
   if (streak) chip(g, streak + " " + T.streak.toUpperCase(), true);
@@ -358,14 +454,135 @@ function build(family, res) {
   return w;
 }
 
-const res = await loadData();
+function buildToday(w, family, res) {
+  const td = res.today || { habits: [], todos: [] }, s = todayStats(td), status = res.offline ? T.offline + ago(res.at) : "";
+  const nextOpen = s.h.find(x => !x.done);
+  w.url = runUrl("");  // small + lock screen: open the checklist
+  if (family === "accessoryInline") { w.addText("THP · " + s.done + "/" + s.total + " " + T.habitsW + (s.t.length ? " · " + s.t.length + " " + T.todosW : "")); return w; }
+  if (family === "accessoryCircular") {
+    const c = w.addStack(); c.layoutVertically(); c.centerAlignContent();
+    const a = c.addText(s.done + "/" + s.total); a.font = Font.boldSystemFont(16); a.centerAlignText(); a.minimumScaleFactor = 0.6;
+    const b = c.addText(T.habits.slice(0, 6)); b.font = Font.semiboldSystemFont(8); b.centerAlignText(); return w;
+  }
+  if (family === "accessoryRectangular") {
+    const a = w.addText("THP · " + T.habits[0] + T.habits.slice(1).toLowerCase() + " " + s.done + "/" + s.total); a.font = Font.boldSystemFont(12); a.lineLimit = 1;
+    const b = w.addText(nextOpen ? "○ " + nextOpen.title : s.total ? T.allDone : T.noHabits); b.font = Font.systemFont(11); b.lineLimit = 1;
+    const c = w.addText(s.t.length ? "• " + s.t[0].title : T.noTodos); c.font = Font.systemFont(11); c.lineLimit = 1; return w;
+  }
+  const small = family === "small", large = family === "large" || family === "extraLarge";
+  w.backgroundColor = BG; w.setPadding(small ? 14 : 15, small ? 15 : 16, small ? 13 : 14, small ? 15 : 16);
+  header(w, small, small ? "" : T.todayH);
+  if (small) {
+    w.addSpacer();
+    const r = w.addStack(); r.bottomAlignContent();
+    txt(r, s.done + "/" + s.total, 700, 30, FG, 1); r.addSpacer(5);
+    const rl = r.addStack(); rl.layoutVertically(); txt(rl, T.habits, 600, 9, MUTE, 1); txt(rl, s.t.length + " " + T.todosW, 600, 9, MUTE, 1); rl.addSpacer(4);
+    w.addSpacer(5); bar(w, 140, s.pct, 5); w.addSpacer(6);
+    txt(w, status || (nextOpen ? "○ " + nextOpen.title : s.total ? T.allDone : T.noHabits), 600, 10, status ? MUTE : SEC, 2);
+    w.addSpacer();
+    return w;
+  }
+  w.addSpacer(large ? 10 : 7);
+  if (!large) {
+    const row = w.addStack(); row.layoutHorizontally();
+    const L = row.addStack(); L.layoutVertically(); L.size = new Size(178, 0);
+    section(L, T.habits, s.done + "/" + s.total); L.addSpacer(5);
+    habitList(L, td, 4, 13, true);
+    row.addSpacer(12);
+    const R = row.addStack(); R.layoutVertically(); R.size = new Size(142, 0);
+    section(R, T.todos, s.t.length ? String(s.t.length) : ""); R.addSpacer(5);
+    todoList(R, td, 4, 11);
+    w.addSpacer();
+    if (status) footerNote(w, status);
+    return w;
+  }
+  const top = w.addStack(); top.bottomAlignContent();
+  txt(top, s.done + "/" + s.total, 700, 30, FG, 1); top.addSpacer(7);
+  const tl = top.addStack(); tl.layoutVertically(); txt(tl, T.habits, 600, 10, MUTE, 1); txt(tl, s.total && s.done === s.total ? T.allDone : s.pct + "%", 600, 10, MUTE, 1); tl.addSpacer(5);
+  w.addSpacer(5); bar(w, 330, s.pct, 6); w.addSpacer(10);
+  habitList(w, td, 6, 15, true);
+  w.addSpacer(12);
+  section(w, T.todos, s.t.length ? String(s.t.length) : ""); w.addSpacer(5);
+  todoList(w, td, 4, 12);
+  w.addSpacer();
+  if (status) footerNote(w, status);
+  return w;
+}
+
+function buildCombo(w, res, d, p, hello, streak, ev, status) {
+  const td = res.today || { habits: [], todos: [] }, s = todayStats(td);
+  const g = w.addStack(); g.centerAlignContent();
+  txt(g, hello, 700, 20, FG, 1); g.addSpacer();
+  if (streak) chip(g, streak + " " + T.streak.toUpperCase(), true);
+  w.addSpacer(6);
+  const ar = w.addStack(); ar.bottomAlignContent();
+  txt(ar, p.pct + "%", 700, 24, FG, 1); ar.addSpacer(6);
+  const al = ar.addStack(); al.layoutVertically(); txt(al, T.academy, 600, 9, MUTE, 1); txt(al, p.used + "/6 " + T.tools, 600, 9, MUTE, 1); al.addSpacer(4);
+  ar.addSpacer();
+  if (ev) { const er = ar.addStack(); er.layoutVertically(); txt(er, T.next, 600, 8, MUTE, 1); txt(er, eventWhen(ev.starts_at, true), 600, 10, FG, 1); txt(er, ev.title, 500, 9, SEC, 1); er.size = new Size(150, 0); er.addSpacer(2); }
+  w.addSpacer(4); bar(w, 330, p.pct, 4);
+  w.addSpacer(10);
+  section(w, T.todayH + " · " + T.habits, s.done + "/" + s.total); w.addSpacer(6);
+  habitList(w, td, 5, 14, true);
+  w.addSpacer(10);
+  section(w, T.todos, s.t.length ? String(s.t.length) : ""); w.addSpacer(5);
+  todoList(w, td, 3, 12);
+  w.addSpacer();
+  if (status) footerNote(w, status);
+  return w;
+}
+
+// ---------- in-app: tick a habit from a widget tap, or show the checklist ----------
+async function inApp(res) {
+  const qp = (typeof args !== "undefined" && args && args.queryParameters) || {};
+  if (qp.check) {
+    let ok = false, offline = false;
+    try { ok = await checkHabit(qp.check, qp.done !== "0"); } catch (e) { offline = true; }
+    if (ok) { App.close(); return; }
+    const a = new Alert(); a.title = "THP"; a.message = offline ? T.offlineCheck : T.checkFail; a.addCancelAction(T.close); await a.presentAlert(); App.close(); return;
+  }
+  if (res.state !== "ok") {
+    const a = new Alert(); a.title = "THP · " + (res.state === "nokey" ? T.noKey : res.state === "revoked" ? T.revoked : T.offlineNo);
+    a.message = res.state === "nokey" ? T.noKeyLong : res.state === "revoked" ? T.revokedLong : T.offlineNoLong; a.addCancelAction(T.close); await a.presentAlert(); return;
+  }
+  if (!res.today) { const t = await load("widget_today"); if (t.state === "ok") res.today = t.data; }
+  const table = new UITable(); table.showSeparators = true;
+  const draw = () => {
+    table.removeAllRows();
+    const s = todayStats(res.today), head = new UITableRow(); head.isHeader = true; head.height = 64;
+    head.addText(T.checkTitle + " · " + s.done + "/" + s.total, s.total ? T.checkTap : T.noHabits); table.addRow(head);
+    s.h.forEach(h => {
+      const r = new UITableRow(); r.height = 52; r.dismissOnSelect = false;
+      const c = r.addText((h.done ? "✓  " : "○  ") + h.title); c.titleFont = h.done ? Font.systemFont(16) : Font.semiboldSystemFont(16); if (h.done) c.titleColor = Color.gray();
+      r.onSelect = async () => {
+        let ok = false; try { ok = await checkHabit(h.id, !h.done); } catch (e) {}
+        if (ok) h.done = !h.done; else { const a = new Alert(); a.title = "THP"; a.message = T.checkFail; a.addCancelAction(T.close); await a.presentAlert(); }
+        draw(); table.reload();
+      };
+      table.addRow(r);
+    });
+    if (s.t.length) {
+      const th = new UITableRow(); th.isHeader = true; th.addText(T.todos + " · " + s.t.length); table.addRow(th);
+      s.t.slice(0, 10).forEach(t => { const r = new UITableRow(); r.addText(t.title, dueLabel(t.due_date) || null); table.addRow(r); });
+    }
+    const pv = new UITableRow(); pv.dismissOnSelect = true; pv.addText(T.preview + " →"); pv.onSelect = () => { table._preview = true; }; table.addRow(pv);
+    if (APP_URL) { const op = new UITableRow(); op.dismissOnSelect = true; op.addText(T.openApp + " →"); op.onSelect = () => Safari.open(APP_URL); table.addRow(op); }
+  };
+  draw();
+  await table.present(false);
+  if (table._preview) {
+    const pick = new Alert(); pick.title = "THP · " + T.preview; ["small", "medium", "large"].forEach(x => pick.addAction(x)); pick.addCancelAction(T.close);
+    const r = await pick.presentSheet();
+    if (r >= 0) { const sz = ["small", "medium", "large"][r], fresh = await loadData(OPT.type), wd = build(sz, fresh); await wd["present" + sz[0].toUpperCase() + sz.slice(1)](); }
+  }
+}
+
+const QP = (typeof args !== "undefined" && args && args.queryParameters) || {};
+const res = QP.check && !config.runsInWidget && !config.runsInAccessoryWidget ? { state: "check" } : await loadData(OPT.type);
 if (config.runsInWidget || config.runsInAccessoryWidget) {
   Script.setWidget(build(config.widgetFamily, res));
 } else {
-  const pick = new Alert(); pick.title = "THP · Member widget"; pick.message = res.state === "ok" ? "Preview size" : (res.state === "nokey" ? T.noKeyLong : res.state === "revoked" ? T.revokedLong : T.offlineNoLong);
-  ["small", "medium", "large"].forEach(s => pick.addAction(s)); pick.addCancelAction("Cancel");
-  const r = await pick.presentSheet();
-  if (r >= 0) { const s = ["small", "medium", "large"][r], w = build(s, res); await w["present" + s[0].toUpperCase() + s.slice(1)](); }
+  await inApp(res);
 }
 Script.complete();
 // GENERATED by src/build.js from src/THP-Member.template.js — edit the source, not this file.

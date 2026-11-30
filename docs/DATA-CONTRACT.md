@@ -19,7 +19,7 @@ Trigger `on_auth_user_created` maakt de rij in `profiles` (role `lid`).
 | `content` | `id, kind, title, body, min_role, published_at` — `min_role` wordt in de database gefilterd | niets |
 | `events` | `id, title, starts_at, location, details` | niets |
 | `widget_keys` / `create_widget_key()` | `id, label, created_at, revoked_at` van de eigen sleutels (widgetblok, `widget/`) | `create_widget_key(p_label)` → ruwe sleutel (alleen in geheugen, gaat in het gekopieerde script); intrekken = `revoke_widget_key(p_id)` (→ `true`); update-policy staat alleen `label` toe; max 10 actieve sleutels |
-| `widget_progress(p_key)` | door de iPhone-widget (`widget/THP-Member.js`, anon + publishable key, sleutel in de POST-body): `{ name, counts, next_event }` of `null` (onbekend/ingetrokken); optioneel `role`, `streak` | — |
+| `widget_progress(p_key)` / `widget_today(p_key)` | door de iPhone-widget (`widget/THP-Member.js`, anon + publishable key, sleutel in de POST-body): voortgang `{ name, role, streak, counts, next_event }` en vandaag `{ date, habits[{id,title,pillar,sort,done}], todos[…] }`, of `null` (onbekend/ingetrokken) | `widget_check_habit(p_key, p_habit_id, p_done)` — alleen de habit van vandaag aan/uit, vanuit een tik in de widget |
 
 Rollen: `lid` < `leader` < `admin`; admins zien een tegel naar het Command Center. De app roept geen `is_admin()` aan (staat nu in `private`).
 Membership: `free` | `paid` (+ `membership_until`), getoond in Profiel; wordt later door admin/webhook (bijv. Whop) gezet.

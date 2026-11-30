@@ -11,7 +11,7 @@
     function Color(h, a) { this.hex = h; this.alpha = a == null ? 1 : a; }
     Color.prototype.css = function () { return hex(this.hex, this.alpha); };
     Color.dynamic = function (l, d) { var c = Object.create(Color.prototype); c.css = function () { return (ctx.dark ? d : l).css(); }; return c; };
-    Color.white = function () { return new Color('#FFFFFF'); }; Color.black = function () { return new Color('#000000'); };
+    Color.white = function () { return new Color('#FFFFFF'); }; Color.gray = function () { return new Color('#8E8E93'); }; Color.black = function () { return new Color('#000000'); };
     function Font(name, size) { this.name = name; this.size = size; }
     var W = { Bold: 700, DemiBold: 600, Medium: 500, Regular: 400 };
     Font.prototype.weight = function () { var m = /-(\w+)$/.exec(this.name || ''); return (m && W[m[1]]) || this._w || 400; };
@@ -49,12 +49,20 @@
       writeString: function (p, s) { files[p] = s; }, remove: function (p) { delete files[p]; } };
     var FileManager = { local: function () { return FM; }, iCloud: function () { return FM; } };
     function Alert() { this.actions = []; } Alert.prototype.addAction = function (a) { this.actions.push(a); }; Alert.prototype.addCancelAction = function () {};
-    Alert.prototype.presentSheet = Alert.prototype.presentAlert = function () { return Promise.resolve(ctx.alertPick == null ? -1 : ctx.alertPick); };
-    var Script = { setWidget: function (w) { ctx.widget = w; }, complete: function () { ctx.done = true; } };
+    Alert.prototype.presentSheet = Alert.prototype.presentAlert = function () { ctx.alerts.push({ title: this.title, message: this.message }); return Promise.resolve(ctx.alertPick == null ? -1 : ctx.alertPick); };
+    var Script = { setWidget: function (w) { ctx.widget = w; }, complete: function () { ctx.done = true; }, name: function () { return ctx.scriptName || 'THP-Member'; } };
+    var App = { close: function () { ctx.closed = true; } }, Safari = { open: function (u) { ctx.opened = u; } };
+    function UITableRow() { this.cells = []; this.height = 44; this.isHeader = false; this.dismissOnSelect = true; this.onSelect = null; }
+    UITableRow.prototype.addText = function (t, st) { var c = { title: t, subtitle: st }; this.cells.push(c); return c; };
+    function UITable() { this.rows = []; this.showSeparators = false; ctx.tables.push(this); }
+    UITable.prototype.addRow = function (r) { this.rows.push(r); }; UITable.prototype.removeAllRows = function () { this.rows = []; };
+    UITable.prototype.reload = function () { this.reloads = (this.reloads || 0) + 1; };
+    UITable.prototype.present = function () { var t = this; return Promise.resolve(ctx.onTable ? ctx.onTable(t) : null); };
     var fam = ctx.family, acc = /^accessory/.test(fam);
-    var config = { runsInWidget: !acc, runsInAccessoryWidget: acc, widgetFamily: fam };
+    var config = ctx.inApp ? { runsInWidget: false, runsInAccessoryWidget: false, runsInApp: true, widgetFamily: null } : { runsInWidget: !acc, runsInAccessoryWidget: acc, widgetFamily: fam };
     return { Color: Color, Font: Font, Size: Size, Data: Data, Image: Image, ListWidget: ListWidget, Request: Request, FileManager: FileManager,
-      Alert: Alert, Script: Script, config: config, args: { widgetParameter: ctx.param || null }, console: root.console };
+      Alert: Alert, Script: Script, App: App, Safari: Safari, UITable: UITable, UITableRow: UITableRow, config: config,
+      args: { widgetParameter: ctx.param || null, queryParameters: ctx.query || {} }, console: root.console };
   }
 
   /* ---------- renderer ---------- */
@@ -95,9 +103,12 @@
     if (n.spacing) css += 'gap:' + px(n.spacing) + ';';
     if (n.pad) css += 'padding:' + n.pad.map(px).join(' ').replace(/(\S+) (\S+) (\S+) (\S+)/, '$1 $4 $3 $2') + ';';
     if (n.backgroundColor) css += 'background:' + n.backgroundColor.css() + ';';
+    if (n.borderWidth) css += 'border:' + px(n.borderWidth) + ' solid ' + (n.borderColor ? n.borderColor.css() : '#000') + ';';
+    if (n.url) box.dataset.url = n.url;
     if (n.cornerRadius) css += 'border-radius:' + px(n.cornerRadius) + ';overflow:hidden;';
-    if (n.size) { css += (n.size.width ? 'width:' + px(n.size.width) + ';flex:0 0 auto;' : '') + (n.size.height ? 'height:' + px(n.size.height) + ';' : ''); }
+    if (n.size) { css += 'justify-content:center;' + (v ? '' : 'align-items:center;'); css += (n.size.width ? 'width:' + px(n.size.width) + ';flex:0 0 auto;' : '') + (n.size.height ? 'height:' + px(n.size.height) + ';' : ''); }
     else if (!flexMain) css += 'flex:0 1 auto;';
+    if (parentDir === 'v' && !(n.size && n.size.width)) css += 'max-width:100%;'; /* like Scriptable: a stack never grows past its parent */
     box.style.cssText = css;
     if (n.kind === 'widget' && !n.pad) box.style.padding = '16px';
     n.children.forEach(function (c) { var e = renderNode(c, ctx, accessory, n.dir); if (n.kind === 'widget' && c.kind !== 'spacer' && !(c.size && c.size.width)) e.style.alignSelf = 'stretch'; box.appendChild(e); });
@@ -122,12 +133,13 @@
     frame.appendChild(w); return frame;
   }
   function run(src, opts) {
-    var ctx = { family: opts.family || 'medium', param: opts.param, dark: !!opts.dark, fetch: opts.fetch, files: opts.files || {}, requests: [], alertPick: opts.alertPick };
+    var ctx = { family: opts.family || 'medium', param: opts.param, dark: !!opts.dark, fetch: opts.fetch, files: opts.files || {}, requests: [], alertPick: opts.alertPick,
+      inApp: !!opts.inApp, query: opts.query, onTable: opts.onTable, scriptName: opts.scriptName, tables: [], alerts: [] };
     var api = make(ctx), names = Object.keys(api);
     var AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
     var fn = new AsyncFn(names.join(','), src);
     return fn.apply(null, names.map(function (k) { return api[k]; })).then(function () {
-      var w = ctx.widget || ctx.presented; if (!w) throw new Error('script did not produce a widget');
+      var w = ctx.widget || ctx.presented; if (!w && !ctx.inApp) throw new Error('script did not produce a widget');
       return { widget: w, requests: ctx.requests, files: ctx.files, ctx: ctx, mount: function (host) { var f = render(w, ctx); host.appendChild(f); fit(f); return f; } };
     });
   }
