@@ -319,3 +319,16 @@ body::before{content:'';position:fixed;top:-6px;left:0;right:0;height:calc(var(-
 .ls-hub{margin-top:14px}#ltd .card{margin-bottom:10px}
 .allow-select a,.allow-select .li,.allow-select button,.allow-select summary{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .ls-task .ws-list{margin:6px 0 4px}
+
+/* v18: geen vaste rand onder de header. Bovenaan naadloos met de pagina; pas bij scrollen een haarlijn (zoals iOS). */
+.topbar{border-bottom:0}
+.topbar::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line);transform:scaleY(.5);transform-origin:bottom;opacity:0;transition:opacity .15s;pointer-events:none}
+html.is-scrolled .topbar::after{opacity:1}
+
+/* v18 strakker: Academy en Tools */
+#app .ac-nr{display:none}                                        /* geen 01–07 (zoals CC v47: geen nummering) */
+#app .acm .app-back + .app-head > .eyebrow{display:none}         /* terugknop noemt THP Academy al */
+.bar{background:var(--line)}                                     /* spoor altijd zichtbaar: rijen even hoog, ook bij 0% */
+.cont{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.cont .eyebrow{color:var(--mute);opacity:1}.cont-tx small{color:var(--mute);opacity:1}
+.cont-go{background:var(--accent);color:var(--on-accent)}

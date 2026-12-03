@@ -22,6 +22,11 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
   { await x.p.evaluate(() => { const c = document.getElementById('dk'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); await x.p.waitForTimeout(300); ok(await x.p.evaluate(() => document.documentElement.dataset.theme === 'dark' && [...document.querySelectorAll('meta[name=theme-color]')].every(m => m.content === '#000000')), 'wisselen naar donker zet theme-color #000000'); 
     const d = await x.p.evaluate(() => ({ html: getComputedStyle(document.documentElement).backgroundColor, body: getComputedStyle(document.body).backgroundColor, band: getComputedStyle(document.body, '::before').backgroundColor }));
     ok(d.html === 'rgb(0, 0, 0)' && d.body === 'rgb(0, 0, 0)' && d.band === 'rgb(0, 0, 0)', 'na wisselen: html, body en statusbalk-zone zwart (geen witte strook)'); }
+  { const tb = () => x.p.evaluate(() => { const t = document.getElementById('topbar'); return { bw: getComputedStyle(t).borderBottomWidth, hl: getComputedStyle(t, '::after').opacity }; });
+    await x.p.evaluate(() => { location.hash = '#/home'; window.scrollTo(0, 0); }); await x.p.waitForTimeout(300); const a = await tb();
+    ok(a.bw === '0px' && a.hl === '0', 'header bovenaan: geen rand (' + JSON.stringify(a) + ')');
+    await x.p.evaluate(() => { document.getElementById('app').style.minHeight = '3000px'; window.scrollTo(0, 400); }); await x.p.waitForTimeout(400); const c = await tb();
+    ok(c.hl === '1', 'header bij scrollen: haarlijn (' + JSON.stringify(c) + ')'); await x.p.evaluate(() => window.scrollTo(0, 0)); }
   ok(!x.errs.length, 'geen fouten'); await x.ctx.close();
   x = await run(false, 'light'); ok(x.r.html === 'rgb(255, 255, 255)', 'browser licht: html wit (geen zwarte rand)'); await x.ctx.close();
   x = await run(false, 'dark'); ok(x.r.html === 'rgb(0, 0, 0)' && x.r.metas.every(m => m === '#000000'), 'browser donker: zwart + theme-color #000000'); await x.ctx.close();

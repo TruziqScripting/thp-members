@@ -126,7 +126,7 @@ function myProgress() {
     todos: { open: open.length, overdue: open.filter(x => x.due_date && x.due_date < t).length, due_today: open.filter(x => x.due_date === t).length, done_7d: td.filter(x => x.done && Date.parse(x.done_at) > ago).length },
     notes: mine('notes').length };
 }
-const user = { id: UID, email: 'omar@test.nl', user_metadata: { display_name: 'Omar Test' }, created_at: '2026-11-01T10:00:00Z' };
+const user = { id: UID, email: window.FAKE_EMAIL || 'omar@test.nl', user_metadata: { display_name: window.FAKE_NAME || 'Omar Test' }, created_at: '2026-11-01T10:00:00Z' };
 const client = {
   from: t => new Q(t),
   channel: () => { const ch = { on: () => ch, subscribe: () => ch, unsubscribe: () => Promise.resolve('ok') }; return ch; }, removeChannel: () => Promise.resolve('ok'),

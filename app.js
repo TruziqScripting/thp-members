@@ -934,6 +934,7 @@ function viewWerkwijze(el) {
 
 /* ---------- boot ---------- */
 window.addEventListener('hashchange', render);
+{ const sc = () => document.documentElement.classList.toggle('is-scrolled', window.scrollY > 2); window.addEventListener('scroll', sc, { passive: true }); window.addEventListener('hashchange', () => setTimeout(sc, 0)); }
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); }, { passive: false });
 THPM.register({ id: 'courses', name: 'Courses', icon: 'book', placement: 'academy', mount: (t, c) => { const p = String(c.route || '').split('/'); return viewCourses(t, [0, p[0] ? '/' + p[0] : '', p[1] ? '/' + p[1] : '']); } });

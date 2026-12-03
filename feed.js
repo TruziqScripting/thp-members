@@ -36,16 +36,16 @@ async function feedItems(pillar) {
 function postHtml(it, detail) {
   if (it.t === 'content') {
     const c = it.c, b = c.body || {};
-    return `<a class="fd-row" href="#/content/${c.id}"><span class="fd-ic">${ic('content')}</span><span class="fd-tx"><b>${esc(c.title)}</b>${bodyText(b) ? `<span class="fd-snip">${esc(bodyText(b).slice(0, 140))}</span>` : ''}<small>${esc(c.kind)}${c.pillar ? ' · ' + esc(c.pillar) : ''}${c.published_at ? ' · ' + esc(timeAgo(c.published_at)) : ''}</small></span>${ic('chev')}</a>`;
+    return `<a class="fd-row" href="#/content/${c.id}"><span class="fd-ic">${ic('content')}</span><span class="fd-tx"><b>${esc(c.title)}</b>${bodyText(b) ? `<span class="fd-snip">${esc(bodyText(b).slice(0, 140))}</span>` : ''}<small class="mt">${mt([c.kind, c.pillar, c.published_at && timeAgo(c.published_at)])}</small></span>${ic('chev')}</a>`;
   }
   const p = it.p, mod = isAdmin() || p.member_id === S.user.id, d = fdParse(p.body);
-  const meta = `${esc(nm(p.member_id))} · ${esc(timeAgo(p.created_at))}${p.pillar ? ' · ' + esc(p.pillar) : ''}`;
+  const meta = mt([nm(p.member_id), timeAgo(p.created_at), p.pillar]);
   const foot = `<span class="fd-foot"><button type="button" data-act="like" class="${it.liked ? 'on' : ''}" aria-label="Like">${ic('heart')}<span>${it.likes || ''}</span></button>${detail ? '' : `<a href="#/feed/${p.id}" aria-label="Reacties">${ic('comment')}<span>${it.comments || ''}</span></a>`}${mod ? `<button class="fd-more" type="button" data-act="pmenu" aria-label="Meer">${ic('more')}</button>` : ''}</span>`;
-  if (detail) return `<article class="fd-post${it.pin ? ' pinned' : ''}${p.hidden ? ' hid' : ''}" data-id="${p.id}"><small class="fd-meta">${it.pin ? `${ic('pin')} ` : ''}${meta}${p.hidden ? ' · Verborgen' : ''}</small>
+  if (detail) return `<article class="fd-post${it.pin ? ' pinned' : ''}${p.hidden ? ' hid' : ''}" data-id="${p.id}"><small class="fd-meta mt">${it.pin ? `${ic('pin')} ` : ''}${meta}${p.hidden ? '<span>Verborgen</span>' : ''}</small>
     ${d.title ? `<h1 class="h1 fd-h">${esc(d.title)}</h1>` : ''}<div class="fd-body allow-select">${text(d.text)}</div>
     ${p.image_url && /^https:\/\//.test(p.image_url) ? `<img class="post-img" src="${esc(p.image_url)}" alt="" loading="lazy">` : ''}${fdLinkHtml(d.link)}${foot}</article>`;
   return `<div class="fd-row${it.pin ? ' pinned' : ''}${p.hidden ? ' hid' : ''}" data-id="${p.id}"><a class="fd-hit" href="#/feed/${p.id}" aria-label="Openen"></a><span class="fd-ic">${ic(it.pin ? 'pin' : 'feed')}</span>
-    <span class="fd-tx"><b>${esc(d.title || d.text.split('\n')[0].slice(0, 90))}</b>${d.title || d.text.includes('\n') || d.text.length > 90 ? `<span class="fd-snip">${esc((d.title ? d.text : d.text.slice(d.text.split('\n')[0].length)).trim().slice(0, 160))}</span>` : ''}<small>${meta}${d.link ? ' · ' + ic('link', 'ic fd-li') : ''}${p.hidden ? ' · Verborgen' : ''}</small>${foot}</span></div>`;
+    <span class="fd-tx"><b>${esc(d.title || d.text.split('\n')[0].slice(0, 90))}</b>${d.title || d.text.includes('\n') || d.text.length > 90 ? `<span class="fd-snip">${esc((d.title ? d.text : d.text.slice(d.text.split('\n')[0].length)).trim().slice(0, 160))}</span>` : ''}<small class="mt">${meta}${d.link ? '<span>' + ic('link', 'ic fd-li') + '</span>' : ''}${p.hidden ? '<span>Verborgen</span>' : ''}</small>${foot}</span></div>`;
 }
 function bindPosts(root, items, reload) {
   root.onclick = async e => {
@@ -120,7 +120,7 @@ async function viewPost(el, id) {
     const r = await q(sb.from('feed_comments').select('*').eq('post_id', id).order('created_at'));
     const rows = r.data || []; await names(rows.map(c => c.member_id));
     if (!cm.isConnected) return;
-    cm.innerHTML = rows.length ? `<div class="list">${rows.map(c => `<div class="li cmt${c.hidden ? ' hid' : ''}" data-cid="${c.id}"><span class="avatar sm">${esc(initials(nm(c.member_id)))}</span><span class="li-tx wrap"><b>${esc(nm(c.member_id))} <small class="mute">${esc(timeAgo(c.created_at))}${c.hidden ? ' · Verborgen' : ''}</small></b><span class="allow-select">${text(c.body)}</span></span>${isAdmin() || c.member_id === S.user.id ? `<button class="icon-btn" type="button" data-cm="${c.id}" aria-label="Meer">${ic('more')}</button>` : ''}</div>`).join('')}</div>` : empty('comment', 'Nog geen reacties');
+    cm.innerHTML = rows.length ? `<div class="list">${rows.map(c => `<div class="li cmt${c.hidden ? ' hid' : ''}" data-cid="${c.id}"><span class="avatar sm">${esc(initials(nm(c.member_id)))}</span><span class="li-tx wrap"><b>${esc(nm(c.member_id))} <small class="mute mt"><span>${esc(timeAgo(c.created_at))}</span>${c.hidden ? '<span>Verborgen</span>' : ''}</small></b><span class="allow-select">${text(c.body)}</span></span>${isAdmin() || c.member_id === S.user.id ? `<button class="icon-btn" type="button" data-cm="${c.id}" aria-label="Meer">${ic('more')}</button>` : ''}</div>`).join('')}</div>` : empty('comment', 'Nog geen reacties');
     cm.onclick = async e => {
       const b = e.target.closest('[data-cm]'); if (!b) return; const c = rows.find(x => x.id === b.dataset.cm); if (!c) return;
       const opts = []; if (isAdmin()) opts.push(c.hidden ? ['unhide', 'Zichtbaar maken'] : ['hide', 'Verbergen']); opts.push(['del', 'Verwijderen']);

@@ -16,11 +16,11 @@ function cardsCheck() {
     const cs = c.map(x => getComputedStyle(x));
     return {
       n: c.length, cols, h: [...new Set(c.map(x => Math.round(box(x).height)))], w: [...new Set(c.map(x => Math.round(box(x).width)))],
-      over: c.filter(x => { const p = box(x); return x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1 || [...x.children].some(k => { const r = box(k); return r.right > p.right + .5 || r.bottom > p.bottom + .5 || r.left < p.left - .5 || r.top < p.top - .5; }); }).map(x => x.getAttribute('href')),
+      over: c.filter(x => { const p = box(x); return x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1 || [...x.children].filter(k => k.getClientRects().length).some(k => { const r = box(k); return r.right > p.right + .5 || r.bottom > p.bottom + .5 || r.left < p.left - .5 || r.top < p.top - .5; }); }).map(x => x.getAttribute('href')),
       clipped: c.filter(x => { const l = x.querySelector('.thp-tile__label'); return !l || l.scrollHeight > l.clientHeight + 1; }).map(x => x.getAttribute('href')),
       lastFull: last ? (c.length % cols === 1 ? Math.abs(box(last).width - gb.width) < 1 : true) : null,
       chev: g.querySelectorAll('.ht-go, .ic-chev').length,
-      nr: c.map(x => (x.querySelector('.ac-nr') || {}).textContent || ''),
+      nr: c.map(x => { const n = x.querySelector('.ac-nr'); return n && n.offsetParent !== null ? n.textContent : ''; }),
       sub: c.map(x => ((x.querySelector('.thp-tile__sub') || {}).textContent || '').trim()),
       bars: c.map(x => { const b = x.querySelector('.ac-prog'); return b && !b.classList.contains('is-off') ? (b.firstElementChild.style.width || '') : null; }),
       small: c.filter(x => box(x).height < 44 || box(x).width < 44).length,
@@ -61,7 +61,7 @@ function cardsCheck() {
       ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'geen horizontale scroll');
       ok(tools.lastFull && pers.lastFull, 'losse laatste kaart (Daily Reflection, Notes) over de volle breedte');
       ok(all.every(g => !g.chev), 'geen losse chevron');
-      ok(tools.nr.join(',') === '01,02,03,04,05,06,07' && pers.nr.every(x => !x), 'nummers 01–07 alleen op de Academy-tools');
+      ok(tools.nr.every(x => !x) && pers.nr.every(x => !x), 'geen zichtbare nummering op de kaarten (v18, zoals CC v47)');
       ok(all.every(g => g.sub.every(Boolean)), 'elke kaart heeft één sub-regel: ' + tools.sub.join(' | '));
       ok(/^1\/25 voltooid · 4%$/.test(tools.sub[1]) && tools.bars[1] === '4%' && tools.sub[4] === '0/1 afgerond' && tools.sub[5] === '1/1 afgerond' && tools.bars[5] === '100%', 'Challenges 1/25 · 4% en Shock/Story x/y afgerond, met balkje');
       ok(pers.sub.join('|') === '1/2 vandaag · 1 d reeks|2 open · 1 te laat|1 note' && pers.bars[0] === '50%' && pers.bars[1] === null, 'Persoonlijk uit THPM.toolsProgress (zelfde teksten als de Tools-hub), balkje bij Habit tracker: ' + pers.sub.join(' | '));
