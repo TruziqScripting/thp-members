@@ -449,8 +449,8 @@ async function personalLines(box, ids) {
   try {
     if (!THPM.toolsProgress) await loadScript('tools/progress.js?v=' + C.version);
     const p = await THPM.toolsProgress(sb);
-    set('habits', `${p.habits_done_today}/${p.habits_total} vandaag${p.best_streak ? ` · ${p.best_streak} d reeks` : ''}`, p.habits_total ? Math.round(p.habits_done_today / p.habits_total * 100) : null);
-    set('todo', `${p.todos_open} open${p.todos_overdue ? ` · ${p.todos_overdue} te laat` : ''}`);
+    set('habits', `${p.habits_done_today}/${p.habits_total} vandaag${p.best_streak ? `, ${p.best_streak} d reeks` : ''}`, p.habits_total ? Math.round(p.habits_done_today / p.habits_total * 100) : null);
+    set('todo', `${p.todos_open} open${p.todos_overdue ? `, ${p.todos_overdue} te laat` : ''}`);
     set('notes', `${p.notes} ${p.notes === 1 ? 'note' : 'notes'}`);
   } catch (e) { console.error('Persoonlijk', e); }
 }

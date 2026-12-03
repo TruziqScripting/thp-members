@@ -4,7 +4,7 @@
    Andere host (bijv. Command Center): add-on 'thp-tools' met ctx.base → <base> · /habits · /todo[/lists] · /notes[/<id|new>]. */
 (() => {
 'use strict';
-const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '18';
+const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '19';
 const PILLARS = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
 const I = {
   habit: '<path d="M12 21a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/><path d="m8.5 13 2.5 2.5 4.5-5"/><path d="M12 5V3"/>',
@@ -54,8 +54,8 @@ function sheet(title, body, del, on) {
 
 /* ───────── Hub (alleen bij route '' van 'thp-tools') ───────── */
 const TOOLS = [
-  ['habits', 'Habit tracker', 'habit', p => `${p.habits_done_today}/${p.habits_total} vandaag${p.best_streak ? ` · ${p.best_streak} d reeks` : ''}`],
-  ['todo', 'To do', 'todo', p => `${p.todos_open} open${p.todos_overdue ? ` · ${p.todos_overdue} te laat` : ''}`],
+  ['habits', 'Habit tracker', 'habit', p => `${p.habits_done_today}/${p.habits_total} vandaag${p.best_streak ? `, ${p.best_streak} d reeks` : ''}`],
+  ['todo', 'To do', 'todo', p => `${p.todos_open} open${p.todos_overdue ? `, ${p.todos_overdue} te laat` : ''}`],
   ['notes', 'Notes', 'note', p => `${p.notes} ${p.notes === 1 ? 'note' : 'notes'}`]
 ];
 async function vHub() {

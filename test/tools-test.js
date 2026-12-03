@@ -179,7 +179,7 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
     const hub = await p.evaluate(async () => { const d = document.createElement('div'); document.querySelector('#app').replaceChildren(d); await THPM_ADDONS.find(a => a.id === 'thp-tools').mount(d, { sb: FAKE_CLIENT, user: { id: 'u-omar' }, esc: s => s, toast: () => {}, route: '', base: '#/cc/tools', home: '#/' });
       await new Promise(r => setTimeout(r, 300)); const t = [...d.querySelectorAll('.hub-tile')];
       return { lines: t.map(x => x.querySelector('[data-line]').textContent), h: [...new Set(t.map(x => Math.round(x.getBoundingClientRect().height)))], tr: getComputedStyle(t[0]).transitionProperty }; });
-    ok(hub.lines.join('|') === '1/2 vandaag · 2 d reeks|3 open · 1 te laat|1 note', 'Tools-hub-regels uit toolsProgress: ' + hub.lines.join(' | '));
+    ok(hub.lines.join('|') === '1/2 vandaag, 2 d reeks|3 open, 1 te laat|1 note', 'Tools-hub-regels uit toolsProgress: ' + hub.lines.join(' | '));
     ok(hub.h.length === 1 && /transform/.test(hub.tr), 'Tools-tegels even hoog + transform-animatie (hover/druk): ' + JSON.stringify(hub));
     await p.screenshot({ path: '/tmp/tools-hub.png', fullPage: true });
     await go('#/voortgang'); await p.waitForSelector('#pg .list');

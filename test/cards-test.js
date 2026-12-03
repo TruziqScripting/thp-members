@@ -64,7 +64,7 @@ function cardsCheck() {
       ok(tools.nr.every(x => !x) && pers.nr.every(x => !x), 'geen zichtbare nummering op de kaarten (v18, zoals CC v47)');
       ok(all.every(g => g.sub.every(Boolean)), 'elke kaart heeft één sub-regel: ' + tools.sub.join(' | '));
       ok(/^1\/25 voltooid$/.test(tools.sub[1]) && tools.bars[1] === '4%' && tools.sub[4] === '0/1 afgerond' && tools.sub[5] === '1/1 afgerond' && tools.bars[5] === '100%', 'Challenges 1/25 (balk 4%) en Shock/Story x/y afgerond, met balkje');
-      ok(pers.sub.join('|') === '1/2 vandaag · 1 d reeks|2 open · 1 te laat|1 note' && pers.bars[0] === '50%' && pers.bars[1] === null, 'Persoonlijk uit THPM.toolsProgress (zelfde teksten als de Tools-hub), balkje bij Habit tracker: ' + pers.sub.join(' | '));
+      ok(pers.sub.join('|') === '1/2 vandaag, 1 d reeks|2 open, 1 te laat|1 note' && pers.bars[0] === '50%' && pers.bars[1] === null, 'Persoonlijk uit THPM.toolsProgress (zelfde teksten als de Tools-hub), balkje bij Habit tracker: ' + pers.sub.join(' | '));
       ok(all.every(g => !g.small), 'tikdoelen ≥ 44px');
       ok(all.every(g => g.grey) && tools.bg.join() === (theme === 'dark' ? 'rgb(28, 28, 28)' : 'rgb(242, 242, 242)'), 'alleen zwart-wit/grijs (kaart ' + tools.bg + ')');
       ok(/transform/.test(tools.tr), 'transitie op transform');
