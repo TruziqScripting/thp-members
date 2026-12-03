@@ -59,7 +59,7 @@ const cp = x => JSON.parse(JSON.stringify(x));
 class Q {
   constructor(t) { this.t = t; this.f = []; this.op = 'select'; this.o = []; this.lim = null; this.one = null; this.ret = null; }
   select(c, o = {}) { if (this.op === 'select') { this.head = o.head; this.count = o.count; } else this.ret = c || '*'; return this; }
-  eq(k, v) { this.f.push(r => r[k] === v); return this; } neq(k, v) { this.f.push(r => r[k] !== v); return this; }
+  eq(k, v) { this.f.push(r => r[k] === v); (this.eqs = this.eqs || []).push([k, v]); return this; } neq(k, v) { this.f.push(r => r[k] !== v); return this; }
   gte(k, v) { this.f.push(r => r[k] >= v); return this; } lte(k, v) { this.f.push(r => r[k] <= v); return this; }
   order(k, o = {}) { this.o.push([k, o.ascending !== false]); return this; } limit(n) { this.lim = n; return this; }
   single() { this.one = 'single'; return this; } maybeSingle() { this.one = 'maybe'; return this; }
@@ -74,7 +74,7 @@ class Q {
   badCols(v) { const c = COLS[this.t]; return c && Object.keys(v).find(k => !c.includes(k)); }
   run() {
     const t = this.t, T = DB[t];
-    LOG.push({ t, op: this.op, v: this.v && cp(this.v) });
+    LOG.push({ t, op: this.op, v: this.v && cp(this.v), eqs: this.eqs && this.eqs.slice() });
     if (window.FAKE_FAIL && window.FAKE_FAIL(t, this.op)) return err('nep-fout', 'XX000');
     if (!T) return err(`relation "public.${t}" does not exist`, '42P01');
     const match = () => T.filter(r => own(r) && this.f.every(f => f(r)));
@@ -133,7 +133,7 @@ const client = {
   rpc: (fn, args) => Promise.resolve().then(() => { LOG.push({ t: 'rpc:' + fn, op: 'rpc', args });
     return fn === 'my_progress' && window.FAKE_RPC ? { data: myProgress(), error: null } : err('function does not exist', '42883'); }),
   auth: {
-    getSession: async () => ({ data: { session: { user } }, error: null }),
+    getSession: async () => ({ data: { session: { user } }, error: null }), getUser: async () => ({ data: { user }, error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
     updateUser: async () => ({ data: { user }, error: null }), signOut: async () => ({ error: null }), verifyOtp: async () => ({ data: {}, error: null })
   }

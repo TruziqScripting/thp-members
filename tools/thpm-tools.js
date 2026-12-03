@@ -4,7 +4,7 @@
    Andere host (bijv. Command Center): add-on 'thp-tools' met ctx.base → <base> · /habits · /todo[/lists] · /notes[/<id|new>]. */
 (() => {
 'use strict';
-const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '20';
+const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '21';
 const PILLARS = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
 const I = {
   habit: '<path d="M12 21a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/><path d="m8.5 13 2.5 2.5 4.5-5"/><path d="M12 5V3"/>',
@@ -208,7 +208,7 @@ async function listDel(b) {
   vLists();
 }
 async function reloadTodo() {
-  const [a, b] = await Promise.all([C.sb.from('todos').select(OC), C.sb.from('todo_lists').select(LC)]);
+  const [a, b] = await Promise.all([C.sb.from('todos').select(OC).eq('member_id', user), C.sb.from('todo_lists').select(LC).eq('member_id', user)]);
   if (a.error || b.error) throw a.error || b.error;
   O.list = a.data; O.lists = b.data.sort(byOrder); if (O.l && O.l !== '_' && !O.lists.some(l => l.id === O.l)) O.l = '';
 }
@@ -340,9 +340,9 @@ async function mount(fixed, target, ctx) {
     if (!THPM.toolsProgress) await load('script', { src: BASE + 'progress.js?v=' + V });
     C = C || ctx;
     const sb = ctx.sb, get = q => q.then(r => { if (r.error) throw r.error; return r.data; });
-    if (tool === 'habits') { const [a, b] = await Promise.all([get(sb.from('habits').select(HC)), get(sb.from('habit_logs').select('habit_id,done_on').gte('done_on', D().add(D().today(), -400)))]); if (show()) { setHabits(a, b); vHabits(); } }
-    else if (tool === 'todo') { const [a, b] = await Promise.all([get(sb.from('todos').select(OC)), get(sb.from('todo_lists').select(LC))]); if (show()) { O.list = a; O.lists = b.sort(byOrder); if (O.l && O.l !== '_' && !O.lists.some(l => l.id === O.l)) O.l = ''; id === 'lists' ? vLists() : vTodo(); } }
-    else if (tool === 'notes') { const a = id && N.list.length ? N.list : await get(sb.from('notes').select(NC)); if (show()) { N.list = a; id ? vNote(id) : vNotes(); } }
+    if (tool === 'habits') { const [a, b] = await Promise.all([get(sb.from('habits').select(HC).eq('member_id', uid)), get(sb.from('habit_logs').select('habit_id,done_on').eq('member_id', uid).gte('done_on', D().add(D().today(), -400)))]); if (show()) { setHabits(a, b); vHabits(); } }
+    else if (tool === 'todo') { const [a, b] = await Promise.all([get(sb.from('todos').select(OC).eq('member_id', uid)), get(sb.from('todo_lists').select(LC).eq('member_id', uid))]); if (show()) { O.list = a; O.lists = b.sort(byOrder); if (O.l && O.l !== '_' && !O.lists.some(l => l.id === O.l)) O.l = ''; id === 'lists' ? vLists() : vTodo(); } }
+    else if (tool === 'notes') { const a = id && N.list.length ? N.list : await get(sb.from('notes').select(NC).eq('member_id', uid)); if (show()) { N.list = a; id ? vNote(id) : vNotes(); } }
     else if (show()) await vHub();
   } catch (e) { console.error('Tools', e); if (show()) el.innerHTML = (SLOT ? '' : back(tool ? B : HOME, tool ? BL : 'Home')) + `<div class="empty">${ic('todo', 'ic empty-ic')}<b>Tools konden niet laden</b></div>`; }
 }

@@ -400,7 +400,7 @@ async function viewHome(el) {
   el.innerHTML = `<div class="hub-head"><div><span class="eyebrow">${esc(fmtDate(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span><h1 class="h1">${greet}, ${esc(nameOf().split(' ')[0])}</h1></div>${roleOf() !== 'lid' ? `<span class="badge">${esc(roleOf())}</span>` : ''}</div><div id="hc"></div>
     <div class="thp-grid">${tiles.map(a => `<a class="thp-tile${a.wide ? ' thp-tile--wide' : ''}" href="${a.route || '#/a/' + a.id}" data-id="${a.id}"><span class="thp-tile__icon">${ic(a.icon)}</span><span class="thp-tile__label">${esc(a.name)}</span><span class="thp-tile__sub" data-line></span></a>`).join('')}
     ${RANK[roleOf()] >= 2 ? `<a class="thp-tile" href="${C.adminUrl}" target="_blank" rel="noopener"><span class="thp-tile__icon">${ic('shield')}</span><span class="thp-tile__label">Command Center</span><span class="thp-tile__sub">Admin</span></a>` : ''}</div>`;
-  (async () => { const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title').order('sort')), q(sb.from('course_lessons').select('id,course_id,title,sort').order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
+  (async () => { const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title').order('sort')), q(sb.from('course_lessons').select('id,course_id,title,sort').order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at').eq('member_id', S.user.id))]);
     if (cr.error || lr.error || pr.error) return; const hc = $('#hc', el); if (hc) hc.innerHTML = contHtml(findContinue(cr.data || [], lr.data || [], pr.data || [])); })().catch(() => {});
   const lines = homeLines();
   tiles.forEach(async a => {
@@ -424,9 +424,9 @@ function homeLines() {
     academy: async () => { const st = await courseStats(); return st ? `${courseLine(st)} en THP Tools` : 'THP Tools'; },
     feed: async () => { const r = await q(sb.from('feed_posts').select('created_at').order('created_at', { ascending: false }).limit(1)); return r.data && r.data[0] ? timeAgo(r.data[0].created_at) : ''; },
     chat: () => ['leader', 'admin'].includes(roleOf()) ? 'Gesprekken' : 'Leader',
-    habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
-    todo: async () => { const r = await q(sb.from('todos').select('id', { count: 'exact', head: true }).eq('done', false)); return r.error ? '' : `${r.count || 0} open`; },
-    notes: async () => { const r = await q(sb.from('notes').select('id', { count: 'exact', head: true })); return r.error ? '' : `${r.count || 0} notes`; },
+    habits: async () => { const [h, l] = await Promise.all([q(sb.from('habits').select('id', { count: 'exact', head: true }).eq('member_id', S.user.id).eq('archived', false)), q(sb.from('habit_logs').select('habit_id', { count: 'exact', head: true }).eq('member_id', S.user.id).eq('done_on', today))]); return h.error ? '' : `${l.count || 0}/${h.count || 0} vandaag`; },
+    todo: async () => { const r = await q(sb.from('todos').select('id', { count: 'exact', head: true }).eq('member_id', S.user.id).eq('done', false)); return r.error ? '' : `${r.count || 0} open`; },
+    notes: async () => { const r = await q(sb.from('notes').select('id', { count: 'exact', head: true }).eq('member_id', S.user.id)); return r.error ? '' : `${r.count || 0} notes`; },
     lifestyle: async () => { const r = await q(sb.from('content_items').select('title,sections').eq('category', 'daily').order('publish_at', { ascending: false }).limit(1)); const d = r.data && r.data[0]; return d ? contentTitle(d) : 'Daily, Quotes, Insights'; },
     movement: () => pillarsOf().includes('Movement') ? 'Jouw pijler' : '',
     progress: () => { const d = Math.max(1, Math.ceil((Date.now() - new Date((S.profile && S.profile.created_at) || S.user.created_at)) / 864e5)); return `${d} ${d === 1 ? 'dag' : 'dagen'} lid`; },
@@ -461,7 +461,7 @@ async function viewAcademy(el, m) {
     el.innerHTML = `<h1 class="h1">THP Academy</h1><div class="hub-grid">
       <a class="thp-tile thp-tile--wide" href="#/academy/courses"><span class="thp-tile__icon">${ic('book')}</span><span class="thp-tile__label">Cursussen</span><span class="thp-tile__sub" data-l="c"></span></a>
       <a class="thp-tile thp-tile--wide thp-tile--alt" href="#/academy/tools"><span class="thp-tile__icon">${ic('tools')}</span><span class="thp-tile__label">THP Tools</span><span class="thp-tile__sub" data-l="t"></span></a></div>`;
-    const [cst, pr, ar] = await Promise.all([courseStats(), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('deleted', false))]);
+    const [cst, pr, ar] = await Promise.all([courseStats(), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true }).eq('member_id', S.user.id)), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('member_id', S.user.id).eq('deleted', false))]);
     const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
     if (lc) lc.textContent = cst ? `${courseLine(cst)}, ${pr.count || 0} lessen klaar` : '';
     if (lt) lt.textContent = `${ar.error ? "" : (ar.count || 0) + (ar.count === 1 ? " item, " : " items, ")}Habits, To do, Notes`;
@@ -544,7 +544,7 @@ async function viewCourses(el, m) {
   const slug = m[1] ? m[1].slice(1) : '', lid = m[2] ? m[2].slice(1) : '';
   if (!slug) {
     el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">Cursussen</h1><div id="cl"><div class="skel"></div></div>`;
-    const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership,published').order('sort')).then(r => r.error ? q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership').order('sort')) : r), q(sb.from('course_lessons').select('id,course_id,title,module,sort').order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
+    const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership,published').order('sort')).then(r => r.error ? q(sb.from('courses').select('id,slug,title,description,cover_url,pillar,min_membership').order('sort')) : r), q(sb.from('course_lessons').select('id,course_id,title,module,sort').order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at').eq('member_id', S.user.id))]);
     const prog = pr.data || [], done = new Set(prog.map(p => p.lesson_id)), ls = lr.data || [], cs = (cr.data || []).filter(c => isAdmin() || c.published !== false);
     const by = id => ls.filter(l => l.course_id === id), cont = findContinue(cs, ls, prog);
     $('#cl', el).innerHTML = contHtml(cont)
@@ -554,7 +554,7 @@ async function viewCourses(el, m) {
   const cr = await q(sb.from('courses').select('id,slug,title,description,cover_url,pillar').eq('slug', slug).maybeSingle());
   const c = cr.data;
   if (!c) { el.innerHTML = backBtn('#/academy/courses', 'Cursussen') + empty('book', 'Niet gevonden'); return; }
-  const [lr, pr] = await Promise.all([q(sb.from('course_lessons').select('id,module,title,body,video_url,file_path,duration_min,sort').eq('course_id', c.id).order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at'))]);
+  const [lr, pr] = await Promise.all([q(sb.from('course_lessons').select('id,module,title,body,video_url,file_path,duration_min,sort').eq('course_id', c.id).order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at').eq('member_id', S.user.id))]);
   const ls = lr.data || [], done = new Set((pr.data || []).map(p => p.lesson_id)), base = '#/academy/courses/' + esc(c.slug) + '/';
   if (!lid) {
     const mods = []; ls.forEach(l => { const k = l.module || ''; let g = mods.find(x => x.k === k); if (!g) mods.push(g = { k, ls: [] }); g.ls.push(l); });
@@ -717,9 +717,9 @@ async function viewPillar(el, m) {
     <div class="sec">Habits</div><div id="ph"><div class="skel"></div></div><div class="sec">To do</div><div id="pt"></div><div class="sec">Feed</div><div id="pf"><div class="skel"></div></div>`;
   const ws = isoDay(weekStart());
   const [hr, lr, tr] = await Promise.all([
-    q(sb.from('habits').select('id,title,target_per_week,archived,sort').eq('pillar', P).eq('archived', false).order('sort')),
-    q(sb.from('habit_logs').select('habit_id,done_on').gte('done_on', ws)),
-    q(sb.from('todos').select('id,title,done,due_date').eq('pillar', P).eq('done', false).order('sort').limit(20))]);
+    q(sb.from('habits').select('id,title,target_per_week,archived,sort').eq('member_id', S.user.id).eq('pillar', P).eq('archived', false).order('sort')),
+    q(sb.from('habit_logs').select('habit_id,done_on').eq('member_id', S.user.id).gte('done_on', ws)),
+    q(sb.from('todos').select('id,title,done,due_date').eq('member_id', S.user.id).eq('pillar', P).eq('done', false).order('sort').limit(20))]);
   const cnt = {}; (lr.data || []).forEach(l => { cnt[l.habit_id] = (cnt[l.habit_id] || 0) + 1; });
   const hs = hr.data || [], ts = tr.data || [];
   $('#ph', el).innerHTML = hs.length ? `<div class="list">${hs.map(h => `<a class="li" href="#/a/habits"><span class="li-ic">${ic('habit')}</span><span class="li-tx"><b>${esc(h.title)}</b></span><span class="li-meta num">${cnt[h.id] || 0}${h.target_per_week ? '/' + h.target_per_week : ''}</span></a>`).join('')}</div>` : empty('habit', 'Nog geen habits');
@@ -834,7 +834,7 @@ async function myProgress() {   // 1) rpc my_progress (THP Database)  2) THPM.to
   if (!r.error && r.data) return { src: 'rpc', ...r.data };
   try {
     if (!THPM.toolsProgress) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: 'tools/progress.js?v=' + C.version, onload: ok, onerror: no })));
-    const p = await THPM.toolsProgress(sb), [ar, cr, lr] = await Promise.all([q(sb.from('member_academy_entries').select('tool').eq('deleted', false)), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true })), q(sb.from('course_lessons').select('id', { count: 'exact', head: true }))]);
+    const p = await THPM.toolsProgress(sb), [ar, cr, lr] = await Promise.all([q(sb.from('member_academy_entries').select('tool').eq('member_id', S.user.id).eq('deleted', false)), q(sb.from('course_progress').select('lesson_id', { count: 'exact', head: true }).eq('member_id', S.user.id)), q(sb.from('course_lessons').select('id', { count: 'exact', head: true }))]);
     const counts = {}; (ar.data || []).forEach(x => { counts[x.tool] = (counts[x.tool] || 0) + 1; });
     return { src: 'tools', counts, streak: p.best_streak, notes: p.notes, habits: { active: p.habits_total, done_today: p.habits_done_today, best_streak: p.best_streak, checks_7d: p.checks_7d },
       todos: { open: p.todos_open, overdue: p.todos_overdue, done_7d: p.todos_done_7d }, courses: { lessons_done: cr.count || 0, lessons_total: lr.count || 0 } };
@@ -845,8 +845,8 @@ async function viewProgress(el) {
   el.innerHTML = backBtn() + `<h1 class="h1">Voortgang</h1><div id="pg"><div class="skel"></div></div>`;
   const ws = weekStart();
   const [p, hr, lr] = await Promise.all([myProgress(),
-    q(sb.from('habits').select('id,title,target_per_week').eq('archived', false).order('sort')),
-    q(sb.from('habit_logs').select('habit_id,done_on').gte('done_on', isoDay(ws)))]);
+    q(sb.from('habits').select('id,title,target_per_week').eq('member_id', S.user.id).eq('archived', false).order('sort')),
+    q(sb.from('habit_logs').select('habit_id,done_on').eq('member_id', S.user.id).gte('done_on', isoDay(ws)))]);
   const pg = $('#pg', el); if (!pg) return;
   const H = p.habits || {}, T = p.todos || {}, Co = p.courses || {}, counts = p.counts || {}, items = Object.values(counts).reduce((a, b) => a + (+b || 0), 0);
   const habits = hr.data || [], wkBy = {}; (lr.data || []).forEach(l => { wkBy[l.habit_id] = (wkBy[l.habit_id] || 0) + 1; });

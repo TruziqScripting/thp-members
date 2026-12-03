@@ -17,13 +17,21 @@ function fromRpc(d) {
     streaks: (h.items || []).map(x => ({ id: x.id, title: x.title, streak: x.streak || 0, done_today: !!x.done_today })).sort(desc), checks_7d: h.checks_7d || 0,
     todos_open: o.open || 0, todos_overdue: o.overdue || 0, todos_due_today: o.due_today || 0, todos_done_7d: o.done_7d || 0, notes: d.notes || 0, raw: d };
 }
+async function uidOf(sb) {
+  try {
+    if (sb.auth && sb.auth.getSession) { const r = await sb.auth.getSession(); const u = r && r.data && r.data.session && r.data.session.user; if (u && u.id) return u.id; }
+    if (sb.auth && sb.auth.getUser) { const r = await sb.auth.getUser(); if (r && r.data && r.data.user && r.data.user.id) return r.data.user.id; }
+  } catch (e) {}
+  return null;
+}
 async function browser(sb) {
-  const t = today(), ago = Date.now() - 7 * 864e5;
+  const t = today(), ago = Date.now() - 7 * 864e5, uid = await uidOf(sb);
+  if (!uid) throw new Error('niet ingelogd');
   const [h, l, o, n] = await Promise.all([
-    sb.from('habits').select('id,title,sort').eq('archived', false),
-    sb.from('habit_logs').select('habit_id,done_on').gte('done_on', add(t, -400)),
-    sb.from('todos').select('done,done_at,due_date'),
-    sb.from('notes').select('id', { count: 'exact', head: true })]);
+    sb.from('habits').select('id,title,sort').eq('member_id', uid).eq('archived', false),
+    sb.from('habit_logs').select('habit_id,done_on').eq('member_id', uid).gte('done_on', add(t, -400)),
+    sb.from('todos').select('done,done_at,due_date').eq('member_id', uid),
+    sb.from('notes').select('id', { count: 'exact', head: true }).eq('member_id', uid)]);
   const bad = [h, l, o, n].find(r => r.error); if (bad) throw bad.error;
   const by = {}; l.data.forEach(r => (by[r.habit_id] = by[r.habit_id] || new Set()).add(r.done_on));
   const streaks = h.data.map(x => ({ id: x.id, title: x.title, streak: streak(by[x.id] || new Set(), t), done_today: !!(by[x.id] && by[x.id].has(t)) })).sort(desc);

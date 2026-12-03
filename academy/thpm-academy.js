@@ -4,7 +4,7 @@
    (upsert; verwijderd = deleted:true). Geen service-role key: alleen ctx.sb (ingelogde publishable client). */
 (() => {
 'use strict';
-const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'academy/', V = '20', T = 'member_academy_entries';
+const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'academy/', V = '21', T = 'member_academy_entries';
 const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>', list: '<path d="M9.5 6.5h11M9.5 12h11M9.5 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/>',
@@ -25,7 +25,7 @@ let el = null, store = null, storeUser = null, dlg = null, loading = null;   // 
    toegevoegd), dan worden de andere tools gewoon gesynct en blijven de rijen van die tool op dit toestel (localStorage) tot het wel lukt. */
 async function membersStore(sb, user, debounce = 800) {
   const key = r => r.tool + ':' + r.entry_id, sent = new Map(), LK = 'thpm-academy-local-' + user.id;
-  const { data, error } = await sb.from(T).select('tool,entry_id,data,deleted');
+  const { data, error } = await sb.from(T).select('tool,entry_id,data,deleted').eq('member_id', user.id);
   if (error) throw error;
   data.filter(r => !r.deleted).forEach(r => sent.set(key(r), JSON.stringify(r.data)));
   let local = []; try { local = JSON.parse(localStorage.getItem(LK) || '[]'); } catch (e) {}
