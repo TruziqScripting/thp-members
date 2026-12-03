@@ -6,7 +6,7 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
 (async () => {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   ok(html.indexOf('theme.js') < html.indexOf('rel="stylesheet"') && /<style>html,body\{background:#FFFFFF;margin:0\}html\[data-theme=dark\],html\[data-theme=dark\] body\{background:#000000\}/.test(html) && !/html\.standalone\{background:#000/.test(html), 'thema-script + kritieke achtergrond vóór de CSS');
-  ok(/viewport-fit=cover/.test(html) && /apple-mobile-web-app-status-bar-style" content="black-translucent"/.test(html) && /theme-color" content="#FFFFFF" media="\(prefers-color-scheme: light\)"/.test(html) && /theme-color" content="#000000" media="\(prefers-color-scheme: dark\)"/.test(html), 'viewport-fit, statusbalk black-translucent, theme-color licht/donker');
+  ok(/viewport-fit=cover/.test(html) && /apple-mobile-web-app-status-bar-style" content="default"/.test(html) && /<div class="edge-strip" aria-hidden="true"><\/div>/.test(html) && /theme-color" content="#FFFFFF" media="\(prefers-color-scheme: light\)"/.test(html) && /theme-color" content="#000000" media="\(prefers-color-scheme: dark\)"/.test(html), 'viewport-fit, statusbalkstijl default + edge-strip, theme-color licht/donker');
   const man = JSON.parse(fs.readFileSync(path.join(APP, 'manifest.webmanifest'), 'utf8')); ok(man.background_color === '#000000' && man.theme_color === '#000000', 'manifest zwart (splash/statusbalk)');
   const srv = start(APP, PORT, '/'), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
   const run = async (standalone, theme) => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
@@ -27,6 +27,13 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
     ok(a.bw === '0px' && a.hl === '0', 'header bovenaan: geen rand (' + JSON.stringify(a) + ')');
     await x.p.evaluate(() => { document.getElementById('app').style.minHeight = '3000px'; window.scrollTo(0, 400); }); await x.p.waitForTimeout(400); const c = await tb();
     ok(c.hl === '1', 'header bij scrollen: haarlijn (' + JSON.stringify(c) + ')'); await x.p.evaluate(() => window.scrollTo(0, 0)); }
+  { const css = fs.readFileSync(path.join(APP, 'styles.css'), 'utf8'), m = /@supports \(-webkit-touch-callout:none\)\{@media \(display-mode:standalone\),\(display-mode:fullscreen\)\{(\.edge-strip\{[^}]*\})\}\}/.exec(css);
+    ok(!!m, 'edge-strip-regel alleen voor iOS beginscherm-app');
+    ok(await x.p.evaluate(() => getComputedStyle(document.querySelector('.edge-strip')).display === 'none'), 'edge-strip verborgen buiten de iOS-app');
+    await x.p.addStyleTag({ content: m[1] });
+    const e = await x.p.evaluate(() => { const c = getComputedStyle(document.querySelector('.edge-strip')); const r = document.querySelector('.edge-strip').getBoundingClientRect(); return { pos: c.position, pe: c.pointerEvents, clip: c.backgroundClip || c.webkitBackgroundClip, bg: c.backgroundColor, w: r.width, h: r.height, top: r.top, vw: innerWidth }; });
+    ok(e.pos === 'fixed' && e.pe === 'none' && e.clip === 'text' && e.bg === 'rgb(0, 0, 0)' && e.w === e.vw && e.h > 10 && e.top === 0, 'edge-strip: fixed, volle breedte, hoger dan 10px, kleur van het thema (nu donker), tekent niets (' + JSON.stringify(e) + ')');
+    const hit = await x.p.evaluate(() => document.elementFromPoint(195, 4).className); ok(!/edge-strip/.test(hit), 'edge-strip vangt geen aanrakingen'); }
   ok(!x.errs.length, 'geen fouten'); await x.ctx.close();
   x = await run(false, 'light'); ok(x.r.html === 'rgb(255, 255, 255)', 'browser licht: html wit (geen zwarte rand)'); await x.ctx.close();
   x = await run(false, 'dark'); ok(x.r.html === 'rgb(0, 0, 0)' && x.r.metas.every(m => m === '#000000'), 'browser donker: zwart + theme-color #000000'); await x.ctx.close();
