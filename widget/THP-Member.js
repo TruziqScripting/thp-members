@@ -37,7 +37,7 @@ function addMark(stack, h, color, theme) {
 
 // Daily Pulse: PROJECT THP — 50 Official Quotes v1.0. Live from daily_pulse_quote(p_lang, p_date) (table daily_pulse_quotes),
 // with this embedded copy as offline fallback: [chapter, English, Nederlands]. Same quote on the same day as THP-Quote and the RPC:
-// index = (days since 1970-01-01 of the local date × 37) mod 50 (37 is coprime with 50 → each quote once per 50-day cycle).
+// index = (days since 2026-12-03 of the local date) mod 50 (chronological 1..50, then wraps to 1).
 const QUOTES = [
   ["The Pulse","The moment ends. The Pulse never does.","Het moment eindigt. De Pulse nooit."],
   ["The Pulse","You are not here to exist. You are here to feel alive.","Je bent hier niet om te bestaan. Je bent hier om je levend te voelen."],
@@ -90,7 +90,7 @@ const QUOTES = [
   ["The Evolution","Your journey is yours. Your impact belongs to the world.","Je reis is van jou. Je impact is van de wereld."],
   ["The Evolution","Live with purpose. Move with intention. Leave a pulse.","Leef met een doel. Beweeg met intentie. Laat een pulse achter."]
 ];
-const STEP = 37;
+const EPOCH = Date.UTC(2026, 11, 3) / 864e5; // 2026-12-03 = quote 1
 const THEME_NL = { "The Pulse": "De Pulse", "The Shock": "De Shock", "The Movement": "De Beweging", "The Inner War": "De Innerlijke Strijd", "The Evolution": "De Evolutie" };
 const TOOLS = ["map", "challenge", "moment", "trigger", "story", "daily"];
 
@@ -255,7 +255,7 @@ function font(w, s) {
 // Embedded fallback (works offline): today's official quote from QUOTES.
 function quoteFallback() {
   const n = new Date(), day = Math.floor(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5);
-  const i = ((day * STEP) % QUOTES.length + QUOTES.length) % QUOTES.length, q = QUOTES[i], nl = OPT.lang === "nl";
+  const i = ((day - EPOCH) % QUOTES.length + QUOTES.length) % QUOTES.length, q = QUOTES[i], nl = OPT.lang === "nl";
   return { no: i + 1, total: QUOTES.length, theme: (nl && THEME_NL[q[0]]) || q[0], text: nl ? q[2] : q[1], live: false };
 }
 let LIVE_QUOTE = null; // { date, lang, no, total, theme, text } from daily_pulse_quote, today only
