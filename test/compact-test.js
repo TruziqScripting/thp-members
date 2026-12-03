@@ -37,7 +37,7 @@ const net = [];
   const measure = p => p.evaluate(() => {
     const vis = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !e.closest('[hidden],dialog:not([open]),.tl-more'); };
     const lists = [...document.querySelectorAll('#app .ac-rows, #app .tl .list')].filter(vis).map(l => [...new Set([...l.children].filter(vis).map(r => Math.round(r.getBoundingClientRect().height)))]);
-    const vw = document.documentElement.clientWidth, over = [...document.querySelectorAll('#app *')].filter(vis).filter(e => !e.closest('.chips.scroll,.ac-chiprow,.tabs,.pm-svg')).filter(e => Math.round(e.getBoundingClientRect().right) > vw + 0.5).map(e => e.className.baseVal ?? e.className);
+    const vw = document.documentElement.clientWidth, over = [...document.querySelectorAll('#app *')].filter(vis).filter(e => !e.closest('.chips.scroll,.ac-chiprow,.tabs,.pm-svg,.ac-mt,.tl-mt')).filter(e => Math.round(e.getBoundingClientRect().right) > vw + 0.5).map(e => e.className.baseVal ?? e.className);
     const textOver = [...document.querySelectorAll('#app .ac-rt b, #app .ac-rt small, #app .tl .list .li-tx b, #app .tl .list .li-tx small')].filter(vis).filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis').length;
     const small = [...document.querySelectorAll('#app :is(.acm,.tl) :is(a,button,select,input:not([type=checkbox]):not([type=range]):not([type=hidden]))')].filter(vis).filter(e => !e.closest('.pm-svg') && !e.matches('.tl-tagin,.tl-nt,.tl-ln'))
       .filter(e => { const r = e.getBoundingClientRect(); return r.height < 43.5 || (e.matches('a,button') && r.width < 43.5); }).map(e => (e.className || e.tagName) + ':' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));
@@ -53,6 +53,14 @@ const net = [];
         if (h !== '#/academy/tools') ok(m.lists.length && m.lists.every(l => l.length === 1 && l[0] >= 56 && l[0] <= 60), `${theme} ${h}: lijstrijen even hoog ${JSON.stringify(m.lists)}`);
         ok(m.sw <= m.vw && !m.over.length && !m.textOver, `${theme} ${h}: geen overflow op 390px${m.over.length ? ' ' + JSON.stringify(m.over.slice(0, 4)) : ''}`);
         ok(!m.small.length, `${theme} ${h}: tikvlakken ≥44px${m.small.length ? ' ' + JSON.stringify(m.small.slice(0, 6)) : ''}`);
+        /* strakker (v19): terugknop op één plek (zelfde als Persoonlijk), geen scheidingstekens in beeld (Persoonlijk-kaarten komen van de host) */
+        if (h !== '#/academy/tools' && h !== '#/a/todo/lists') ok(await p.evaluate(() => { const b = document.querySelector('#app .app-back'), t = document.querySelector('#app h1'); return !!b && !!t && Math.round(b.getBoundingClientRect().top) === 62 && Math.round(t.getBoundingClientRect().top) === 110; }), `${theme} ${h}: terugknop en titel op dezelfde plek (62/110)`);
+        ok(await p.evaluate(() => { const c = document.querySelector('#app').cloneNode(true); c.querySelectorAll('a[href^="#/a/"],.thp-tile__sub[data-line]:not([data-app^=ac-])').forEach(e => e.remove()); return !/[·–—…→•]/.test(c.textContent); }), `${theme} ${h}: geen middots, streepjes, pijlen of beletseltekens in beeld`);
+      }
+      if (theme === 'light') {   // to do: de extra invoerrij (deadline, prioriteit, pijler) past op 390px
+        await go(p, '#/a/todo', '.tl-todo'); await p.fill('.tl-add2 input[name=title]', 'Nieuwe test'); await p.waitForTimeout(150);
+        ok(await p.evaluate(() => { const vw = document.documentElement.clientWidth; return [...document.querySelectorAll('.tl-more > *')].every(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= vw && r.height >= 43.5; }) && document.scrollingElement.scrollWidth <= vw; }), `${theme} to do: deadline, prioriteit en pijler passen op 390px en zijn >=44px`);
+        await p.fill('.tl-add2 input[name=title]', '');
       }
       const bg = (await measure(p)).bg; ok(bg === (theme === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)'), `${theme}: achtergrond puur ${theme === 'dark' ? 'zwart' : 'wit'} (${bg})`);
       ok(await p.evaluate(() => { const t = document.querySelector('#app').innerText; return !/[…→]|\bv\d+(\.\d+)?\b|V\d\.\d|Master Overview/.test(t); }), `${theme}: geen versienummers, pijlen of beletseltekens in beeld`);

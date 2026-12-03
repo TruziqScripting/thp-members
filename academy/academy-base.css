@@ -1,7 +1,7 @@
 /* THP Academy in THP Members: de basisklassen die de tools van de host (Command Center) verwachten, gescoped op .acm / .ac-dlg. */
 .acm input,.acm select,.acm textarea,.ac-dlg input,.ac-dlg select,.ac-dlg textarea,.acm button,.ac-dlg button{font:inherit}
 .acm,.ac-dlg{--accent-text:var(--text);--accent2:var(--mute);--accent-soft:rgba(128,128,128,.16);--accent-line:var(--mute)}
-.acm .page-head{margin-bottom:12px}.acm .h1{margin:4px 0 0}
+.acm .page-head{margin-bottom:12px}.acm .h1{margin:2px 0 0}
 .acm .eyebrow,.acm .eyebrow-accent,.ac-dlg .eyebrow-accent{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:600;text-transform:uppercase;font-size:12px;letter-spacing:.04em;color:var(--mute)}
 .acm .eyebrow-accent,.ac-dlg .eyebrow-accent{color:var(--text)}.acm .eyebrow .ic{width:13px;height:13px}
 .acm .h2,.ac-dlg .h2{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px;margin:0}
@@ -43,5 +43,8 @@
 .acm .empty{text-align:center;color:var(--mute)}
 .ac-dlg{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 @media (prefers-reduced-motion:reduce){.acm :is(.btn-primary,.btn-outline,.btn-ghost,.chip,.tab),.ac-dlg :is(.btn-primary,.btn-outline){transition:none}.acm :is(.btn-primary,.btn-outline,.btn-ghost,.chip,.tab):active,.acm :is(.btn-primary,.btn-outline):hover{transform:none}}
-.acm .app-back{height:44px;margin:-10px 0 0 -8px}
 .acm .field{height:44px}.acm .field input{align-self:stretch;height:auto;min-height:44px;color:var(--text)}
+/* Strakker (leden v19): terugknop en titel op dezelfde plek als in Persoonlijk (host-regel .app-back geldt); lege staten als rustig paneel, gelijk in Academy en Persoonlijk */
+.acm .empty,.tl .empty,.tl .empty.sm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:58px;margin:0 0 12px;padding:20px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--mute);font-size:13px;line-height:1.4;text-align:center}
+.acm .empty b,.tl .empty b{color:var(--text);font-size:14px}
+.tl .empty .empty-ic{width:24px;height:24px;color:var(--mute)}

@@ -745,6 +745,17 @@ const mt = parts => parts.filter(Boolean).map(x => `<span>${esc(x)}</span>`).joi
 const secOf = (it, k) => { const s = it && it.sections && typeof it.sections === 'object' ? it.sections[k] : null; return typeof s === 'string' ? s : ''; };
 const contentTitle = it => secOf(it, 'title') || it.title || '';
 const pulseLang = async () => { if (S.pulseLang) return S.pulseLang; const r = await q(sb.from('notification_settings').select('pulse_lang').eq('member_id', S.user.id).maybeSingle()); return (S.pulseLang = r.data && r.data.pulse_lang === 'en' ? 'en' : 'nl'); };
+/* Daily Pulse chronologisch: 2026-12-03 = quote 1, elke dag +1, na de laatste weer quote 1 (geen hash of * 37). Dagnummer = dagen sinds 2026-12-03 van de datum in Europe/Amsterdam
+   = DB-functie daily_pulse_quote (20261203_daily_pulse_chronological.sql): ((dagen sinds 2026-12-03) mod 50) + 1. Bron: daily_pulse_quotes op `no`; faalt dat, dan de RPC. */
+const PULSE_DAY1 = Date.UTC(2026, 11, 3) / 864e5;
+const pulseDayNr = (d = new Date()) => { const [y, m, dd] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(d).split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, dd) / 864e5) - PULSE_DAY1; };
+const pulseNo = (dayNr, total) => ((dayNr % total) + total) % total + 1;
+const pulsePick = (rows, lang, d) => { const a = (rows || []).slice().sort((x, y) => x.no - y.no); if (!a.length) return null; const no = pulseNo(pulseDayNr(d), a.length), r = a.find(x => x.no === no) || a[no - 1]; return { no: r.no, total: a.length, theme: lang === 'en' ? r.theme_en : r.theme_nl, text: lang === 'en' ? r.text_en : r.text_nl }; };
+async function pulseToday(lang) {
+  const r = await q(sb.from('daily_pulse_quotes').select('no,theme_en,theme_nl,text_en,text_nl').order('no')), t = !r.error && pulsePick(r.data, lang);
+  if (t) return t;
+  const f = await q(sb.rpc('daily_pulse_quote', { p_lang: lang })); return f.data && typeof f.data === 'object' ? f.data : null;
+}
 async function kbIntro(slug) {
   const r = await q(sb.from('kb_docs').select('body').eq('slug', slug).maybeSingle());
   const b = (r.data && r.data.body) || '', m = b.match(/\*\*Purpose:\*\*\s*([^\n]+)/);
@@ -770,9 +781,9 @@ async function viewLifestyleHub(el) {
     <div class="list ls-hub">${Object.entries(CSECT).map(([k, s]) => `<a class="li" href="#/lifestyle/${k}" data-id="${k}"><span class="li-ic">${ic(s.icon)}</span><span class="li-tx"><b>${s.name}</b><small data-line></small></span><span class="li-meta" data-n></span>${ic('chev')}</a>`).join('')}
     <a class="li" href="#/pijler/lifestyle" data-id="habits-todo"><span class="li-ic">${ic('leaf')}</span><span class="li-tx"><b>Habits & to do</b></span>${ic('chev')}</a></div>`;
   const [dr, lang] = await Promise.all([q(sb.from('content_items').select(CCOLS).eq('category', 'daily').order('publish_at', { ascending: false }).limit(1)), pulseLang()]);
-  const qr = await q(sb.rpc('daily_pulse_quote', { p_lang: lang }));
+  const qt = await pulseToday(lang);
   const box = $('#ltd', el); if (!box) return;
-  const d = dr.data && dr.data[0], qt = qr.data && typeof qr.data === 'object' ? qr.data : null;
+  const d = dr.data && dr.data[0];
   box.innerHTML = (d ? `<a class="card c-today" href="#/lifestyle/${esc(d.code)}"><span class="eyebrow mt">${mt(['THP Daily', d.theme])}</span><b class="c-title">${esc(contentTitle(d))}</b>${secOf(d, 'message') ? `<span class="c-snip">${esc(secOf(d, 'message').slice(0, 160))}</span>` : ''}</a>` : '')
     + (qt && qt.text ? `<a class="card c-quote" href="#/lifestyle/quotes"><span class="eyebrow">${esc(qt.theme || 'Daily Pulse')}</span><blockquote>${esc(qt.text)}</blockquote></a>` : '')
     || empty('sun', 'Nog geen content');
@@ -790,8 +801,8 @@ async function viewContentSection(el, k, theme) {
   const r = await q(qy), rows = r.data || [], box = $('#cls', el); if (!box) return;
   if (k === 'quotes') {
     const lang = await pulseLang();
-    const [tq, pq] = await Promise.all([theme ? Promise.resolve(null) : q(sb.rpc('daily_pulse_quote', { p_lang: lang })), (() => { let x = sb.from('daily_pulse_quotes').select('no,theme_en,theme_nl,text_en,text_nl').order('no'); if (theme) x = x.eq('theme_en', theme); return q(x); })()]);
-    const t = tq && tq.data && typeof tq.data === 'object' ? tq.data : null, pqs = pq.data || [];
+    const [tq, pq] = await Promise.all([theme ? Promise.resolve(null) : pulseToday(lang), (() => { let x = sb.from('daily_pulse_quotes').select('no,theme_en,theme_nl,text_en,text_nl').order('no'); if (theme) x = x.eq('theme_en', theme); return q(x); })()]);
+    const t = tq, pqs = (pq.data || []).slice().sort((a, b) => a.no - b.no);   // archief op volgorde van dag (no)
     const own = rows.map(it => `<a class="card c-quote" href="#/lifestyle/${esc(it.code)}"><span class="eyebrow">${esc(it.theme || 'THP Quotes')}</span><blockquote>${esc(contentTitle(it))}</blockquote></a>`).join('');
     box.innerHTML = (t && t.text ? `<div class="card c-quote c-quote--hero"><span class="eyebrow mt">${mt(['Vandaag', t.theme])}</span><blockquote>${esc(t.text)}</blockquote></div>` : '') + own
       + (pqs.length ? `<div class="sec">Daily Pulse</div><div class="list">${pqs.map(p => `<div class="li c-qli"><span class="li-tx"><b>${esc(lang === 'en' ? p.text_en : p.text_nl)}</b><small>${esc(lang === 'en' ? p.theme_en : p.theme_nl)}</small></span></div>`).join('')}</div>` : '')

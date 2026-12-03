@@ -21,6 +21,7 @@ echo "· Feed (leader) + Chat (lid ↔ leader)"; node test/feed-test.js | tail -
 echo "· Push-deeplinks + taal"; node test/notif-test.js | tail -1
 echo "· Geen linkvoorbeeld/tooltip (iOS)"; node test/nolink-test.js | tail -1
 echo "· Courses";             node test/course-test.js | tail -1
+echo "· Daily Pulse en Daily Reflection chronologisch"; node test/pulse-test.js | tail -1
 echo "· THP Lifestyle";       node test/lifestyle-test.js "$BASE"
 # Ingelogde smoke alleen met een geldige sessie (access token nog >2 min geldig); anders overslaan met waarschuwing.
 # Nooit zelf login-links/OTP aanvragen. Ingelogde dekking komt verder uit de gemockte tests (lifestyle-test, tools-test).

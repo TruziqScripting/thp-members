@@ -76,7 +76,7 @@ function vHabits() {
   const goal = act.reduce((n, h) => n + h.target_per_week, 0), got = act.reduce((n, h) => n + Math.min(wc(h), h.target_per_week), 0);
   const row = h => `<div class="li tl-hab" data-id="${h.id}">
       <button class="tl-ck sm${has(h.id, t) ? ' on' : ''}" data-a="hk" data-d="${t}" aria-label="${esc(h.title)}: vandaag ${has(h.id, t) ? 'niet ' : ''}gedaan"><i>${ic('check')}</i></button>
-      <button class="li-tx" data-a="hedit"><b>${esc(h.title)}</b><small>${ic('flame', 'ic tl-fl')}<span class="tl-st">${st(h)}</span> · ${wc(h)}/${h.target_per_week} week${h.pillar ? ' · ' + esc(h.pillar) : ''}</small></button>
+      <button class="li-tx" data-a="hedit"><b>${esc(h.title)}</b><small class="tl-mt"><span>${ic('flame', 'ic tl-fl')}<span class="tl-st">${st(h)}</span></span><span>${wc(h)}/${h.target_per_week} week</span>${h.pillar ? `<span>${esc(h.pillar)}</span>` : ''}</small></button>
       <span class="tl-dots" aria-hidden="true">${days.map(d => `<i class="${has(h.id, d) ? 'on' : ''}${d === t ? ' now' : ''}${d > t ? ' fut' : ''}"></i>`).join('')}</span></div>`;
   el.innerHTML = head('Habit tracker') + `<div class="tl-kpis"><div><b>${act.filter(h => has(h.id, t)).length}/${act.length}</b><small>Vandaag</small></div>
       <div><b>${act.length ? Math.max(...act.map(st)) : 0}</b><small>Beste reeks</small></div><div><b>${goal ? Math.round(100 * got / goal) : 0}%</b><small>${H.week ? 'Die week' : 'Deze week'}</small></div></div>
@@ -118,7 +118,7 @@ async function habitAdd(f) {
 /* ───────── To do ───────── */
 const PRIO = ['Geen', 'Laag', 'Middel', 'Hoog'];
 const O = { list: [], lists: [], f: 'open', l: '', pr: '', p: '', sort: 'due' };   // l: '' alle · '_' zonder lijst · id
-const dueTx = (d, t) => !d ? '' : d < t ? `Te laat · ${dl(d)}` : d === t ? 'Vandaag' : d === D().add(t, 1) ? 'Morgen' : dl(d, { weekday: 'short', day: 'numeric', month: 'short' });
+const dueTx = (d, t) => !d ? '' : d < t ? `Te laat ${dl(d)}` : d === t ? 'Vandaag' : d === D().add(t, 1) ? 'Morgen' : dl(d, { weekday: 'short', day: 'numeric', month: 'short' });
 const listName = id => (O.lists.find(l => l.id === id) || {}).title || '';
 const prioSel = (v, name = 'priority', lbl) => `<select name="${name}" aria-label="Prioriteit">${opts(PRIO.map((t, i) => [i, i ? t : (lbl || t)]), v)}</select>`;
 const listSel = v => `<label class="fl"><span>Lijst</span><select name="list_id">${opts([['', 'Geen lijst'], ...O.lists.map(l => [l.id, l.title])], v)}</select></label>`;
@@ -138,7 +138,7 @@ function vTodo() {
     <div class="chips scroll">${O.f === 'done' ? '' : `<button class="chip tl-sort" data-a="tsort" aria-label="Sorteren op ${O.sort === 'prio' ? 'deadline' : 'prioriteit'}">${ic('sort')}${O.sort === 'prio' ? 'Prioriteit' : 'Deadline'}</button>`}${chip('tl', '', 'Alle lijsten', O.l)}${chip('tl', '_', 'Zonder lijst', O.l)}${O.lists.map(l => chip('tl', l.id, l.title, O.l)).join('')}<a class="chip tl-ed-l" href="${R('todo', 'lists')}" aria-label="Lijsten beheren">${ic('edit')}Lijsten</a>${prs.map(i => chip('tpr', i, PRIO[i], O.pr)).join('')}${used.map(p => chip('tp', p, p, O.p)).join('')}</div>
     ${rows.length ? `<div class="list">${rows.map(x => `<div class="li tl-todo${x.done ? ' done' : ''}${!x.done && x.due_date && x.due_date < t ? ' late' : ''}" data-id="${x.id}">
         <button class="tl-ck sm${x.done ? ' on' : ''}" data-a="tk" aria-label="${x.done ? 'Niet gedaan' : 'Gedaan'}"><i>${ic('check')}</i></button>
-        <button class="li-tx" data-a="tedit"><b>${esc(x.title)}</b>${x.priority || x.due_date || (x.list_id && O.l !== x.list_id) ? `<small>${[x.priority ? `<span class="tl-pr p${x.priority}">${PRIO[x.priority]}</span>` : '', x.due_date ? `<span class="tl-due">${dueTx(x.due_date, t)}</span>` : '', x.list_id && O.l !== x.list_id ? esc(listName(x.list_id)) : ''].filter(Boolean).join(' · ')}</small>` : ''}</button>${pill(x.pillar)}</div>`).join('')}</div>`
+        <button class="li-tx" data-a="tedit"><b>${esc(x.title)}</b>${x.priority || x.due_date || (x.list_id && O.l !== x.list_id) ? `<small class="tl-mt">${[x.priority ? `<span class="tl-pr p${x.priority}">${PRIO[x.priority]}</span>` : '', x.due_date ? `<span class="tl-due">${dueTx(x.due_date, t)}</span>` : '', x.list_id && O.l !== x.list_id ? `<span>${esc(listName(x.list_id))}</span>` : ''].filter(Boolean).join('')}</small>` : ''}</button>${pill(x.pillar)}</div>`).join('')}</div>`
       : `<div class="empty sm">${ic('todo', 'ic empty-ic')}<b>${O.f === 'done' ? 'Nog niets afgerond' : O.f === 'today' ? 'Niets voor vandaag' : 'Niets open'}</b>${O.f === 'open' && !O.list.length ? '<span>Voeg hierboven je eerste taak toe.</span>' : ''}</div>`}
     ${O.f === 'done' && sets.done.length ? `<button class="btn btn-ghost btn-sm tl-clear" data-a="tclear">${ic('trash')}Voltooide wissen</button>` : ''}`;
 }
