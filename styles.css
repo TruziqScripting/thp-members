@@ -336,3 +336,105 @@ html.is-scrolled .topbar::after{opacity:1}
 /* iOS 26: de beginscherm-app tekent bovenin een zachte scherprandblur over alles wat onder de statusbalk staat. WebKit laat die weg (en vult de statusbalk met een kleur) als er bovenaan een fixed element ligt dat bijna de volle breedte heeft en een achtergrond kent. De kleur wordt uit de stijl gelezen, niet uit pixels: achtergrond-clip op tekst in een leeg element tekent dus niets. Alleen in de geinstalleerde iOS-app; statusbalkstijl is hiervoor default, zodat de pagina onder de statusbalk begint. */
 .edge-strip{display:none}
 @supports (-webkit-touch-callout:none){@media (display-mode:standalone),(display-mode:fullscreen){.edge-strip{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),11px);z-index:2147483647;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}}}
+
+/* v22: website-stijl (thp-website main 07b40a8, PR #14). Tokens van de site (#000, vlakken #0B0B0C/#131315, tekst #C8C8CD/#8E8E93/#A1A1A6) afgerond op zuiver grijs (zwart-wit-regel), haarlijnen 9%, pillknoppen, dunne kaartranden, geen schaduw, ease .16,1,.3,1. Licht is de spiegel ervan. Alleen stijl. */
+:root{--bg:#FFFFFF;--panel:#F5F5F5;--panel2:#EDEDED;--line:rgba(0,0,0,.09);--line-strong:rgba(0,0,0,.22);--line-in:rgba(0,0,0,.14);--text:#000000;--sec:#3A3A3A;--mute:#6E6E6E;--mute2:#636363;--bar-bg:rgba(255,255,255,.72);--shadow:none;--hi:rgba(0,0,0,.035);--r-card:20px;--r-tile:18px;--r-in:14px}
+[data-theme=dark]{--bg:#000000;--panel:#0B0B0B;--panel2:#131313;--line:rgba(255,255,255,.09);--line-strong:rgba(255,255,255,.24);--line-in:rgba(255,255,255,.14);--text:#FFFFFF;--sec:#C8C8C8;--mute:#8E8E8E;--mute2:#A1A1A1;--bar-bg:rgba(0,0,0,.72);--hi:rgba(255,255,255,.08)}
+::selection{background:var(--text);color:var(--bg)}
+/* balken: header blijft dicht in de paginakleur (iOS-statusbalk), haarlijn alleen bij scrollen; tabbalk met blur zoals de site */
+html .tabbar{background:var(--bar-bg);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+html .topbar::after{transform:none;height:1px}
+html .tabbar{border-top:1px solid var(--line)}
+html .tabbar a{font-weight:600;font-size:10.5px;color:var(--mute);transition:color .2s var(--ease)}
+html .tabbar a.active{color:var(--text)}
+html .tabbar a.active::before{display:none}
+html .avatar{background:var(--panel2);border-color:var(--line)}
+/* typografie */
+html .h1{font-family:var(--display);font-weight:600;font-size:28px;line-height:1.05;letter-spacing:-.034em}
+html .eyebrow{font-size:13px;font-weight:550;letter-spacing:0;text-transform:none;color:var(--mute2)}
+html .sec{margin:22px 4px 8px;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--mute)}
+html .prose{color:var(--sec)}
+html .badge{height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:12px;font-weight:620;letter-spacing:0;text-transform:capitalize}
+html .badge.soft{color:var(--mute2)}
+/* knoppen: pill */
+html .btn{border-radius:999px;font-weight:620;letter-spacing:0;transition:transform .15s var(--ease),opacity .15s,background .2s var(--ease)}
+html .btn-primary{background:var(--text);color:var(--bg);border:1px solid var(--text)}
+html .btn-outline{background:transparent;border:1px solid var(--line-strong);color:var(--text)}
+html .btn-ghost{color:var(--sec)}
+html .app-back{border-radius:999px;font-weight:600;color:var(--sec)}
+/* vlakken: dunne rand, geen schaduw */
+html .card,html .list,html .post,html .stat,html .ev-card,html .ls-task,html .acc details,html .empty,html .locked{border:1px solid var(--line);box-shadow:none;border-radius:var(--r-card)}
+html .card,html .list,html .post,html .stat,html .ev-card,html .ls-task,html .acc details{background:var(--panel)}
+html .empty{border-style:solid;background:var(--panel)}
+html .empty.sm{border:0;background:none}
+html .post.pinned{border-color:var(--line-strong);box-shadow:none}
+html .li{border-top-color:var(--line)}
+html .li-ic{border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+html .li-tx b{font-weight:650}
+html .stat{border-radius:var(--r-tile)}
+html .stat b{letter-spacing:-.03em}
+html .stat.hot{background:var(--panel);border-color:var(--line-strong);color:var(--text)}
+html .stat.hot span{color:var(--mute);opacity:1}
+/* tegels zoals .tile op de site */
+html .thp-tile,html .hub-tile{border-radius:var(--r-tile);border:1px solid var(--line);background:var(--panel);box-shadow:none;transition:transform .2s var(--ease),border-color .2s var(--ease)}
+@media (hover:hover){html .thp-tile:hover,html .hub-tile:hover,html .tl .hub-tile:hover{transform:none;box-shadow:none;border-color:var(--line-strong)}}
+html .thp-tile__icon,html .ht-ic{border-radius:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+html .thp-tile__label,html .ht-tx b{font-weight:550;letter-spacing:-.02em}
+html .thp-tile--wide,html .hub-tile.wide,html .cont{background:radial-gradient(90% 120% at 12% 0%,var(--hi),transparent 55%),var(--panel);border:1px solid var(--line);color:var(--text)}
+html .thp-tile--wide .thp-tile__icon,html .hub-tile.wide .ht-ic{border-radius:50%;background:var(--text);color:var(--bg);border:0}
+html .thp-tile--wide .thp-tile__sub,html .hub-tile.wide .ht-tx small{color:var(--mute);opacity:1}
+html .hub-tile.wide .ht-go{opacity:1;color:var(--mute)}
+html .thp-tile.is-soon .thp-tile__icon,html .hub-tile.soon .ht-ic{background:transparent;color:var(--mute)}
+html .cont-go{background:var(--text);color:var(--bg)}
+/* chips en segmenten: pill zoals .tab op de site */
+html .chip{border:1px solid var(--line);background:transparent;color:var(--mute2);font-weight:550;transition:background .2s var(--ease),color .2s var(--ease)}
+html .chip.on{background:var(--text);border-color:var(--text);color:var(--bg)}
+html .seg{border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+html .seg button{border-radius:999px;font-weight:600;color:var(--mute2)}
+html .seg button.on{background:var(--text);color:var(--bg)}
+/* velden */
+html .fl input,html .compose textarea,html .time-in,html .tl select,html .tl-sheet select,html .tl input:not([type=checkbox]),html .tl-sheet input:not([type=checkbox]){border-radius:var(--r-in);border:1px solid var(--line-in);background:var(--bg)}
+html .fl input:focus,html .tl input:focus,html .tl select:focus{border-color:var(--text)}
+html .fl>span{font-size:13px;font-weight:620;letter-spacing:0;text-transform:none;color:var(--sec)}
+/* dialogen */
+html .sheet{background:var(--panel);border-top:1px solid var(--line);border-radius:24px 24px 0 0}
+html .sheet-wrap{background:rgba(0,0,0,.6)}
+html .toast{border-radius:999px;font-weight:620}
+html .switch i{background:var(--panel2);border-color:var(--line)}
+/* THP Academy en THP Tools (geladen na deze stylesheet) */
+html .acm .card{border-radius:var(--r-card);box-shadow:none}
+html .acm .eyebrow,html .acm .eyebrow-accent{font-family:var(--body);font-size:13px;font-weight:550;letter-spacing:0;text-transform:none}
+html .acm .btn-primary,html .acm .btn-outline,html .acm .btn-ghost,html .ac-dlg .btn-primary,html .ac-dlg .btn-outline,html .acm .btn-sm{border-radius:999px;font-weight:620}
+html .acm .btn-outline,html .ac-dlg .btn-outline{border:1px solid var(--line-strong)}
+html .acm .badge{height:22px;border-radius:999px;font-size:11px;text-transform:none}
+html .acm .stat{border-radius:var(--r-tile)}
+html .acm .field{border-radius:var(--r-in);border-color:var(--line-in)}
+html .acm .tab[aria-selected=true]:after{height:1.5px}
+html .ac-dlg{border-radius:24px;background:var(--panel)}
+html .tl-pill{border-radius:999px;background:transparent;border:1px solid var(--line);color:var(--sec);font-weight:620}
+html .tl-ib{border-radius:999px}
+/* THP Lifestyle: THP Daily, THP Quotes, THP Insights rustiger en strakker */
+html .c-intro{display:none}
+html .c-today,html .c-quote{gap:8px;padding:18px;margin-bottom:10px;border-radius:var(--r-card);min-height:132px;justify-content:flex-start}
+html .c-today{background:radial-gradient(90% 120% at 12% 0%,var(--hi),transparent 55%),var(--panel)}
+html .c-today .eyebrow,html .c-quote .eyebrow{font-size:12.5px;font-weight:600;color:var(--mute)}
+html .c-title{font-size:22px;line-height:1.15;letter-spacing:-.03em;font-weight:600}
+html .c-snip{font-size:14.5px;line-height:1.5;color:var(--mute2)}
+html .c-quote blockquote{font-size:19px;line-height:1.28;letter-spacing:-.02em;font-weight:500}
+html .c-quote--hero,html[data-theme=dark] .c-quote--hero{min-height:188px;justify-content:space-between;padding:22px 20px;background:radial-gradient(90% 90% at 80% 0%,var(--hi),transparent 55%),var(--panel);color:var(--text);border:1px solid var(--line-strong)}
+html .c-quote--hero .eyebrow,html[data-theme=dark] .c-quote--hero .eyebrow{color:var(--mute)}
+html .c-quote--hero blockquote{font-size:25px;line-height:1.16;letter-spacing:-.03em}
+html .c-qli .li-tx b{font-weight:500;line-height:1.4;color:var(--text)}
+html .c-qli .li-tx small{margin-top:2px}
+html .c-foot{color:var(--mute)}
+html .chips.scroll{margin-bottom:14px}
+html #ltd .card{margin-bottom:10px}
+/* Widgetscherm (configurator van THP Widget) in dezelfde stijl */
+html .thpmw-app label,html .thpmw-app .thpmw-group h3{font:600 13px var(--body);letter-spacing:0;text-transform:none;color:var(--mute)}
+html .thpmw-app .thpmw-seg,html .thpmw-app .thpmw-row .thpmw-seg{border-radius:999px;background:var(--panel2)}
+html .thpmw-app .thpmw-seg button,html .thpmw-app .thpmw-row .thpmw-seg button{border-radius:999px;font-weight:600}
+html .thpmw-app .thpmw-btn2,html .thpmw-app .thpmw-ghost,html .thpmw-app .thpmw-copy{border-radius:999px;font-family:var(--body);font-weight:620}
+html .thpmw-app .thpmw-btn2{border:1px solid var(--line-strong)}
+html .thpmw-app .thpmw-list,html .thpmw-app .thpmw-how,html .thpmw-app .thpmw-card{border-radius:var(--r-card);border-color:var(--line)}
+html .thpmw-app .thpmw-stage{border-radius:var(--r-tile)}
+html .thpmw-app .thpmw-tag{border-radius:999px;text-transform:none;letter-spacing:0;padding:1px 7px}
