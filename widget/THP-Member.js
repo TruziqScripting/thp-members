@@ -92,7 +92,7 @@ const QUOTES = [
 ];
 const EPOCH = Date.UTC(2026, 11, 3) / 864e5; // 2026-12-03 = quote 1
 const THEME_NL = { "The Pulse": "De Pulse", "The Shock": "De Shock", "The Movement": "De Beweging", "The Inner War": "De Innerlijke Strijd", "The Evolution": "De Evolutie" };
-const TOOLS = ["map", "challenge", "moment", "trigger", "story", "daily"];
+const TOOLS = ["map", "challenge", "moment", "trigger", "shock", "story", "daily"];
 
 // ---------- options ----------
 function parseOptions(raw) {
@@ -128,10 +128,10 @@ const { BG, FG, SEC, MUTE, TRACK, CHIP } = palette(OPT.theme);
 
 // ---------- texts ----------
 const TEXT = {
-  en: { hi: "Hi", there: "there", member: "MEMBER", roles: { lid: "MEMBER", leader: "LEADER", admin: "ADMIN" }, academy: "THP TOOLS", academyW: "THP Tools", used: "used",
+  en: { hi: "Hi", there: "there", academy: "THP TOOLS", academyW: "THP Tools", used: "used",
         courses: "COURSES", coursesW: "Courses", lessons: "lessons",
         tools: "tools", entries: "entries", entry: "entry", streak: "day streak", next: "NEXT EVENT", noEvent: "No events planned",
-        pulse: "DAILY PULSE", toolNames: { map: "Mapping", challenge: "Challenges", moment: "Timeline", trigger: "Triggers", story: "Story", daily: "Daily" },
+        pulse: "DAILY PULSE", toolNames: { map: "Mapping", challenge: "Challenges", moment: "Timeline", trigger: "Triggers", shock: "Shock", story: "Story", daily: "Daily" },
         days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
         today: "Today", tomorrow: "Tomorrow", at: "", no: "No. ",
         noKey: "Set up your widget", noKeyLong: "Open the THP members app → Widget and tap Copy my script.",
@@ -142,10 +142,10 @@ const TEXT = {
         noTodos: "No open to-do's", more: " more", overdue: "overdue", checkTitle: "Today", checkTap: "Tap a habit to tick it on or off.",
         checked: "Ticked off ✓", unchecked: "Unticked", checkFail: "Couldn't update this habit. Is your key still active?", close: "Close", openApp: "Open THP app",
         preview: "Preview widget", offlineCheck: "No connection — try again when you're online." },
-  nl: { hi: "Hoi", there: "", member: "LID", roles: { lid: "LID", leader: "LEADER", admin: "ADMIN" }, academy: "THP TOOLS", academyW: "THP Tools", used: "gebruikt",
+  nl: { hi: "Hoi", there: "", academy: "THP TOOLS", academyW: "THP Tools", used: "gebruikt",
         courses: "COURSES", coursesW: "Courses", lessons: "lessen",
         tools: "tools", entries: "items", entry: "item", streak: "dagen op rij", next: "VOLGEND EVENT", noEvent: "Geen events gepland",
-        pulse: "DAILY PULSE", toolNames: { map: "Mapping", challenge: "Challenges", moment: "Tijdlijn", trigger: "Triggers", story: "Story", daily: "Dagelijks" },
+        pulse: "DAILY PULSE", toolNames: { map: "Mapping", challenge: "Challenges", moment: "Tijdlijn", trigger: "Triggers", shock: "Shock", story: "Story", daily: "Dagelijks" },
         days: ["zo", "ma", "di", "wo", "do", "vr", "za"], months: ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
         today: "Vandaag", tomorrow: "Morgen", at: "", no: "Nr. ",
         noKey: "Stel je widget in", noKeyLong: "Open de THP-ledenapp → Widget en tik op Kopieer mijn script.",
@@ -160,7 +160,7 @@ const TEXT = {
 const T = TEXT[OPT.lang];
 
 // ---------- data: read-only calls, cached for offline ----------
-// widget_progress(p_key) → { name, role, streak, counts: { tool: n }, next_event: { title, starts_at, location } | null } | null
+// widget_progress(p_key) → { name, streak, counts: { tool: n }, next_event: { title, starts_at, location } | null } | null
 // widget_today(p_key)    → { date, habits: [{ id, title, pillar, sort, done }], todos: [{ id, title, due_date, pillar, sort }] } | null
 // widget_check_habit(p_key, p_habit_id, p_done) → true | false   (only today's tick of one of your own habits)
 // null = the key is unknown or revoked.
@@ -368,7 +368,7 @@ function messageWidget(w, family, title, long) {
   if (family === "accessoryCircular") { const s = w.addStack(); s.layoutVertically(); s.centerAlignContent(); const r = s.addStack(); r.addSpacer(); addMark(r, 12, Color.white(), "dark"); r.addSpacer(); const b = s.addText("—"); b.font = Font.boldSystemFont(11); b.centerAlignText(); return w; }
   if (family === "accessoryRectangular") { const hs = w.addStack(); hs.centerAlignContent(); addMark(hs, 9, Color.white(), "dark"); hs.addSpacer(5); const a = hs.addText(title); a.font = Font.boldSystemFont(12); const b = w.addText(long); b.font = Font.systemFont(11); b.lineLimit = 2; b.minimumScaleFactor = 0.7; return w; }
   w.backgroundColor = BG; w.setPadding(15, 16, 14, 16);
-  header(w, family === "small", family === "small" ? "" : T.member);
+  header(w, family === "small", "");
   w.addSpacer();
   txt(w, title, 700, family === "small" ? 15 : 18, FG, 2);
   w.addSpacer(5);
@@ -391,7 +391,6 @@ function build(family, res) {
 
   const d = res.data || {}, p = progressOf(d), name = firstName(d.name), ev = d.next_event && d.next_event.title ? d.next_event : null;
   const hello = T.hi + (name ? ", " + name : T.there ? " " + T.there : "");
-  const role = (T.roles[d.role] || (d.role ? String(d.role).toUpperCase() : T.member));
   const streak = typeof d.streak === "number" && d.streak > 0 ? d.streak : 0;
   const status = res.offline ? T.offline + ago(res.at) : "";
   const q = quoteToday(), cr = coursesOf(d);
@@ -407,7 +406,7 @@ function build(family, res) {
   if (family === "accessoryRectangular") {
     const hs = w.addStack(); hs.centerAlignContent(); addMark(hs, 9, Color.white(), "dark"); hs.addSpacer(5);
     const a = hs.addText(hello); a.font = Font.boldSystemFont(12); a.lineLimit = 1;
-    const b = w.addText(T.academyW + " " + p.pct + "%" + (cr ? " · " + T.coursesW + " " + cr.done + "/" + cr.total : " · " + p.used + "/6 " + T.used)); b.font = Font.systemFont(11); b.lineLimit = 1; b.minimumScaleFactor = 0.8;
+    const b = w.addText(T.academyW + " " + p.pct + "%" + (cr ? " · " + T.coursesW + " " + cr.done + "/" + cr.total : " · " + p.used + "/" + TOOLS.length + " " + T.used)); b.font = Font.systemFont(11); b.lineLimit = 1; b.minimumScaleFactor = 0.8;
     const c = w.addText(ev ? eventWhen(ev.starts_at, true) + " " + ev.title : q.text); c.font = Font.systemFont(11); c.lineLimit = ev ? 1 : 2; c.minimumScaleFactor = 0.7;
     return w;
   }
@@ -424,7 +423,7 @@ function build(family, res) {
     w.addSpacer(2);
     const r = w.addStack(); r.bottomAlignContent();
     txt(r, p.pct + "%", 700, 30, FG, 1); r.addSpacer(5);
-    const rl = r.addStack(); rl.layoutVertically(); txt(rl, T.academy, 600, 9, MUTE, 1); txt(rl, p.used + "/6 " + T.used, 600, 9, MUTE, 1); rl.addSpacer(4);
+    const rl = r.addStack(); rl.layoutVertically(); txt(rl, T.academy, 600, 9, MUTE, 1); txt(rl, p.used + "/" + TOOLS.length + " " + T.used, 600, 9, MUTE, 1); rl.addSpacer(4);
     w.addSpacer(5);
     bar(w, 140, p.pct, 5);
     w.addSpacer();
@@ -435,7 +434,7 @@ function build(family, res) {
     return w;
   }
 
-  header(w, false, role);
+  header(w, false, "");
   w.addSpacer(large ? 12 : 8);
 
   if (!large) {
@@ -444,7 +443,7 @@ function build(family, res) {
     txt(L, hello, 700, 15, FG, 1);
     const pr = L.addStack(); pr.bottomAlignContent();
     txt(pr, p.pct + "%", 700, 30, FG, 1); pr.addSpacer(5);
-    const pl = pr.addStack(); pl.layoutVertically(); txt(pl, T.academy, 600, 9, MUTE, 1); txt(pl, p.used + "/6 " + T.used, 600, 9, MUTE, 1); pl.addSpacer(5);
+    const pl = pr.addStack(); pl.layoutVertically(); txt(pl, T.academy, 600, 9, MUTE, 1); txt(pl, p.used + "/" + TOOLS.length + " " + T.used, 600, 9, MUTE, 1); pl.addSpacer(5);
     L.addSpacer(4); bar(L, 136, p.pct, 5);
     L.addSpacer(5);
     if (cr) txt(L, coursesLine(cr), 600, 10, SEC, 1); else txt(L, streak ? streak + " " + T.streak : p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, SEC, 1);
@@ -477,12 +476,12 @@ function build(family, res) {
   const ar = w.addStack(); ar.bottomAlignContent();
   txt(ar, p.pct + "%", 700, 34, FG, 1); ar.addSpacer(7);
   const al = ar.addStack(); al.layoutVertically(); txt(al, T.academy, 600, 10, MUTE, 1);
-  txt(al, p.used + "/6 " + T.used + " · " + p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, MUTE, 1); al.addSpacer(6);
+  txt(al, p.used + "/" + TOOLS.length + " " + T.used + " · " + p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, MUTE, 1); al.addSpacer(6);
   w.addSpacer(5);
   bar(w, 330, p.pct, 6);
   w.addSpacer(8);
   const grid = w.addStack(); grid.layoutHorizontally();
-  [TOOLS.slice(0, 3), TOOLS.slice(3)].forEach((col, ci) => {
+  [TOOLS.slice(0, 4), TOOLS.slice(4)].forEach((col, ci) => {
     const c = grid.addStack(); c.layoutVertically(); c.size = new Size(157, 0); c.spacing = 3;
     col.forEach(t => {
       const r = c.addStack(); r.centerAlignContent();
@@ -579,7 +578,7 @@ function buildCombo(w, res, d, p, hello, streak, ev, status) {
   w.addSpacer(6);
   const ar = w.addStack(); ar.bottomAlignContent();
   txt(ar, p.pct + "%", 700, 24, FG, 1); ar.addSpacer(6);
-  const cr = coursesOf(d), al = ar.addStack(); al.layoutVertically(); txt(al, T.academy, 600, 9, MUTE, 1); txt(al, p.used + "/6 " + T.used, 600, 9, MUTE, 1);
+  const cr = coursesOf(d), al = ar.addStack(); al.layoutVertically(); txt(al, T.academy, 600, 9, MUTE, 1); txt(al, p.used + "/" + TOOLS.length + " " + T.used, 600, 9, MUTE, 1);
   if (cr) txt(al, T.coursesW + " " + cr.done + "/" + cr.total, 600, 9, FG, 1);
   al.addSpacer(4);
   ar.addSpacer();
