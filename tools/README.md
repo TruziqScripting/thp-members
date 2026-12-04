@@ -1,9 +1,9 @@
 # THP Tools: Habit tracker, To do en Notes (THP Members)
 
-THP Academy bestaat uit **Courses** en **THP Tools**. THP Tools = de zes Academy-tools plus deze drie.
+THP Academy bestaat uit **Courses** en **THP Tools**. THP Tools = de zeven Academy-tools plus deze drie.
 
 ## Routes en laden (op v7)
-- `#/academy` (app.js, v7): Courses + THP Tools. `#/academy/tools`: de 6 Academy-tools (`academy/thpm-academy.js`) met daaronder "Persoonlijk": Habit tracker, To do en Notes.
+- `#/academy` (app.js, v7): Courses + THP Tools. `#/academy/tools`: de 7 Academy-tools (`academy/thpm-academy.js`) met daaronder "Persoonlijk": Habit tracker, To do en Notes.
 - Die drie openen in de host-slots `#/a/habits`, `#/a/todo[/lists]`, `#/a/notes[/<id|new>]`. `addons.js` geeft de slots `src: 'tools/thpm-tools.js?v=1'`; de module laadt lazy `tools/tools.css` en `tools/progress.js`.
 - `#/a/tools` (oude Home-tegel) stuurt door naar `#/academy/tools`.
 - `thp-tools` (`THPM_ADDONS`, `placement: 'tools'`) is dezelfde module met eigen hub (3 tegels met voortgangsregel) en routes onder `ctx.base`, voor andere hosts zoals het Command Center.
@@ -52,6 +52,9 @@ await THPM.toolsProgress(sb) // → {
 Zit in de Academy-bundel (`academy/academy.min.js`, route `#/academy/shock[/<id>]`), opslag `member_academy_entries` met `tool = 'shock'`.
 **Schema-behoefte:** `member_academy_entries_tool_check` laat `'shock'` nog niet toe (zie de README van de Academy-add-on voor de SQL). Tot THP Database dat aanpast, bewaart `academy/thpm-academy.js` die rijen lokaal en synct de rest normaal.
 Voortgang telt de tool via de slot `academy-shock` (blok onderaan `addons.js`).
+
+## Pijlers
+Keuze en filter in Habits, To do en Notes: alleen **Academy, Lifestyle, Movement** (`PILLARS` in `thpm-tools.js`). THP Apparel is mode en merchandise, geen ontwikkelpijler (kb_docs `pillars-overview`, `pillar-apparel`). Een bestaand item met pijler Apparel houdt die waarde: in het bewerkblad staat hij als huidige optie, zodat opslaan hem niet wist; voor nieuwe items en als filter wordt hij niet aangeboden. De DB-check (`*_pillar_check`) staat Apparel nog toe; `test/fake-supabase.js` volgt die. Test: `test/pillar-test.js`.
 
 ## Kleuren
 Alleen zwart-wit: `--text`/`--bg` en neutralen `--panel`/`--line`; geen `--accent`, `--danger` of off-white (#F5F3EE/#E9E6DF). Fallback-dialoog: #000/#FFF/#F2F2F2/#1C1C1C.

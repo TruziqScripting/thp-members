@@ -10,6 +10,7 @@ for f in *.js academy/*.js tools/*.js widget/*.js test/*.js; do node --check "$f
 echo "· THP Tools";            node test/tools-test.js
 echo "· Eigen rijen (admin ziet geen habits van anderen)"; node test/own-test.js | tail -1
 echo "· Kaarten v2 (THP Academy › THP Tools)"; node test/cards-test.js | tail -1
+echo "· Pijlers zonder Apparel (nieuwe items), oude waarde blijft"; node test/pillar-test.js | tail -1
 echo "· Geen zichtbare versielabels"; node test/novis-test.js
 echo "· Compacte THP Tools (lijstrijen, tikvlakken, CRUD 7 tools)"; node test/compact-test.js | tail -1
 W=/workspace/thp-member-widget
