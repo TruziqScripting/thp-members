@@ -4,5 +4,5 @@ window.THP_CONFIG = {
   supabaseKey: 'sb_publishable_JiKTqi1h-CSCGFnQT-OyeQ_WZn5I3C2',
   pulseWidget: 'https://truziqscripting.github.io/thp-command-center/widget/quote.html?bare&size=medium&lang=nl',
   adminUrl: 'https://truziqscripting.github.io/thp-command-center/',
-  version: '22'
+  version: '23'
 };
