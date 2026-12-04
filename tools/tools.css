@@ -3,8 +3,7 @@
 .tl .hub-grid{grid-auto-rows:1fr}
 .tl .hub-tile:not(.wide){min-height:118px;justify-content:flex-start}
 .tl .ht-tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tl .hub-tile{transition:transform .15s ease,box-shadow .15s ease;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-@media (hover:hover){.tl .hub-tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.12)}}
+.tl .hub-tile{transition:transform .2s var(--ease),border-color .2s var(--ease);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .tl .hub-tile:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){.tl .hub-tile{transition:none}.tl .hub-tile:hover,.tl .hub-tile:active{transform:none}}
 
@@ -14,7 +13,7 @@
 .tl-pill{flex:none;height:22px;padding:0 8px;border-radius:99px;background:var(--panel2);color:var(--sec);font-size:11px;font-weight:800;line-height:22px}
 .tl-ib{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--sec);flex:none}
 .tl-ib:active,.tl-ib.on{background:var(--panel2);color:var(--text)}.tl-ib:disabled{opacity:.3}
-.tl select,.tl-sheet select,.tl input:not([type=checkbox]),.tl-sheet input:not([type=checkbox]){min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:16px;outline:none;min-width:0;-webkit-appearance:none;appearance:none}
+.tl select,.tl-sheet select,.tl input:not([type=checkbox]),.tl-sheet input:not([type=checkbox]){min-height:44px;padding:0 12px;border-radius:var(--r-in);border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:16px;outline:none;min-width:0;-webkit-appearance:none;appearance:none}
 .tl select,.tl-sheet select{padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 .tl input[type=date],.tl-sheet input[type=date]{display:block;width:100%;line-height:44px}   /* iOS Safari/PWA: anders klapt een leeg datumveld in */
 .tl input[type=date]::-webkit-date-and-time-value,.tl-sheet input[type=date]::-webkit-date-and-time-value{text-align:left}
@@ -69,7 +68,7 @@
 @media (prefers-reduced-motion:reduce){.tl-ck i{transition:none}}
 /* Compact (leden v16): Persoonlijk als iOS-lijsten. Alle rijen even hoog (58px), titel + één sub-regel met ellips, tikvlakken ≥44px.
    Habits: rij = vinkje vandaag + naam/reeks + 7 weekstipjes; eerdere dagen afvinken in het blad (tik op de naam). Alleen zwart-wit. */
-.tl .list{margin:0 0 12px;border-radius:14px}
+.tl .list{margin:0 0 12px;border-radius:var(--r-card)}
 .tl .list>.li{height:58px;min-height:58px;padding:0 14px;gap:10px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color .15s ease,box-shadow .15s ease}
 .tl .list>.li .li-tx{align-self:stretch;justify-content:center;min-width:0;padding:0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .tl .list>.li .li-tx b{font-size:15px;line-height:1.25;font-weight:700}
@@ -86,7 +85,7 @@
 .tl-dots{display:grid;grid-template-columns:repeat(7,7px);gap:3px;flex:none}
 .tl-dots i{width:7px;height:7px;border-radius:2px;background:var(--line)}
 .tl-dots i.on{background:var(--text)}.tl-dots i.now{box-shadow:0 0 0 1.5px var(--bg),0 0 0 2.5px var(--text)}.tl-dots i.fut{opacity:.35}
-.tl-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tl-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
 .tl-kpis>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px}.tl-kpis>div+div{border-left:1px solid var(--line)}
 .tl-kpis b{font-family:var(--display);font-weight:600;font-size:22px;line-height:1.1}
 .tl-kpis small{font-size:11.5px;font-weight:700;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -99,8 +98,8 @@
 .tl-more{display:none;flex:1 1 100%;gap:8px}.tl-more input[type=date],.tl-more select{width:100%;min-width:0}
 .tl-add2:has(input[name=title]:not(:placeholder-shown)) .tl-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}   /* deadline en prioriteit naast elkaar, pijler eronder: past op 390px */
 .tl-more select[name=pillar]{grid-column:1/-1}
-.tl-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;margin:0 0 8px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
-.tl-seg button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;border:0;border-radius:10px;background:none;color:var(--sec);font:inherit;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation;transition:transform .15s ease}
+.tl-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;margin:0 0 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.tl-seg button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;border:0;border-radius:999px;background:none;color:var(--sec);font:inherit;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation;transition:transform .15s var(--ease)}
 .tl-seg button small{font-weight:700;color:var(--mute)}
 .tl-seg button.on{background:var(--text);color:var(--bg)}.tl-seg button.on small{color:inherit;opacity:.75}
 .tl .chips.scroll{margin-bottom:8px}

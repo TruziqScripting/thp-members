@@ -2,17 +2,17 @@
 .acm input,.acm select,.acm textarea,.ac-dlg input,.ac-dlg select,.ac-dlg textarea,.acm button,.ac-dlg button{font:inherit}
 .acm,.ac-dlg{--accent-text:var(--text);--accent2:var(--mute);--accent-soft:rgba(128,128,128,.16);--accent-line:var(--mute)}
 .acm .page-head{margin-bottom:12px}.acm .h1{margin:2px 0 0}
-.acm .eyebrow,.acm .eyebrow-accent,.ac-dlg .eyebrow-accent{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:600;text-transform:uppercase;font-size:12px;letter-spacing:.04em;color:var(--mute)}
+.acm .eyebrow,.acm .eyebrow-accent,.ac-dlg .eyebrow-accent{display:inline-flex;align-items:center;gap:6px;font-family:var(--body);font-weight:550;text-transform:none;font-size:13px;letter-spacing:0;color:var(--mute)}
 .acm .eyebrow-accent,.ac-dlg .eyebrow-accent{color:var(--text)}.acm .eyebrow .ic{width:13px;height:13px}
 .acm .h2,.ac-dlg .h2{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px;margin:0}
 .acm .hint{font-size:12.5px;color:var(--mute)}
-.acm .card{border-radius:12px}.acm .card-pad{padding:18px}.acm .card+.card,.acm .card+section,.acm .tabs+.card{margin-top:10px}
+.acm .card{border-radius:var(--r-card)}.acm .card-pad{padding:18px}.acm .card+.card,.acm .card+section,.acm .tabs+.card{margin-top:10px}
 .acm .empty{display:block;border:0;padding:18px 8px;font-size:13px}
-.acm .btn-primary,.acm .btn-outline,.acm .btn-ghost,.ac-dlg .btn-primary,.ac-dlg .btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;height:38px;padding:0 15px;border-radius:10px;font-weight:600;font-size:13.5px;cursor:pointer}
-.acm .btn-sm{height:30px;padding:0 10px;font-size:12px;border-radius:8px}.acm .btn-sm.sq{width:30px;padding:0}
+.acm .btn-primary,.acm .btn-outline,.acm .btn-ghost,.ac-dlg .btn-primary,.ac-dlg .btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;height:38px;padding:0 15px;border-radius:999px;font-weight:600;font-size:13.5px;cursor:pointer}
+.acm .btn-sm{height:30px;padding:0 10px;font-size:12px;border-radius:999px}.acm .btn-sm.sq{width:30px;padding:0}
 .acm .btn-row{display:flex;gap:8px;align-items:center;margin-top:16px}.acm .btn-row.wrap{flex-wrap:wrap}
 .acm .ic{width:16px;height:16px}
-.acm .badge{height:20px;padding:0 7px;border-radius:4px;border:1px solid var(--line);background:none;color:var(--mute);font-size:10.5px;font-weight:700}
+.acm .badge{height:20px;padding:0 7px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);font-size:10.5px;font-weight:700}
 .acm .badge-accent{background:var(--text);border-color:var(--text);color:var(--bg)}.acm .badge-white{border-color:var(--sec);color:var(--text)}
 .acm .chip{height:44px;padding:0 14px;font-size:13px;gap:6px;flex:none}.acm .chip small{color:var(--mute)}
 .acm .chip[aria-selected=true]{background:var(--text);border-color:var(--text);color:var(--bg)}.acm .chip[aria-selected=true] small{color:inherit}
@@ -20,24 +20,24 @@
 .acm .tab{position:relative;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;height:44px;padding:0 12px;font-size:13px;font-weight:600;color:var(--mute)}
 .acm .tab small{font-size:11px;padding:0 6px;border-radius:99px;background:var(--panel2)}
 .acm .tab[aria-selected=true]{color:var(--text)}.acm .tab[aria-selected=true]:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text)}
-.acm .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.acm .stat{padding:16px;border-radius:12px}
+.acm .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.acm .stat{padding:16px;border-radius:var(--r-tile)}
 .acm .stat-n{font-family:var(--display);font-weight:700;font-size:34px;line-height:1.1;margin:10px 0 2px}
 .acm .row-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.acm .ri-main{flex:1;min-width:0}.acm .ri-t{font-weight:600}
 .acm .ri-main .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acm .ns-h{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:600;font-size:15px;margin-bottom:10px}.acm .ns-h small{font-size:12px;color:var(--mute)}
-.acm .field{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mute)}
-.acm .icon-btn,.ac-dlg .icon-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;color:var(--text)}
-.ac-dlg{width:min(560px,94vw);max-height:90vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--text)}
+.acm .field{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:var(--r-in);border:1px solid var(--line);background:var(--bg);color:var(--mute)}
+.acm .icon-btn,.ac-dlg .icon-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:999px;color:var(--text)}
+.ac-dlg{width:min(560px,94vw);max-height:90vh;padding:0;border:1px solid var(--line);border-radius:24px;background:var(--bg);color:var(--text)}
 .ac-dlg::backdrop{background:rgba(0,0,0,.45)}.ac-dlg form{padding:18px;display:flex;flex-direction:column;gap:14px}
 .ac-dlg .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.ac-dlg .ic{width:18px;height:18px}
 .ac-dlg .fields{display:flex;flex-direction:column;gap:12px}.ac-dlg .form-acts{display:flex;gap:8px;align-items:center}
 .ac-dlg label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--sec)}
-.ac-dlg input,.ac-dlg select,.ac-dlg textarea{min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:9px 12px;font-size:16px;color:var(--text)}
+.ac-dlg input,.ac-dlg select,.ac-dlg textarea{min-height:44px;border-radius:var(--r-in);border:1px solid var(--line);background:var(--bg);padding:9px 12px;font-size:16px;color:var(--text)}
 .ac-dlg textarea{min-height:80px;resize:vertical}.ac-dlg .ac-ck{display:inline-flex}
 /* Tegels in de Academy-hub: zie academy.css (.ac-hub/.ac-card, kaarten v2); hier geen eigen hoogte meer (die won van .ac-card).*/
 /* Compact (leden v16): knoppen in de tools ≥44px, druk = scale(.98), hover (muis) = licht omhoog; dialogen met veilige marges (iOS). */
 .acm .btn-primary,.acm .btn-outline,.acm .btn-ghost,.ac-dlg .btn-primary,.ac-dlg .btn-outline{height:44px;transition:transform .15s ease}
-.acm .btn-sm{height:44px;padding:0 12px;font-size:13px;border-radius:10px}.acm .btn-sm.sq{width:44px}
+.acm .btn-sm{height:44px;padding:0 12px;font-size:13px;border-radius:999px}.acm .btn-sm.sq{width:44px}
 .acm :is(.btn-primary,.btn-outline,.btn-ghost,.chip,.tab):active,.ac-dlg :is(.btn-primary,.btn-outline):active{transform:scale(.98)}
 @media (hover:hover) and (pointer:fine){.acm :is(.btn-primary,.btn-outline):hover{transform:translateY(-1px)}}
 .acm .empty{text-align:center;color:var(--mute)}
@@ -45,6 +45,6 @@
 @media (prefers-reduced-motion:reduce){.acm :is(.btn-primary,.btn-outline,.btn-ghost,.chip,.tab),.ac-dlg :is(.btn-primary,.btn-outline){transition:none}.acm :is(.btn-primary,.btn-outline,.btn-ghost,.chip,.tab):active,.acm :is(.btn-primary,.btn-outline):hover{transform:none}}
 .acm .field{height:44px}.acm .field input{align-self:stretch;height:auto;min-height:44px;color:var(--text)}
 /* Strakker (leden v19): terugknop en titel op dezelfde plek als in Persoonlijk (host-regel .app-back geldt); lege staten als rustig paneel, gelijk in Academy en Persoonlijk */
-.acm .empty,.tl .empty,.tl .empty.sm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:58px;margin:0 0 12px;padding:20px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--mute);font-size:13px;line-height:1.4;text-align:center}
+.acm .empty,.tl .empty,.tl .empty.sm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:58px;margin:0 0 12px;padding:20px 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);color:var(--mute);font-size:13px;line-height:1.4;text-align:center}
 .acm .empty b,.tl .empty b{color:var(--text);font-size:14px}
 .tl .empty .empty-ic{width:24px;height:24px;color:var(--mute)}
