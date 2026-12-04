@@ -5,7 +5,9 @@
 (() => {
 'use strict';
 const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '23';
-const PILLARS = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
+const PILLARS = ['Academy', 'Lifestyle', 'Movement'];   // Apparel is mode/merch, geen ontwikkelpijler: niet meer aangeboden
+/* Keuzelijst pijler: alleen PILLARS; een bestaande andere waarde (bijv. oud 'Apparel') blijft als huidige optie staan, zodat opslaan hem niet stil wist */
+const pilOpts = v => (v && !PILLARS.includes(v) ? [...PILLARS, v] : PILLARS);
 const I = {
   habit: '<path d="M12 21a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/><path d="m8.5 13 2.5 2.5 4.5-5"/><path d="M12 5V3"/>',
   todo: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',
@@ -35,7 +37,7 @@ const head = (t, extra = '', up) => SLOT ? (up ? back(up[0], up[1]) + `<div clas
   : back(up ? up[0] : B, up ? up[1] : BL) + `<div class="tl-head"><h1 class="h1">${t}</h1>${extra}</div>`;
 const pill = p => p ? `<span class="tl-pill">${esc(p)}</span>` : '';
 const opts = (list, v) => list.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v == null ? '' : v) ? ' selected' : ''}>${esc(t)}</option>`).join('');
-const pillSel = v => `<label class="fl"><span>Pijler</span><select name="pillar"><option value="">Geen</option>${PILLARS.map(p => `<option${p === v ? ' selected' : ''}>${p}</option>`).join('')}</select></label>`;
+const pillSel = v => `<label class="fl"><span>Pijler</span><select name="pillar"><option value="">Geen</option>${pilOpts(v).map(p => `<option${p === v ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>`;
 const field = (lbl, name, v, a = '') => `<label class="fl"><span>${lbl}</span><input name="${name}" value="${esc(v == null ? '' : v)}" ${a}></label>`;
 
 /* bottom sheet met formulier → Promise<object | 'del' | null>; del = naam van het item (bevestigen via ask) */
@@ -240,7 +242,7 @@ function vNote(id) {
   el.innerHTML = back(R('notes'), 'Notes') + `<div class="tl-ed"><div class="tl-edbar"><span class="mute small" data-st></span>
       <button class="tl-ib${n.pinned ? ' on' : ''}" data-a="npin" aria-label="Vastzetten">${ic('pin')}</button><button class="tl-ib" data-a="ndel" aria-label="Verwijderen">${ic('trash')}</button></div>
     <input class="tl-nt" data-f="nt" maxlength="200" placeholder="Titel" value="${esc(n.title)}" aria-label="Titel">
-    <div class="tl-meta"><select data-f="npil" aria-label="Pijler">${opts([['', 'Pijler'], ...PILLARS.map(p => [p, p])], n.pillar)}</select><div class="tl-tags" data-tags>${tagsHtml(n)}</div></div>
+    <div class="tl-meta"><select data-f="npil" aria-label="Pijler">${opts([['', 'Pijler'], ...pilOpts(n.pillar).map(p => [p, p])], n.pillar)}</select><div class="tl-tags" data-tags>${tagsHtml(n)}</div></div>
     <textarea class="tl-nb" data-f="nb" maxlength="20000" placeholder="Schrijf je note" aria-label="Note">${esc(n.body)}</textarea></div>`;
   const ta = el.querySelector('.tl-nb'); grow(ta); if (!n.id) el.querySelector('.tl-nt').focus();
 }
