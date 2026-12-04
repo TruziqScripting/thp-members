@@ -5,7 +5,7 @@
 window.THPM_FEED = ctx => {
 const { sb, S, $, q, esc, ic, empty, backBtn, sheet, toast, go, names, nm, isAdmin, timeAgo, hhmm, text, live, debounce, fmtDate, initials, bodyText, CLEAN } = ctx;
 const mt = parts => parts.filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');   // metaregel zonder scheidingstekens (CSS .mt)
-const PILL = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
+const PILL = ['Academy', 'Lifestyle', 'Movement'];
 const pinnedOf = p => !!(p.announcement || p.is_announcement || p.pinned);
 const FD_LINK = /^(https:\/\/\S+|\.?\/?#\/[\w\/-]*)$/;
 function fdParse(body) {

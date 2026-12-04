@@ -12,7 +12,7 @@ Trigger `on_auth_user_created` maakt de rij in `profiles` (role `lid`).
 
 | Bron | Lezen | Schrijven |
 |---|---|---|
-| `profiles` | `id, display_name, avatar_url, role, pillars, membership, membership_until, created_at` (eigen rij) | `display_name`, `pillars` (alleen Academy/Lifestyle/Movement/Apparel). Rol en membership kan een lid niet wijzigen (trigger `private.profiles_guard`) |
+| `profiles` | `id, display_name, avatar_url, role, pillars, membership, membership_until, created_at` (eigen rij) | `display_name`, `pillars` (Academy, Lifestyle en Movement; een bestaande waarde Apparel blijft bewaard, Apparel is mode en merchandise en geen leerpijler). Rol en membership kan een lid niet wijzigen (trigger `private.profiles_guard`) |
 | `auth.users.user_metadata` | `display_name` (kopie), oude `pillars` worden bij het laden eenmalig naar `profiles.pillars` gezet en daarna gewist | `display_name` |
 | `deletion_requests` | eigen verzoek (`requested_at`) | insert eigen rij bij Account verwijderen |
 | `member_academy_entries` | `tool, updated_at` waar `deleted = false` | niets — Academy-module van THP Tools |

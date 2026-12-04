@@ -9,7 +9,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = { user: null, profile: null, booted: false };
-const PILLARS = ['Academy', 'Lifestyle', 'Movement', 'Apparel'];
+const PILLARS = ['Academy', 'Lifestyle', 'Movement'];   // leerpijlers; Apparel is mode en merchandise (website), geen pijler meer
+const LEGACY_PILLAR = 'Apparel';   // bestaande profielwaarde blijft bewaard en leesbaar
+const pillarChoices = sel => sel.has(LEGACY_PILLAR) ? PILLARS.concat(LEGACY_PILLAR) : PILLARS;
 const RANK = { lid: 0, member: 0, leader: 1, admin: 2 };
 const PCOLS = 'id,display_name,avatar_url,role,pillars,membership,membership_until,created_at';
 const MISSING = ['PGRST205', '42P01', 'PGRST202', '42883'];
@@ -46,6 +48,7 @@ const P = {
   chat: '<path d="M4 5.5h16v11H9l-5 4z"/>', tools: '<path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/>',
   habit: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/><path d="m8.5 12 2.5 2.5 4.5-5"/>', check: '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m8 12.2 2.8 2.8L16 9.5"/>',
   notes: '<path d="M6 3.5h8.5L19 8v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M14 3.5V8h5M8.5 12.5h7M8.5 16h5"/>',
+  apparel: '<path d="M8.5 3 12 5.5 15.5 3l5.5 3.2-2.2 4.6H16V21H8V10.8H5.2L3 6.2z"/>',
   leaf: '<path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19 13 11"/>', run: '<circle cx="14" cy="4.5" r="1.8"/><path d="m6 20 3.5-5 3 2V12l-3-2-3 2.5M12.5 10l2.5 3h4"/>',
   heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>', comment: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z"/>',
   send: '<path d="M4 12 20 4l-6 16-2.5-6.5z"/><path d="m11.5 13.5 3-3"/>', more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
@@ -91,7 +94,7 @@ async function loadProfile() {
   S.profile = r.data || null;
   const old = meta().pillars;
   if (S.profile && Array.isArray(old)) {
-    const pl = old.filter(x => PILLARS.includes(x));
+    const pl = old.filter(x => PILLARS.includes(x) || x === LEGACY_PILLAR);
     if (!S.profile.pillars || !S.profile.pillars.length) { const u = await q(sb.from('profiles').update({ pillars: pl }).eq('id', S.user.id).select(PCOLS).maybeSingle()); if (u.data) S.profile = u.data; }
     const c = await sb.auth.updateUser({ data: { pillars: null } }); if (!c.error) S.user = c.data.user;
   }
@@ -370,7 +373,7 @@ function viewOnboarding(el) {
     <h1 class="h1">Welkom</h1>
     <form class="card form" id="fOn" novalidate>
       <label class="fl"><span>Naam</span><input name="name" maxlength="60" autocomplete="given-name" required value="${esc(nameOf())}"></label>
-      <div class="fl"><span>Pijlers</span><div class="chips" id="pl">${PILLARS.map(p => `<button type="button" class="chip${sel.has(p) ? ' on' : ''}" data-p="${p}">${p}</button>`).join('')}</div></div>
+      <div class="fl"><span>Pijlers</span><div class="chips" id="pl">${pillarChoices(sel).map(p => `<button type="button" class="chip${sel.has(p) ? ' on' : ''}" data-p="${p}">${p}</button>`).join('')}</div></div>
       <button class="btn btn-primary btn-block" type="submit">Start</button><p class="err" hidden></p></form>`;
   $('#pl', el).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; b.classList.toggle('on'); sel.has(b.dataset.p) ? sel.delete(b.dataset.p) : sel.add(b.dataset.p); };
   const f = $('#fOn', el);
@@ -385,7 +388,7 @@ function viewOnboarding(el) {
   };
 }
 async function saveProfile({ name, pillars }) {
-  const row = {}; if (name != null) row.display_name = name; if (pillars) row.pillars = pillars.filter(x => PILLARS.includes(x));
+  const row = {}; if (name != null) row.display_name = name; if (pillars) row.pillars = pillars.filter(x => PILLARS.includes(x) || x === LEGACY_PILLAR);
   const r = await q(sb.from('profiles').update(row).eq('id', S.user.id).select(PCOLS).maybeSingle());
   if (r.error || !r.data) { console.warn('profile', r.error); return false; }
   S.profile = r.data;
@@ -398,7 +401,7 @@ async function viewHome(el) {
   const hr = new Date().getHours(), greet = hr < 6 ? 'Goedenacht' : hr < 12 ? 'Goedemorgen' : hr < 18 ? 'Goedemiddag' : 'Goedenavond';
   const tiles = THPM_ADDONS.filter(a => a.placement === 'home' || a.home);
   el.innerHTML = `<div class="hub-head"><div><span class="eyebrow">${esc(fmtDate(Date.now(), { weekday: 'long', day: 'numeric', month: 'long' }))}</span><h1 class="h1">${greet}, ${esc(nameOf().split(' ')[0])}</h1></div>${roleOf() !== 'lid' ? `<span class="badge">${esc(roleOf())}</span>` : ''}</div><div id="hc"></div>
-    <div class="thp-grid">${tiles.map(a => `<a class="thp-tile${a.wide ? ' thp-tile--wide' : ''}" href="${a.route || '#/a/' + a.id}" data-id="${a.id}"><span class="thp-tile__icon">${ic(a.icon)}</span><span class="thp-tile__label">${esc(a.name)}</span><span class="thp-tile__sub" data-line></span></a>`).join('')}
+    <div class="thp-grid">${tiles.map(a => `<a class="thp-tile${a.wide ? ' thp-tile--wide' : ''}" href="${a.route || '#/a/' + a.id}"${a.ext ? ' target="_blank" rel="noopener"' : ''} data-id="${a.id}"><span class="thp-tile__icon">${ic(a.icon)}</span><span class="thp-tile__label">${esc(a.name)}</span><span class="thp-tile__sub" data-line></span></a>`).join('')}
     ${RANK[roleOf()] >= 2 ? `<a class="thp-tile" href="${C.adminUrl}" target="_blank" rel="noopener"><span class="thp-tile__icon">${ic('shield')}</span><span class="thp-tile__label">Command Center</span><span class="thp-tile__sub">Admin</span></a>` : ''}</div>`;
   (async () => { const [cr, lr, pr] = await Promise.all([q(sb.from('courses').select('id,slug,title').order('sort')), q(sb.from('course_lessons').select('id,course_id,title,sort').order('sort')), q(sb.from('course_progress').select('lesson_id,completed_at').eq('member_id', S.user.id))]);
     if (cr.error || lr.error || pr.error) return; const hc = $('#hc', el); if (hc) hc.innerHTML = contHtml(findContinue(cr.data || [], lr.data || [], pr.data || [])); })().catch(() => {});
@@ -870,7 +873,7 @@ async function viewProfile(el) {
   el.innerHTML = `<div class="prof-head"><span class="avatar lg">${esc(initials(nameOf()))}</span><div><h1 class="h1">${esc(nameOf())}</h1><span class="mute">${esc(S.user.email || '')}</span></div><span class="badge">${esc(roleOf())}</span></div>
     <form class="card form" id="fP" novalidate>
       <label class="fl"><span>Naam</span><input name="name" maxlength="60" value="${esc(nameOf())}"></label>
-      <div class="fl"><span>Pijlers</span><div class="chips" id="pp">${PILLARS.map(p => `<button type="button" class="chip${sel.has(p) ? ' on' : ''}" data-p="${p}">${p}</button>`).join('')}</div></div>
+      <div class="fl"><span>Pijlers</span><div class="chips" id="pp">${pillarChoices(sel).map(p => `<button type="button" class="chip${sel.has(p) ? ' on' : ''}" data-p="${p}">${p}</button>`).join('')}</div></div>
       <button class="btn btn-primary btn-block" type="submit">Opslaan</button></form>
     <div class="sec">Lidmaatschap</div>
     <div class="list"><div class="li"><span class="li-ic">${ic('shield')}</span><span class="li-tx"><b>${esc(memTxt)}</b></span><span class="badge${paid ? '' : ' soft'}">${paid ? 'Paid' : 'Free'}</span></div></div>
