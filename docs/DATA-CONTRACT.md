@@ -50,7 +50,7 @@ Trigger `on_auth_user_created` maakt de rij in `profiles` (role `lid`).
 | `course_progress` | `lesson_id, completed_at` (eigen) | "Markeer als gedaan": insert `{ member_id, lesson_id }`; nogmaals tikken: delete eigen rij |
 | Storage `course-media` (privé) | `file_path` → `createSignedUrl(path, 3600)`; video/audio/afbeelding inline, anders een knop | admin |
 
-Routes: `#/academy` (hub: Courses + THP Tools), `#/academy/courses[/<slug>[/<lesson-id>]]` (app; ook add-on `courses`), `#/academy/tools` (Academy-module van THP Tools met de zes tools; daaronder Persoonlijk: Habit tracker, To do, Notes → `#/a/habits|todo|notes`).
+Routes: `#/academy` (hub: Courses + THP Tools), `#/academy/courses[/<slug>[/<lesson-id>]]` (app; ook add-on `courses`), `#/academy/tools` (Academy-module van THP Tools met de zeven tools (map, challenge, moment, trigger, shock, story, daily); daaronder Persoonlijk: Habit tracker, To do, Notes → `#/a/habits|todo|notes`).
 Let op (voor THP Database): de storage-policy `course_media_read` laat elke ingelogde gebruiker elk bestand in `course-media` lezen, ook van lessen of paid-courses die hij niet mag zien. Overweeg de policy te koppelen aan `course_lessons.file_path` + `can_see_course`.
 
 Add-on-slots (`addons.js`): `tools`, `habits`, `todo`, `notes` (Home-tegels, route `#/a/<id>[/<sub>]`, `ctx.route` = sub, `ctx.onLeave(fn)` voor opruimen, bijv. Realtime). Modules registreren met `THPM.register({ id, mount })` en gebruiken exact bovenstaande tabellen. THP Tools vult `habits`, `todo` en `notes` (lazy `tools/thpm-tools.js`, zie `tools/README.md`); `#/a/tools` stuurt door naar `#/academy/tools`.

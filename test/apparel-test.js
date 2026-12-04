@@ -17,7 +17,7 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
   try {
     const { ctx, p, errs } = await open(false);
     const t = await p.evaluate(() => { const a = document.querySelector('.thp-tile[data-id=apparel]'); return a && { href: a.getAttribute('href'), target: a.target, label: a.querySelector('.thp-tile__label').textContent, sub: a.querySelector('.thp-tile__sub').textContent, h: Math.round(a.getBoundingClientRect().height), hs: [...document.querySelectorAll('.thp-tile:not(.thp-tile--wide)')].map(x => Math.round(x.getBoundingClientRect().height)) }; });
-    ok(t && t.href === 'https://truziqscripting.github.io/thp-website/' && t.target === '_blank', 'Home: Apparel-tegel opent alleen de website in een nieuw tabblad');
+    ok(t && t.href === 'https://truziqscripting.github.io/thp-website/apparel.html' && t.target === '_blank', 'Home: Apparel-tegel opent alleen de website in een nieuw tabblad');
     ok(t.label === 'Apparel' && t.sub === '', 'Home: tegel heet Apparel, zonder uitlegtekst');
     ok(new Set(t.hs).size === 1, 'Home: alle tegels even hoog ' + t.hs);
     ok(!/Apparel/.test(await p.evaluate(() => THPM_ADDONS.filter(a => a.placement === 'academy' || a.id === 'thp-tools').map(a => a.name).join())), 'Apparel staat niet bij Academy of Tools');
