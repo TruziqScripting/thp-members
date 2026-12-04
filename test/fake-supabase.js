@@ -43,11 +43,23 @@ const DB = window.FAKE_DB = {
 if (window.FAKE_COURSES) {
   const body = (q, intro, vr) => `> ${q}\n\n${intro}\n\n## Het thema\n\nJe staat stil bij waar je nu staat.\n\n## Wat je ontvangt\n\n- Een introvideo\n- Een werkblad\n\n## Zo werk je deze week\n\n- Dag 1: bekijk de video\n- Dag 2: vul het werkblad in\n\n## In één zin\n\n${q}\n\n## Werkbladen in THP Tools\n\n- Moment Timeline: #/academy/timeline, voor vraag 2\n- Notes: #/a/notes\n\n## Jouw opdracht\n\n` + vr.map((v, i) => `${i + 1}. ${v}`).join('\n');
   DB.courses = [{ id: 'c1', slug: 'intro-protocol', title: 'Intro Protocol', description: 'Drie dagen kennismaken met THP.', cover_url: null, pillar: 'Academy', min_membership: 'free', sort: 1 },
-    { id: 'c2', slug: 'the-pulse-within', title: 'The Pulse Within', description: 'Acht weken van bewustwording naar integratie.', cover_url: null, pillar: 'Academy', min_membership: 'free', sort: 2 }];
+    { id: 'c2', slug: 'the-pulse-within', title: 'The Pulse Within', description: 'Vijf weken, 35 dagen. Van bewustwording naar integratie.', cover_url: null, pillar: 'Academy', min_membership: 'free', sort: 2 }];
   DB.course_lessons = [
     ...['Welkom bij THP', 'De THP-mentaliteit', 'Jouw plek in THP'].map((t, i) => ({ id: 'l1' + i, course_id: 'c1', module: 'Dag ' + (i + 1), title: t, body: body('Je bent hier niet per ongeluk.', 'Vandaag maak je kennis met Project THP.', ['Waarom trok THP jou aan?', 'Wat voel je bij The Heart Pulse?']), video_url: null, file_path: null, duration_min: 10, sort: i })),
-    ...['Self Check', 'The Moment', 'Inner Awareness', 'The Shock'].map((t, i) => ({ id: 'l2' + i, course_id: 'c2', module: i < 2 ? 'Bewustwording' : 'Transformatie', title: t, body: body('Jij bent het beginpunt.', 'Deze week sta je stil bij waar je nu staat.', ['Wat zie je als je eerlijk kijkt?', 'Wat wil je niet meer negeren?', 'Wie ben jij vandaag?']), video_url: null, file_path: null, duration_min: 15, sort: i }))];
-  DB.course_progress = [{ member_id: UID, lesson_id: 'l10', completed_at: now() }];
+    ...['Self Check', 'The Moment', 'The Shock', 'Discover Your Pulse', 'Integration'].map((t, i) => ({ id: 'l2' + i, course_id: 'c2', module: 'Week ' + (i + 1), published: true, title: t, body: body('Jij bent het beginpunt.', 'Deze week sta je stil bij waar je nu staat.', ['Wat zie je als je eerlijk kijkt?', 'Wat wil je niet meer negeren?', 'Wie ben jij vandaag?']), video_url: null, file_path: null, duration_min: 15, sort: i })),
+    // The Pulse Within 5 weken: drie ingetrokken oude weken (published = false, module Archief), zoals de draft-SQL van THP Tools; RLS geeft ze alleen aan admins
+    ...[3, 5, 7].map((w, i) => ({ id: 'l2' + (5 + i), course_id: 'c2', module: 'Archief, was Week ' + w, published: false, title: 'Oude week ' + w, body: '> Oud', video_url: null, file_path: null, duration_min: 15, sort: 5 + i }))];
+  if (window.FAKE_ROLE !== 'admin') DB.course_lessons = DB.course_lessons.filter(l => l.published !== false);   // RLS lessons_read: leden zien alleen published
+  DB.course_progress = [{ member_id: UID, lesson_id: 'l10', completed_at: now() }, { member_id: UID, lesson_id: 'l26', completed_at: now() }];   // l26: oude week 5 (nu Archief) afgerond, telt niet mee
+  PK.course_progress = r => r.member_id + '|' + r.lesson_id;
+}
+// Courses uit een fixture (window.FAKE_COURSE_DB = { courses, course_lessons, course_progress, members }, bv. de lokale simulatie van de draft-SQL).
+// RLS zoals live: leden zien alleen gepubliceerde courses en lessen, admins alles. FAKE_AS kiest welk lid (m1, m2) de ingelogde gebruiker is.
+if (window.FAKE_COURSE_DB) {
+  const F = window.FAKE_COURSE_DB, me = (F.members || {})[window.FAKE_AS || 'm1'], adm = window.FAKE_ROLE === 'admin';
+  DB.courses = F.courses.filter(c => adm || c.published);
+  DB.course_lessons = F.course_lessons.filter(l => adm || (l.published && DB.courses.some(c => c.id === l.course_id)));
+  DB.course_progress = F.course_progress.filter(r => r.member_id === me).map(r => ({ member_id: UID, lesson_id: r.lesson_id, completed_at: now() }));
   PK.course_progress = r => r.member_id + '|' + r.lesson_id;
 }
 const LOG = window.FAKE_LOG = [];

@@ -46,8 +46,8 @@ Trigger `on_auth_user_created` maakt de rij in `profiles` (role `lid`).
 | Bron | Lezen | Schrijven |
 |---|---|---|
 | `courses` | `id, slug, title, description, cover_url, pillar, min_membership, sort` — zichtbaarheid (published, `min_role`, `min_membership`) via `private.can_see_course` in RLS | admin |
-| `course_lessons` | `id, course_id, module (tekst, groepeert lessen), title, body, video_url, file_path, duration_min, sort` (alleen `published`) | admin |
-| `course_progress` | `lesson_id, completed_at` (eigen) | "Markeer als gedaan": insert `{ member_id, lesson_id }`; nogmaals tikken: delete eigen rij |
+| `course_lessons` | `id, course_id, module (tekst, groepeert lessen), title, body, video_url, file_path, duration_min, sort, published`. RLS geeft leden alleen `published`; admins krijgen ook ingetrokken lessen, dus de app toont en telt alleen lessen met `published` niet false en een `module` die niet met `Archief` begint (The Pulse Within 5 weken: oude week 3, 5 en 7 zijn `Archief, was Week N`). Werkblad-regels in `body`: `- Naam: #/route` met optioneel `, voor vraag 1`, `, voor vragen 1 en 2` of een korte toelichting; alleen in-app `#/`-routes worden links | admin |
+| `course_progress` | `lesson_id, completed_at` (eigen). Voortgang op ingetrokken lessen blijft bewaard maar telt niet mee in Voortgang, Academy en de course-tellers | "Markeer als gedaan": insert `{ member_id, lesson_id }`; nogmaals tikken: delete eigen rij |
 | Storage `course-media` (privé) | `file_path` → `createSignedUrl(path, 3600)`; video/audio/afbeelding inline, anders een knop | admin |
 
 Routes: `#/academy` (hub: Courses + THP Tools), `#/academy/courses[/<slug>[/<lesson-id>]]` (app; ook add-on `courses`), `#/academy/tools` (Academy-module van THP Tools met de zeven tools (map, challenge, moment, trigger, shock, story, daily); daaronder Persoonlijk: Habit tracker, To do, Notes → `#/a/habits|todo|notes`).
