@@ -4,7 +4,7 @@ THP Academy bestaat uit **Courses** en **THP Tools**. THP Tools = de zeven Acade
 
 ## Routes en laden (op v7)
 - `#/academy` (app.js, v7): Courses + THP Tools. `#/academy/tools`: de 7 Academy-tools (`academy/thpm-academy.js`) met daaronder "Persoonlijk": Habit tracker, To do en Notes.
-- Die drie openen in de host-slots `#/a/habits`, `#/a/todo[/lists]`, `#/a/notes[/<id|new>]`. `addons.js` geeft de slots `src: 'tools/thpm-tools.js?v=1'`; de module laadt lazy `tools/tools.css` en `tools/progress.js`.
+- Die drie openen in de host-slots `#/a/habits`, `#/a/todo[/lists]`, `#/a/notes[/<id|new>]`. `addons.js` geeft de slots `src: 'tools/thpm-tools.js?v=25'`; de module laadt lazy `tools/tools.css` en `tools/progress.js`.
 - `#/a/tools` (oude Home-tegel) stuurt door naar `#/academy/tools`.
 - `thp-tools` (`THPM_ADDONS`, `placement: 'tools'`) is dezelfde module met eigen hub (3 tegels met voortgangsregel) en routes onder `ctx.base`, voor andere hosts zoals het Command Center.
 - In `addons.js` staat alleen een blok onderaan (main-regels ongewijzigd). In `app.js` alleen de Werkwijze-teksten.
@@ -50,11 +50,11 @@ await THPM.toolsProgress(sb) // → {
 
 ## Shock Breakdown Template (7e Academy-tool)
 Zit in de Academy-bundel (`academy/academy.min.js`, route `#/academy/shock[/<id>]`), opslag `member_academy_entries` met `tool = 'shock'`.
-**Schema-behoefte:** `member_academy_entries_tool_check` laat `'shock'` nog niet toe (zie de README van de Academy-add-on voor de SQL). Tot THP Database dat aanpast, bewaart `academy/thpm-academy.js` die rijen lokaal en synct de rest normaal.
+`member_academy_entries_tool_check` laat live alle zeven tools toe (`map, challenge, moment, trigger, shock, story, daily`), dus ook `'shock'` synct normaal. De lokale terugval in `academy/thpm-academy.js` (rijen van een geweigerde tool blijven op het toestel) blijft alleen als vangnet.
 Voortgang telt de tool via de slot `academy-shock` (blok onderaan `addons.js`).
 
 ## Pijlers
-Keuze en filter in Habits, To do en Notes: alleen **Academy, Lifestyle, Movement** (`PILLARS` in `thpm-tools.js`). THP Apparel is mode en merchandise, geen ontwikkelpijler (kb_docs `pillars-overview`, `pillar-apparel`). Een bestaand item met pijler Apparel houdt die waarde: in het bewerkblad staat hij als huidige optie, zodat opslaan hem niet wist; voor nieuwe items en als filter wordt hij niet aangeboden. De DB-check (`*_pillar_check`) staat Apparel nog toe; `test/fake-supabase.js` volgt die. Test: `test/pillar-test.js`.
+Keuze en filter in Habits, To do en Notes: alleen **Academy, Lifestyle, Movement** (`PILLARS` in `thpm-tools.js`). THP Apparel is mode en merchandise, geen ontwikkelpijler (kb_docs `pillars-overview`, `pillar-apparel`). Een bestaand item met pijler Apparel houdt die waarde: in het bewerkblad staat hij als huidige optie, zodat opslaan hem niet wist; voor nieuwe items en als filter wordt hij niet aangeboden. De live DB-checks (`habits_pillar_check`, `todos_pillar_check`, `notes_pillar_check`) staan alleen Academy, Lifestyle en Movement toe. Let op: `test/fake-supabase.js` (`PILL`) staat Apparel nog toe en wijkt daarin af van live. Test: `test/pillar-test.js`.
 
 ## Kleuren
 Alleen zwart-wit: `--text`/`--bg` en neutralen `--panel`/`--line`; geen `--accent`, `--danger` of off-white (#F5F3EE/#E9E6DF). Fallback-dialoog: #000/#FFF/#F2F2F2/#1C1C1C.
@@ -63,11 +63,11 @@ Alleen zwart-wit: `--text`/`--bg` en neutralen `--panel`/`--line`; geen `--accen
 De vijf eerdere gaten zijn live opgelost door THP Database en worden gebruikt: `todos.priority` (0–3), `todo_lists` + `todos.list_id` (policy: alleen eigen lijst; on delete set null), `notes.tags` + `notes.pillar`, trigger `todos_done_sync` (de app schrijft alleen `done`), `my_progress()` (bron van `THPM.toolsProgress`, browser-berekening als fallback). Geen open gaten. Ter info: `habits` heeft geen `updated_at`.
 
 ## Versie
-Er is geen versie verhoogd. Bij de volgende release (door THP OS & CC):
-- `sw.js`: cache-naam en `?v=`;
+Live is v25: `tools/thpm-tools.js`, `tools/progress.js` en `tools/tools.css` staan met `?v=25` in de precache van `sw.js` en in `addons.js`; `V` in `thpm-tools.js` is `'25'`. Releases en versieverhoging doet THP OS & CC. Bij een wijziging in `tools/*` gaan bij de volgende release omhoog:
+- `sw.js`: cache-naam en de `?v=` in de precache;
 - `index.html`: `?v=` van `addons.js` en `app.js`;
-- `sw.js`-precache: `tools/thpm-tools.js`, `tools/tools.css`, `tools/progress.js` toevoegen; `academy/academy.min.js`, `.min.css` en `academy-base.css` zijn gewijzigd (dialogen, tegels);
-- `addons.js`: `?v=` van `tools/thpm-tools.js?v=1` en `tools/progress.js?v=1` (en `V` in `thpm-tools.js` voor de css/js) zodra die veranderen.
+- `addons.js`: `?v=` van `tools/thpm-tools.js` en `tools/progress.js`;
+- `V` in `thpm-tools.js` (de `?v=` van de css en js).
 
 ## Test
 ```
