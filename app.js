@@ -170,6 +170,7 @@ function renderTabs(active) {
 const RATE_MSG = 'De e-maildienst heeft zijn limiet bereikt (een paar e-mails per uur). Probeer het later opnieuw of log in met je wachtwoord.';
 const authErr = (error, kind) => {
   const m = String(error && error.message || '');
+  if (isGateErr(error)) return 'Je kunt pas een account maken nadat je aanvraag is goedgekeurd.';
   if (error && (error.status === 429 || /rate limit|too many/i.test(m))) return kind === 'password' && !/email/i.test(m) ? 'Te veel pogingen. Wacht even en probeer het opnieuw.' : RATE_MSG;
   if (/invalid login credentials/i.test(m)) return 'E-mail of wachtwoord klopt niet';
   if (/email not confirmed/i.test(m)) return 'Bevestig eerst je e-mailadres via de link in je mail';
@@ -197,6 +198,12 @@ async function checkNewPassword(pw, pw2) {
   return '';
 }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/* Sign-up gate (THP Database, trigger enforce_approved_signup op auth.users): een nieuw account kan alleen met het e-mailadres van een aanvraag met status 'goedgekeurd'.
+   Bij weigering geeft Auth HTTP 500 met code P0001 en 'Account aanmaken kan alleen na een goedgekeurde aanvraag.'; GoTrue kan dat ook als 'Database error saving new user' teruggeven.
+   Geen controle vooraf; bestaande leden loggen gewoon in (de trigger draait alleen bij een nieuw account). */
+const APPLY_URL = 'https://truziqscripting.github.io/thp-website/';
+const isGateErr = e => !!e && (e.code === 'P0001' || /P0001|goedgekeurde aanvraag|database error saving new user/i.test(String(e.message || '') + ' ' + String(e.code || '')));
+const gateHtml = () => `<div class="gate-msg">${ic('lock')}<span>Je kunt pas een account maken nadat je aanvraag is goedgekeurd.</span></div><a class="btn btn-outline btn-block gate-apply" href="${APPLY_URL}" target="_blank" rel="noopener">Apply Now</a>`;
 function viewLogin(el) {
   const pending = sessionStorage.getItem('thpm-email');
   el.className = 'page login';
@@ -209,13 +216,13 @@ function viewLogin(el) {
     setMode('link');
     lf.innerHTML = `<form class="card form" id="fEmail" novalidate>
       <label class="fl"><span>E-mail</span><input type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required placeholder="naam@voorbeeld.nl" value="${esc(val)}"></label>
-      <button class="btn btn-primary btn-block" type="submit">Stuur inloglink</button><p class="err" hidden></p></form>`;
-    const f = $('#fEmail', lf), err = $('.err', f);
+      <button class="btn btn-primary btn-block" type="submit">Stuur inloglink</button><p class="err" hidden></p><div class="gate" hidden></div></form>`;
+    const f = $('#fEmail', lf), err = $('.err', f), gate = $('.gate', f);
     f.onsubmit = async e => {
       e.preventDefault(); const email = f.email.value.trim().toLowerCase();
       if (!EMAIL_RE.test(email)) { err.hidden = false; err.textContent = 'Vul een geldig e-mailadres in'; return; }
-      const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Versturen'; err.hidden = true;
-      const ok = await sendCode(email, err); b.disabled = false; b.textContent = 'Stuur inloglink';
+      const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Versturen'; err.hidden = true; gate.hidden = true;
+      const ok = await sendCode(email, err, gate); b.disabled = false; b.textContent = 'Stuur inloglink';
       if (ok) stepSent(email);
     };
   };
@@ -251,9 +258,9 @@ function viewLogin(el) {
       <label class="fl"><span>E-mail</span><input type="email" name="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required placeholder="naam@voorbeeld.nl" value="${esc(val)}"></label>
       <label class="fl"><span>Wachtwoord</span><input type="password" name="pw" autocomplete="${signup ? 'new-password' : 'current-password'}" required minlength="${signup ? 10 : 1}" placeholder="${signup ? 'Minimaal 10 tekens' : ''}"></label>
       ${signup ? '<label class="fl"><span>Herhaal wachtwoord</span><input type="password" name="pw2" autocomplete="new-password" required></label>' : ''}
-      <button class="btn btn-primary btn-block" type="submit">${signup ? 'Account maken' : 'Inloggen'}</button><p class="err" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit">${signup ? 'Account maken' : 'Inloggen'}</button><p class="err" hidden></p><div class="gate" hidden></div>
       <div class="row-btns"><button type="button" class="btn btn-ghost btn-sm" data-a="mode">${signup ? 'Ik heb al een account' : 'Account maken'}</button>${signup ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-a="forgot">Wachtwoord vergeten</button>'}</div></form>`;
-    const f = $('#fPw', lf), err = $('.err', f), say = t => { err.hidden = !t; err.textContent = t || ''; };
+    const f = $('#fPw', lf), err = $('.err', f), gate = $('.gate', f), say = t => { err.hidden = !t; err.textContent = t || ''; gate.hidden = true; }, deny = () => { say(''); gate.innerHTML = gateHtml(); gate.hidden = false; };
     f.querySelector('[data-a=mode]').onclick = () => stepPw(f.email.value, !signup);
     const fg = f.querySelector('[data-a=forgot]');
     if (fg) fg.onclick = async () => {
@@ -270,7 +277,7 @@ function viewLogin(el) {
         if (signup) {
           const bad = await checkNewPassword(pw, f.pw2.value); if (bad) return say(bad);
           const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: location.origin + location.pathname } });
-          if (error) return say(authErr(error, 'mail'));
+          if (error) return isGateErr(error) ? deny() : say(authErr(error, 'mail'));
           if (!data.session) { lf.innerHTML = `<div class="card form"><div class="sent">${ic('mail')}<span>${esc(email)}</span></div><p class="sent-tx">Bevestig je account via de link in je e-mail en log daarna in.</p></div>`; return; }
           S.user = data.user;
         } else {
@@ -285,10 +292,12 @@ function viewLogin(el) {
   let m = 'link'; try { m = localStorage.getItem('thpm-login') || 'link'; } catch (e) {}
   pending ? stepSent(pending) : m === 'pw' ? stepPw() : stepEmail();
 }
-async function sendCode(email, err) {
+/* inloglink: bestaande leden krijgen altijd een link; voor een nieuw adres weigert de server zonder goedgekeurde aanvraag (P0001) */
+async function sendCode(email, err, gate) {
   const redirect = location.origin + location.pathname;
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirect } });
   if (!error) return true;
+  if (isGateErr(error)) { if (gate) { err.hidden = true; gate.innerHTML = gateHtml(); gate.hidden = false; } else { err.hidden = false; err.textContent = 'Je kunt pas een account maken nadat je aanvraag is goedgekeurd.'; } return false; }
   err.hidden = false; err.textContent = authErr(error, 'mail');
   console.warn('otp', error.status, error.message);
   return false;

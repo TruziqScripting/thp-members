@@ -437,3 +437,6 @@ html .thpmw-app .thpmw-tag{border-radius:999px;text-transform:none;letter-spacin
 /* links in lestekst (intern #/ of https): zwart-wit, onderstreept */
 .lesson a.ln{color:inherit;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
 .lesson a.ln:active{opacity:.6}
+
+/* v28: sign-up gate, compact en monochroom */
+.gate{display:grid;gap:10px;margin-top:4px}.gate[hidden]{display:none}.gate-msg{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line-strong);border-radius:12px;color:var(--text)}.gate-msg .ic{flex:none;width:18px;height:18px;margin-top:1px}.gate-msg span{font-size:13.5px;font-weight:600;line-height:1.4}
