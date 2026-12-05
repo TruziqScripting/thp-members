@@ -1,9 +1,9 @@
 /* THP Members — THP-stijl (Clash Display + Urbanist, wit/zwart), compact native-app gevoel. */
 :root{--thp-black:#000000;--thp-white:#FFFFFF;--thp-grey-light:#F2F2F2;--thp-grey-dark:#1C1C1C;
---bg:var(--thp-white);--panel:var(--thp-grey-light);--panel2:var(--thp-grey-light);--line:rgba(0,0,0,.14);--text:var(--thp-black);--sec:rgba(0,0,0,.72);--mute:rgba(0,0,0,.5);--accent:var(--thp-black);--on-accent:var(--thp-white);--danger:var(--thp-black);--bar-bg:rgba(255,255,255,.82);--shadow:0 1px 2px rgba(0,0,0,.04),0 1px 1px rgba(0,0,0,.06);
+--bg:var(--thp-white);--panel:var(--thp-grey-light);--panel2:var(--thp-grey-light);--line:rgba(0,0,0,.09);--text:var(--thp-black);--sec:rgba(0,0,0,.72);--mute:rgba(0,0,0,.5);--accent:var(--thp-black);--on-accent:var(--thp-white);--danger:var(--thp-black);--bar-bg:rgba(255,255,255,.82);--shadow:0 1px 2px rgba(0,0,0,.04),0 1px 1px rgba(0,0,0,.06);
 --topbar-h:54px;--tab-h:58px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
 --display:"Clash Display",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--body:Urbanist,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--ease:cubic-bezier(.16,1,.3,1)}
-[data-theme=dark]{--bg:var(--thp-black);--panel:var(--thp-grey-dark);--panel2:var(--thp-grey-dark);--line:rgba(255,255,255,.14);--text:var(--thp-white);--sec:rgba(255,255,255,.72);--mute:rgba(255,255,255,.5);--accent:var(--thp-white);--on-accent:var(--thp-black);--danger:var(--thp-white);--bar-bg:rgba(0,0,0,.8)}
+[data-theme=dark]{--bg:var(--thp-black);--panel:var(--thp-grey-dark);--panel2:var(--thp-grey-dark);--line:rgba(255,255,255,.09);--text:var(--thp-white);--sec:rgba(255,255,255,.72);--mute:rgba(255,255,255,.5);--accent:var(--thp-white);--on-accent:var(--thp-black);--danger:var(--thp-white);--bar-bg:rgba(0,0,0,.8)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased}
@@ -14,7 +14,8 @@ a,button,label,summary{-webkit-touch-callout:none;touch-action:manipulation}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
 img{-webkit-user-drag:none;max-width:100%}
-*:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--text) 45%,transparent);border-radius:10px}
+*:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(0,0,0,.45);border-radius:10px}
+[data-theme=dark] *:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.45)}
 [hidden]{display:none!important}
 .ic{width:18px;height:18px;flex:none}
 .logo{display:inline-block;background:var(--text);-webkit-mask:var(--src) center/contain no-repeat;mask:var(--src) center/contain no-repeat}
