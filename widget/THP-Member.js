@@ -136,8 +136,8 @@ const TEXT = {
         today: "Today", tomorrow: "Tomorrow", at: "", no: "No. ",
         noKey: "Set up your widget", noKeyLong: "Open the THP members app → Widget and tap Copy my script.",
         revoked: "Widget key revoked", revokedLong: "This key no longer works. Create a new one in the THP members app → Widget.",
-        offline: "Offline · cached ", offlineNo: "Offline", offlineNoLong: "No connection yet. The widget fills in once your iPhone is online.",
-        now: "just now", min: " min ago", h: " h ago", d: " d ago", setUpShort: "THP · set up widget",
+        offline: "Offline, cached ", offlineNo: "Offline", offlineNoLong: "No connection yet. The widget fills in once your iPhone is online.",
+        now: "just now", min: " min ago", h: " h ago", d: " d ago", setUpShort: "Set up THP widget",
         todayH: "TODAY", habits: "HABITS", habitsW: "habits", todos: "TO-DO", todosW: "to-do's", allDone: "All done ✓", noHabits: "No habits yet — add them in the app.",
         noTodos: "No open to-do's", more: " more", overdue: "overdue", checkTitle: "Today", checkTap: "Tap a habit to tick it on or off.",
         checked: "Ticked off ✓", unchecked: "Unticked", checkFail: "Couldn't update this habit. Is your key still active?", close: "Close", openApp: "Open THP app",
@@ -150,8 +150,8 @@ const TEXT = {
         today: "Vandaag", tomorrow: "Morgen", at: "", no: "Nr. ",
         noKey: "Stel je widget in", noKeyLong: "Open de THP-ledenapp → Widget en tik op Kopieer mijn script.",
         revoked: "Widget-sleutel ingetrokken", revokedLong: "Deze sleutel werkt niet meer. Maak een nieuwe in de THP-ledenapp → Widget.",
-        offline: "Offline · opgeslagen ", offlineNo: "Offline", offlineNoLong: "Nog geen verbinding. De widget vult zich zodra je iPhone online is.",
-        now: "zojuist", min: " min geleden", h: " u geleden", d: " d geleden", setUpShort: "THP · widget instellen",
+        offline: "Offline, opgeslagen ", offlineNo: "Offline", offlineNoLong: "Nog geen verbinding. De widget vult zich zodra je iPhone online is.",
+        now: "zojuist", min: " min geleden", h: " u geleden", d: " d geleden", setUpShort: "THP widget instellen",
         todayH: "VANDAAG", habits: "HABITS", habitsW: "habits", todos: "TO-DO", todosW: "to-do's", allDone: "Alles gedaan ✓", noHabits: "Nog geen habits — voeg ze toe in de app.",
         noTodos: "Geen open to-do's", more: " meer", overdue: "te laat", checkTitle: "Vandaag", checkTap: "Tik op een habit om hem aan of uit te vinken.",
         checked: "Afgevinkt ✓", unchecked: "Uitgevinkt", checkFail: "Deze habit kon niet worden bijgewerkt. Is je sleutel nog actief?", close: "Sluiten", openApp: "Open THP-app",
@@ -281,14 +281,14 @@ function coursesOf(d) {
   return { done: Math.min(done, total), total, lessons, pct };
 }
 function coursesLine(c, long) {
-  return T.coursesW + " " + c.done + "/" + c.total + (c.lessons && long ? " · " + c.lessons.done + "/" + c.lessons.total + " " + T.lessons : " · " + c.pct + "%");
+  return T.coursesW + " " + c.done + "/" + c.total + (c.lessons && long ? ", " + T.lessons + " " + c.lessons.done + "/" + c.lessons.total : ", " + c.pct + "%");
 }
 function eventWhen(iso, short) {
   const e = new Date(iso); if (isNaN(e)) return "";
   const n = new Date(), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), d1 = new Date(e.getFullYear(), e.getMonth(), e.getDate());
   const diff = Math.round((d1 - d0) / 864e5), hm = String(e.getHours()).padStart(2, "0") + ":" + String(e.getMinutes()).padStart(2, "0");
   const day = diff === 0 ? T.today : diff === 1 ? T.tomorrow : (short ? "" : T.days[e.getDay()] + " ") + e.getDate() + " " + T.months[e.getMonth()];
-  return day + " · " + hm;
+  return day + ", " + hm;
 }
 function ago(ms) {
   const m = Math.round((Date.now() - ms) / 6e4);
@@ -364,7 +364,7 @@ function todoList(parent, td, max, fs) {
 
 // ---------- states without data ----------
 function messageWidget(w, family, title, long) {
-  if (family === "accessoryInline") { w.addText(title === T.noKey ? T.setUpShort : "THP · " + title); return w; }
+  if (family === "accessoryInline") { w.addText(title === T.noKey ? T.setUpShort : "THP " + title); return w; }
   if (family === "accessoryCircular") { const s = w.addStack(); s.layoutVertically(); s.centerAlignContent(); const r = s.addStack(); r.addSpacer(); addMark(r, 12, Color.white(), "dark"); r.addSpacer(); const b = s.addText("—"); b.font = Font.boldSystemFont(11); b.centerAlignText(); return w; }
   if (family === "accessoryRectangular") { const hs = w.addStack(); hs.centerAlignContent(); addMark(hs, 9, Color.white(), "dark"); hs.addSpacer(5); const a = hs.addText(title); a.font = Font.boldSystemFont(12); const b = w.addText(long); b.font = Font.systemFont(11); b.lineLimit = 2; b.minimumScaleFactor = 0.7; return w; }
   w.backgroundColor = BG; w.setPadding(15, 16, 14, 16);
@@ -396,7 +396,7 @@ function build(family, res) {
   const q = quoteToday(), cr = coursesOf(d);
 
   // ----- lock screen -----
-  if (family === "accessoryInline") { w.addText("THP · " + p.pct + "%" + (ev ? " · " + eventWhen(ev.starts_at, true) : streak ? " · " + streak + "d" : "")); return w; }
+  if (family === "accessoryInline") { w.addText("THP " + p.pct + "%" + (ev ? ", " + eventWhen(ev.starts_at, true) : streak ? ", " + streak + "d" : "")); return w; }
   if (family === "accessoryCircular") {
     const s = w.addStack(); s.layoutVertically(); s.centerAlignContent();
     const a = s.addText(p.pct + "%"); a.font = Font.boldSystemFont(16); a.centerAlignText(); a.minimumScaleFactor = 0.6;
@@ -406,7 +406,7 @@ function build(family, res) {
   if (family === "accessoryRectangular") {
     const hs = w.addStack(); hs.centerAlignContent(); addMark(hs, 9, Color.white(), "dark"); hs.addSpacer(5);
     const a = hs.addText(hello); a.font = Font.boldSystemFont(12); a.lineLimit = 1;
-    const b = w.addText(T.academyW + " " + p.pct + "%" + (cr ? " · " + T.coursesW + " " + cr.done + "/" + cr.total : " · " + p.used + "/" + TOOLS.length + " " + T.used)); b.font = Font.systemFont(11); b.lineLimit = 1; b.minimumScaleFactor = 0.8;
+    const b = w.addText(T.academyW + " " + p.pct + "%" + (cr ? ", " + T.coursesW + " " + cr.done + "/" + cr.total : ", " + p.used + "/" + TOOLS.length + " " + T.used)); b.font = Font.systemFont(11); b.lineLimit = 1; b.minimumScaleFactor = 0.8;
     const c = w.addText(ev ? eventWhen(ev.starts_at, true) + " " + ev.title : q.text); c.font = Font.systemFont(11); c.lineLimit = ev ? 1 : 2; c.minimumScaleFactor = 0.7;
     return w;
   }
@@ -428,7 +428,7 @@ function build(family, res) {
     bar(w, 140, p.pct, 5);
     w.addSpacer();
     if (status) txt(w, status, 500, 9, MUTE, 1);
-    else if (ev) txt(w, eventWhen(ev.starts_at, true) + " · " + ev.title, 600, 10, SEC, 1);
+    else if (ev) txt(w, eventWhen(ev.starts_at, true) + ", " + ev.title, 600, 10, SEC, 1);
     else if (cr) txt(w, coursesLine(cr), 600, 10, SEC, 1);
     else txt(w, streak ? streak + " " + T.streak : p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, SEC, 1);
     return w;
@@ -455,7 +455,7 @@ function build(family, res) {
       txt(R, eventWhen(ev.starts_at), 600, 10, FG, 1);
       if (ev.location) txt(R, ev.location, 500, 10, SEC, 1);
     } else if (OPT.quote) {
-      txt(R, T.pulse + " · " + q.theme.toUpperCase(), 600, 9, MUTE, 1); R.addSpacer(3);
+      txt(R, T.pulse + ", " + q.theme.toUpperCase(), 600, 9, MUTE, 1); R.addSpacer(3);
       const qt = txt(R, q.text, 700, 12, FG, 4); qt.minimumScaleFactor = 0.6; R.addSpacer();
     } else {
       txt(R, T.next, 600, 9, MUTE, 1); R.addSpacer(3); txt(R, T.noEvent, 600, 12, SEC, 2); R.addSpacer();
@@ -476,7 +476,7 @@ function build(family, res) {
   const ar = w.addStack(); ar.bottomAlignContent();
   txt(ar, p.pct + "%", 700, 34, FG, 1); ar.addSpacer(7);
   const al = ar.addStack(); al.layoutVertically(); txt(al, T.academy, 600, 10, MUTE, 1);
-  txt(al, p.used + "/" + TOOLS.length + " " + T.used + " · " + p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, MUTE, 1); al.addSpacer(6);
+  txt(al, p.used + "/" + TOOLS.length + " " + T.used + ", " + p.total + " " + (p.total === 1 ? T.entry : T.entries), 600, 10, MUTE, 1); al.addSpacer(6);
   w.addSpacer(5);
   bar(w, 330, p.pct, 6);
   w.addSpacer(8);
@@ -493,14 +493,14 @@ function build(family, res) {
   if (cr) {
     w.addSpacer(9);
     const cl = w.addStack(); cl.centerAlignContent(); txt(cl, T.courses, 600, 9, MUTE, 1); cl.addSpacer(8);
-    bar(cl, 150, cr.pct, 4); cl.addSpacer(); txt(cl, cr.done + "/" + cr.total + (cr.lessons ? " · " + cr.lessons.done + "/" + cr.lessons.total + " " + T.lessons : ""), 600, 10, FG, 1);
+    bar(cl, 150, cr.pct, 4); cl.addSpacer(); txt(cl, cr.done + "/" + cr.total + (cr.lessons ? ", " + T.lessons + " " + cr.lessons.done + "/" + cr.lessons.total : ""), 600, 10, FG, 1);
   }
   w.addSpacer(10);
   const E = w.addStack(); E.layoutVertically(); E.backgroundColor = CHIP; E.cornerRadius = 12; E.setPadding(8, 11, 8, 11); E.size = new Size(332, 0);
   const eh = E.addStack(); txt(eh, T.next, 600, 9, MUTE, 1); eh.addSpacer();
   if (ev) {
     E.addSpacer(2); txt(E, ev.title, 700, 14, FG, 1); E.addSpacer(1);
-    txt(E, eventWhen(ev.starts_at) + (ev.location ? " · " + ev.location : ""), 600, 10, SEC, 1);
+    txt(E, eventWhen(ev.starts_at) + (ev.location ? ", " + ev.location : ""), 600, 10, SEC, 1);
   } else { E.addSpacer(2); txt(E, T.noEvent, 600, 12, SEC, 1); }
   w.addSpacer();
   if (OPT.quote) {
@@ -517,7 +517,7 @@ function buildToday(w, family, res) {
   const td = res.today || { habits: [], todos: [] }, s = todayStats(td), status = res.offline ? T.offline + ago(res.at) : "";
   const nextOpen = s.h.find(x => !x.done);
   w.url = runUrl("");  // small + lock screen: open the checklist
-  if (family === "accessoryInline") { w.addText("THP · " + s.done + "/" + s.total + " " + T.habitsW + (s.t.length ? " · " + s.t.length + " " + T.todosW : "")); return w; }
+  if (family === "accessoryInline") { w.addText("THP " + s.done + "/" + s.total + " " + T.habitsW + (s.t.length ? ", " + s.t.length + " " + T.todosW : "")); return w; }
   if (family === "accessoryCircular") {
     const c = w.addStack(); c.layoutVertically(); c.centerAlignContent();
     const r = c.addStack(); r.addSpacer(); addMark(r, 8, Color.white(), "dark"); r.addSpacer(); c.addSpacer(1);
@@ -585,7 +585,7 @@ function buildCombo(w, res, d, p, hello, streak, ev, status) {
   if (ev) { const er = ar.addStack(); er.layoutVertically(); txt(er, T.next, 600, 8, MUTE, 1); txt(er, eventWhen(ev.starts_at, true), 600, 10, FG, 1); txt(er, ev.title, 500, 9, SEC, 1); er.size = new Size(150, 0); er.addSpacer(2); }
   w.addSpacer(4); bar(w, 330, p.pct, 4);
   w.addSpacer(10);
-  section(w, T.todayH + " · " + T.habits, s.done + "/" + s.total); w.addSpacer(6);
+  section(w, T.todayH + ", " + T.habits, s.done + "/" + s.total); w.addSpacer(6);
   habitList(w, td, 5, 14, true);
   w.addSpacer(10);
   section(w, T.todos, s.t.length ? String(s.t.length) : ""); w.addSpacer(5);
@@ -605,7 +605,7 @@ async function inApp(res) {
     const a = new Alert(); a.title = "THP"; a.message = offline ? T.offlineCheck : T.checkFail; a.addCancelAction(T.close); await a.presentAlert(); App.close(); return;
   }
   if (res.state !== "ok") {
-    const a = new Alert(); a.title = "THP · " + (res.state === "nokey" ? T.noKey : res.state === "revoked" ? T.revoked : T.offlineNo);
+    const a = new Alert(); a.title = "THP " + (res.state === "nokey" ? T.noKey : res.state === "revoked" ? T.revoked : T.offlineNo);
     a.message = res.state === "nokey" ? T.noKeyLong : res.state === "revoked" ? T.revokedLong : T.offlineNoLong; a.addCancelAction(T.close); await a.presentAlert(); return;
   }
   if (!res.today) { const t = await load("widget_today"); if (t.state === "ok") res.today = t.data; }
@@ -613,7 +613,7 @@ async function inApp(res) {
   const draw = () => {
     table.removeAllRows();
     const s = todayStats(res.today), head = new UITableRow(); head.isHeader = true; head.height = 64;
-    head.addText(T.checkTitle + " · " + s.done + "/" + s.total, s.total ? T.checkTap : T.noHabits); table.addRow(head);
+    head.addText(T.checkTitle + ", " + s.done + "/" + s.total, s.total ? T.checkTap : T.noHabits); table.addRow(head);
     s.h.forEach(h => {
       const r = new UITableRow(); r.height = 52; r.dismissOnSelect = false;
       const c = r.addText((h.done ? "✓  " : "○  ") + h.title); c.titleFont = h.done ? Font.systemFont(16) : Font.semiboldSystemFont(16); if (h.done) c.titleColor = Color.gray();
@@ -625,7 +625,7 @@ async function inApp(res) {
       table.addRow(r);
     });
     if (s.t.length) {
-      const th = new UITableRow(); th.isHeader = true; th.addText(T.todos + " · " + s.t.length); table.addRow(th);
+      const th = new UITableRow(); th.isHeader = true; th.addText(T.todos + ", " + s.t.length); table.addRow(th);
       s.t.slice(0, 10).forEach(t => { const r = new UITableRow(); r.addText(t.title, dueLabel(t.due_date) || null); table.addRow(r); });
     }
     const pv = new UITableRow(); pv.dismissOnSelect = true; pv.addText(T.preview + " →"); pv.onSelect = () => { table._preview = true; }; table.addRow(pv);
@@ -634,7 +634,7 @@ async function inApp(res) {
   draw();
   await table.present(false);
   if (table._preview) {
-    const pick = new Alert(); pick.title = "THP · " + T.preview; ["small", "medium", "large"].forEach(x => pick.addAction(x)); pick.addCancelAction(T.close);
+    const pick = new Alert(); pick.title = "THP " + T.preview; ["small", "medium", "large"].forEach(x => pick.addAction(x)); pick.addCancelAction(T.close);
     const r = await pick.presentSheet();
     if (r >= 0) { const sz = ["small", "medium", "large"][r], fresh = await loadData(OPT.type); if (needsQuote(sz, fresh)) await loadQuote(); const wd = build(sz, fresh); await wd["present" + sz[0].toUpperCase() + sz.slice(1)](); }
   }
