@@ -184,8 +184,8 @@ let n = 0; const ok = (c, m) => { n++; if (!c) throw new Error('FAIL: ' + m); co
     await p.screenshot({ path: '/tmp/tools-hub.png', fullPage: true });
     await go('#/voortgang'); await p.waitForSelector('#pg .list');
     ok(/Pulse Trigger Journal|Trigger Journal/.test(await txt('#pg')) && (await txt('#pg')).includes('Shock Breakdown Template'), 'Voortgang toont de 7e Academy-tool (Shock Breakdown Template)');
-    const pal = await p.evaluate(() => { const bad = []; for (const sh of document.styleSheets) { if (!/tools\.css|academy/.test(sh.href || '')) continue; for (const r of sh.cssRules) { const t = r.cssText; if (/#f5f3ee|#e9e6df|var\(--(accent|danger|on-accent)|rgb\((?!0, 0, 0|255, 255, 255|128, 128, 128)/i.test(t)) bad.push(t.slice(0, 80)); } } return bad; });
-    ok(!pal.length, 'tools-css alleen zwart-wit/neutraal (geen accent-, rood- of off-white)' + (pal.length ? ': ' + pal.join(' | ') : ''));
+    const pal = await p.evaluate(() => { const bad = []; for (const sh of document.styleSheets) { if (!/tools\.css|academy/.test(sh.href || '')) continue; for (const r of sh.cssRules) { const t = r.cssText; if (/#f5f3ee|#e9e6df|var\(--(accent|danger|on-accent)|rgb\((?!0, 0, 0|255, 255, 255|242, 242, 242|28, 28, 28)/i.test(t)) bad.push(t.slice(0, 80)); } } return bad; });
+    ok(!pal.length, 'tools-css alleen Brand Kit (zwart, wit, #F2F2F2, #1C1C1C en alfa; geen accent-, rood- of off-white)' + (pal.length ? ': ' + pal.join(' | ') : ''));
     // v10: Shock Breakdown (tool 'shock') synct naar member_academy_entries nu de DB-check 'shock' toestaat
     await go('#/academy/shock'); await p.waitForSelector('[data-ac=sb-new]'); await p.click('[data-ac=sb-new]');
     await p.waitForSelector('textarea[data-sb=step]'); await p.fill('textarea[data-sb=step] >> nth=0', 'Shock-test moment'); await p.waitForTimeout(2200);
