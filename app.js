@@ -669,12 +669,14 @@ async function viewContent(el, m) {
 }
 
 /* ---------- events ---------- */
-const evRow = (x, base) => { const d = new Date(x.starts_at); return `<a class="li" href="${base}/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small class="mt">${mt([d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), x.location])}</small></span>${ic('chev')}</a>`; };
+const evTime = t => new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+const evEnd = x => { if (!x.ends_at) return ''; const a = new Date(x.starts_at), b = new Date(x.ends_at); return a.toDateString() === b.toDateString() ? evTime(b) : fmtDate(x.ends_at, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+const evRow = (x, base) => { const d = new Date(x.starts_at); return `<a class="li" href="${base}/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small class="mt">${mt([evTime(x.starts_at) + (x.ends_at ? ' tot ' + evEnd(x) : ''), x.location])}</small></span>${ic('chev')}</a>`; };
 async function eventDetail(el, id, back, label) {
-  const r = await q(sb.from('events').select('id,title,starts_at,location,details').eq('id', id).maybeSingle());
+  const r = await q(sb.from('events').select('id,title,starts_at,ends_at,location,details').eq('id', id).maybeSingle());
   const x = r.data, d = (x && x.details) || {}; el.innerHTML = backBtn(back, label);
   if (!x) { el.innerHTML += empty('events', 'Niet gevonden'); return; }
-  el.innerHTML += `<span class="eyebrow">${esc(fmtDate(x.starts_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</span><h1 class="h1">${esc(x.title)}</h1>
+  el.innerHTML += `<span class="eyebrow">${esc(fmtDate(x.starts_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + (x.ends_at ? ' tot ' + evEnd(x) : ''))}</span><h1 class="h1">${esc(x.title)}</h1>
     ${x.location ? `<div class="kv">${esc(x.location)}</div>` : ''}${d.text ? `<div class="prose allow-select">${esc(d.text).replace(/\n/g, '<br>')}</div>` : ''}
     ${d.url && /^https:\/\//.test(d.url) ? `<a class="btn btn-primary btn-block" href="${esc(d.url)}" target="_blank" rel="noopener">${ic('link')}Openen</a>` : ''}`;
 }
@@ -683,13 +685,13 @@ async function viewEvents(el, m) {
   if (id) return eventDetail(el, id, '#/events', 'Events');
   el.innerHTML = `<h1 class="h1">Events</h1><div id="el"><div class="skel"></div></div>`;
   const since = new Date(Date.now() - 864e5).toISOString();
-  const r = await q(sb.from('events').select('id,title,starts_at,location').gte('starts_at', since).order('starts_at').limit(50));
+  const r = await q(sb.from('events').select('id,title,starts_at,ends_at,location').gte('starts_at', since).order('starts_at').limit(50));
   const rows = r.data || [];
   $('#el', el).innerHTML = rows.length ? `<div class="list">${rows.map(x => evRow(x, '#/events')).join('')}</div>` : empty('events', 'Nog geen events');
 }
 
-/* ---------- THP Movement: hub (#/movement), events en community. Events met details.pillar = 'Movement' (events heeft geen pijlerkolom) ---------- */
-const mvEvents = () => sb.from('events').select('id,title,starts_at,location,details').eq('details->>pillar', 'Movement');
+/* ---------- THP Movement: hub (#/movement), events en community. Events met events.pillar = 'Movement'; oude rijen zonder kolomwaarde vallen terug op details.pillar ---------- */
+const mvEvents = () => sb.from('events').select('id,title,starts_at,ends_at,location,pillar,details').or('pillar.eq.Movement,and(pillar.is.null,details->>pillar.eq.Movement)');
 async function viewMovement(el, m) {
   const sub = m[1] || '', id = m[2] || '', now = new Date().toISOString();
   if (sub === 'events' && id) return eventDetail(el, id, '#/movement/events', 'Events');

@@ -36,7 +36,8 @@ let n = 0; const fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
     /* gevuld: events (published), niet-Movement, concept; community; cursus */
     await p.evaluate(() => { const D = FAKE_DB, d = n => new Date(Date.now() + n * 864e5).toISOString();
       D.events.push({ id: 'e1', title: 'Cold plunge sessie', starts_at: d(6), location: 'Scheveningen', details: { pillar: 'Movement', text: 'Samen de kou in.\nNeem een handdoek mee.', url: 'https://example.com/aanmelden' }, published: true },
-        { id: 'e2', title: 'Ochtendrun', starts_at: d(13), location: 'Vondelpark', details: { pillar: 'Movement' }, published: true },
+        { id: 'e2', title: 'Ochtendrun', starts_at: d(13), ends_at: new Date(Date.now() + 13 * 864e5 + 2 * 36e5).toISOString(), location: 'Vondelpark', pillar: 'Movement', details: null, published: true },
+        { id: 'e7', title: 'Verplaatst naar Academy', starts_at: d(8), location: 'Utrecht', pillar: 'Academy', details: { pillar: 'Movement' }, published: true },
         { id: 'e3', title: 'Breathwork avond', starts_at: d(-9), location: 'Amsterdam', details: { pillar: 'Movement' }, published: true },
         { id: 'e4', title: 'Academy meetup', starts_at: d(3), location: 'Online', details: { pillar: 'Academy' }, published: true },
         { id: 'e5', title: 'Zonder pijler', starts_at: d(4), location: null, details: null, published: true },
@@ -50,7 +51,8 @@ let n = 0; const fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
     ok(/Volgende: /.test(await p.$eval('[data-id=events]', e => e.innerText)) && (await p.$eval('[data-id=events] [data-n]', e => e.textContent)) === '2' && (await p.$eval('[data-id=community] [data-n]', e => e.textContent)) === '1', 'hub: tellers Events 2 (alleen Movement, gepubliceerd) en Community 1');
     await go('#/movement/events', '#ev .list'); r = await T();
     ok(/Aankomend/.test(r.txt) && /Geweest/.test(r.txt) && /Cold plunge sessie[\s\S]*Ochtendrun[\s\S]*Geweest[\s\S]*Breathwork avond/.test(r.txt), 'events: aankomend op datum, daarna geweest');
-    ok(!/Academy meetup|Zonder pijler|Concept event|Geheim/.test(r.txt), 'events: geen andere pijler, geen concept (RLS)');
+    ok(!/Academy meetup|Zonder pijler|Concept event|Geheim|Verplaatst naar Academy/.test(r.txt), 'events: geen andere pijler (kolom pillar gaat voor details.pillar), geen concept (RLS)');
+    ok(/Ochtendrun\s*\n?\s*\d\d:\d\d tot \d\d:\d\d/.test(r.txt), 'events: kolom pillar telt mee en eindtijd staat erbij');
     await p.click('#ev a.li[href$="/e1"]'); await p.waitForSelector('.prose'); r = await T();
     ok(r.h === '#/movement/events/e1' && r.h1 === 'Cold plunge sessie' && /Scheveningen/.test(r.txt) && /handdoek/.test(r.txt), 'event-detail met plek en tekst');
     ok(await p.$eval('a.btn-primary', a => a.getAttribute('href') === 'https://example.com/aanmelden' && a.target === '_blank' && /noopener/.test(a.rel)), 'event-link alleen https, nieuw tabblad');

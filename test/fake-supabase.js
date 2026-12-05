@@ -75,6 +75,12 @@ class Q {
   select(c, o = {}) { if (this.op === 'select') { this.head = o.head; this.count = o.count; } else this.ret = c || '*'; return this; }
   eq(k, v) { const g = r => k.includes('->>') ? ((r[k.split('->>')[0]] || {})[k.split('->>')[1]]) : r[k]; this.f.push(r => g(r) === v); (this.eqs = this.eqs || []).push([k, v]); return this; }
   lt(k, v) { this.f.push(r => r[k] < v); return this; } in(k, v) { this.f.push(r => v.includes(r[k])); return this; } neq(k, v) { this.f.push(r => r[k] !== v); return this; }
+  /* PostgREST or-filter: 'a.eq.x,and(b.is.null,c->>d.eq.y)' */
+  or(expr) { const val = (r, k) => k.includes('->>') ? ((r[k.split('->>')[0]] || {})[k.split('->>')[1]]) : r[k];
+    const split = s => { const out = []; let d = 0, cur = ''; for (const ch of s) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { out.push(cur); cur = ''; } else cur += ch; } if (cur) out.push(cur); return out; };
+    const one = c => { const m = c.match(/^(and|or)\((.*)\)$/); if (m) { const fs = split(m[2]).map(one); return m[1] === 'and' ? r => fs.every(f => f(r)) : r => fs.some(f => f(r)); }
+      const [, k, op, v] = c.match(/^(.+?)\.(eq|is|neq)\.(.*)$/); return op === 'is' ? r => (val(r, k) ?? null) === null : op === 'eq' ? r => String(val(r, k)) === v && val(r, k) != null : r => String(val(r, k)) !== v; };
+    const fs = split(expr).map(one); this.f.push(r => fs.some(f => f(r))); return this; }
   gte(k, v) { this.f.push(r => r[k] >= v); return this; } lte(k, v) { this.f.push(r => r[k] <= v); return this; }
   order(k, o = {}) { this.o.push([k, o.ascending !== false]); return this; } limit(n) { this.lim = n; return this; }
   single() { this.one = 'single'; return this; } maybeSingle() { this.one = 'maybe'; return this; }
