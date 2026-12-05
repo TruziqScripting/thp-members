@@ -285,7 +285,6 @@ body::before{content:'';position:fixed;top:-6px;left:0;right:0;height:calc(var(-
 .cont-tx b{font-family:var(--display);font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cont-tx small{font-size:12.5px;opacity:.75}
 .cont-go{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--on-accent);color:var(--accent);flex:none}
 .li.crs{min-height:72px}.li.crs .bar{margin-top:6px;height:4px}.li.crs small .badge{margin-left:8px}
-.li-cover{width:48px;height:48px;flex:none;border-radius:12px;object-fit:cover;background:var(--panel2)}.li-cover.ph{display:grid;place-items:center;color:var(--mute)}
 .course-prog{padding:14px 16px;margin-bottom:4px;display:flex;flex-direction:column;gap:10px}.course-prog .bar{margin:0}
 .cp-row{display:flex;justify-content:space-between;align-items:baseline}.cp-row b{font-family:var(--display);font-weight:600;font-size:18px}
 .mod-h{display:flex;justify-content:space-between;align-items:baseline;margin:20px 2px 0}.mod-h .sec{margin:0}.mod-n{font-size:12px;font-weight:800;color:var(--mute)}

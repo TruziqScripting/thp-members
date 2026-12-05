@@ -557,7 +557,6 @@ function findContinue(cs, ls, prog) {
 }
 const contHtml = k => k ? `<a class="card cont" href="#/academy/courses/${esc(k.c.slug)}/${esc(k.l.id)}"><span class="cont-tx"><span class="eyebrow">Verder</span><b>${esc(k.l.title)}</b><small>${esc(k.c.title)}</small></span><span class="cont-go">${ic('chev')}</span></a>` : '';
 const pct = (d, t) => t ? Math.round(d / t * 100) : 0;
-const coverHtml = () => '';   // Academy is tekst: geen coverfoto of plaatje bij cursussen en lessen
 async function viewCourses(el, m) {
   const slug = m[1] ? m[1].slice(1) : '', lid = m[2] ? m[2].slice(1) : '';
   if (!slug) {
@@ -566,7 +565,7 @@ async function viewCourses(el, m) {
     const prog = pr.data || [], done = new Set(prog.map(p => p.lesson_id)), ls = lr.data || [], cs = (cr.data || []).filter(c => isAdmin() || c.published !== false);
     const by = id => ls.filter(l => l.course_id === id), cont = findContinue(cs, ls, prog);
     $('#cl', el).innerHTML = contHtml(cont)
-      + (cs.length ? `<div class="list">${cs.map(c => { const t = by(c.id).length, d = by(c.id).filter(l => done.has(l.id)).length; return `<a class="li crs" href="#/academy/courses/${esc(c.slug)}">${coverHtml(c)}<span class="li-tx"><b>${esc(c.title)}</b><small>${d === t && t ? 'Afgerond' : `${d} van ${t} lessen`}${c.published === false ? '<span class="badge soft">Concept</span>' : ''}${c.min_membership === 'paid' ? '<span class="badge">Paid</span>' : ''}</small><span class="bar"><i style="width:${pct(d, t)}%"></i></span></span>${ic('chev')}</a>`; }).join('')}</div>` : empty('book', 'Nog geen courses'));
+      + (cs.length ? `<div class="list">${cs.map(c => { const t = by(c.id).length, d = by(c.id).filter(l => done.has(l.id)).length; return `<a class="li crs" href="#/academy/courses/${esc(c.slug)}"><span class="li-tx"><b>${esc(c.title)}</b><small>${d === t && t ? 'Afgerond' : `${d} van ${t} lessen`}${c.published === false ? '<span class="badge soft">Concept</span>' : ''}${c.min_membership === 'paid' ? '<span class="badge">Paid</span>' : ''}</small><span class="bar"><i style="width:${pct(d, t)}%"></i></span></span>${ic('chev')}</a>`; }).join('')}</div>` : empty('book', 'Nog geen courses'));
     return;
   }
   const cr = await q(sb.from('courses').select('id,slug,title,description,cover_url,pillar').eq('slug', slug).maybeSingle());
