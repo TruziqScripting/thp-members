@@ -117,13 +117,12 @@ function parseOptions(raw) {
 const OPT = parseOptions(typeof args !== "undefined" && args ? args.widgetParameter : "");
 
 function palette(theme) {
-  // Brand Kit only: #000000, #FFFFFF, #F2F2F2, #1C1C1C (no transparency, no other greys)
-  const fixed = (bg, fg, chip, sec) => ({ BG: new Color(bg), FG: new Color(fg), SEC: new Color(sec), MUTE: new Color(sec), TRACK: new Color(chip), CHIP: new Color(chip) });
-  if (theme === "dark") return fixed("#000000", "#FFFFFF", "#1C1C1C", "#F2F2F2");
-  if (theme === "light") return fixed("#FFFFFF", "#000000", "#F2F2F2", "#1C1C1C");
-  const d = (l, k) => Color.dynamic(new Color(l), new Color(k));
-  return { BG: d("#FFFFFF", "#000000"), FG: d("#000000", "#FFFFFF"), SEC: d("#1C1C1C", "#F2F2F2"), MUTE: d("#1C1C1C", "#F2F2F2"),
-           TRACK: d("#F2F2F2", "#1C1C1C"), CHIP: d("#F2F2F2", "#1C1C1C") };
+  const fixed = (bg, fg, chip) => ({ BG: new Color(bg), FG: new Color(fg), SEC: new Color(fg, 0.62), MUTE: new Color(fg, 0.42), TRACK: new Color(fg, fg === "#FFFFFF" ? 0.18 : 0.1), CHIP: new Color(chip) });
+  if (theme === "dark") return fixed("#000000", "#FFFFFF", "#1C1C1C");
+  if (theme === "light") return fixed("#FFFFFF", "#000000", "#F2F2F2");
+  const d = (l, k, a, b) => Color.dynamic(new Color(l, a), new Color(k, b));
+  return { BG: d("#FFFFFF", "#000000"), FG: d("#000000", "#FFFFFF"), SEC: d("#000000", "#FFFFFF", 0.6, 0.62), MUTE: d("#000000", "#FFFFFF", 0.4, 0.42),
+           TRACK: d("#000000", "#FFFFFF", 0.1, 0.18), CHIP: d("#F2F2F2", "#1C1C1C") };
 }
 const { BG, FG, SEC, MUTE, TRACK, CHIP } = palette(OPT.theme);
 
