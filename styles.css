@@ -71,7 +71,7 @@ main{padding:16px 16px calc(var(--tab-h) + 24px + var(--safe-b));max-width:720px
 .fl input{height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;outline:none;width:100%}
 .fl input:focus{border-color:var(--text)}
 .code-in{font-family:var(--display);font-size:24px!important;letter-spacing:.35em;text-align:center}
-.err{margin:0;color:var(--danger);font-weight:600;font-size:13.5px;text-align:center}
+.err{margin:0;color:var(--text);font-weight:600;font-size:13.5px;text-align:center;border:1px solid var(--line-strong);border-radius:12px;padding:8px 12px}.err:empty{display:none}
 .row-btns{display:flex;justify-content:space-between;gap:8px}
 .sent{display:flex;align-items:center;gap:8px;font-weight:700;word-break:break-all}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
