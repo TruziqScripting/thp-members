@@ -4,7 +4,7 @@
    Andere host (bijv. Command Center): add-on 'thp-tools' met ctx.base → <base> · /habits · /todo[/lists] · /notes[/<id|new>]. */
 (() => {
 'use strict';
-const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '26';
+const BASE = (document.currentScript && document.currentScript.src || '').replace(/[^/]*$/, '') || 'tools/', V = '27';
 const PILLARS = ['Academy', 'Lifestyle', 'Movement'];   // Apparel is mode/merch, geen ontwikkelpijler: niet meer aangeboden
 /* Keuzelijst pijler: alleen PILLARS; een bestaande andere waarde (bijv. oud 'Apparel') blijft als huidige optie staan, zodat opslaan hem niet stil wist */
 const pilOpts = v => (v && !PILLARS.includes(v) ? [...PILLARS, v] : PILLARS);
