@@ -616,7 +616,7 @@ async function inApp(res) {
     head.addText(T.checkTitle + ", " + s.done + "/" + s.total, s.total ? T.checkTap : T.noHabits); table.addRow(head);
     s.h.forEach(h => {
       const r = new UITableRow(); r.height = 52; r.dismissOnSelect = false;
-      const c = r.addText((h.done ? "✓  " : "○  ") + h.title); c.titleFont = h.done ? Font.systemFont(16) : Font.semiboldSystemFont(16); if (h.done) c.titleColor = Color.gray();
+      const c = r.addText((h.done ? "✓  " : "○  ") + h.title); c.titleFont = h.done ? Font.systemFont(16) : Font.semiboldSystemFont(16); if (h.done) c.titleColor = Color.dynamic(new Color("#000000", 0.42), new Color("#FFFFFF", 0.42));
       r.onSelect = async () => {
         let ok = false; try { ok = await checkHabit(h.id, !h.done); } catch (e) {}
         if (ok) h.done = !h.done; else { const a = new Alert(); a.title = "THP"; a.message = T.checkFail; a.addCancelAction(T.close); await a.presentAlert(); }

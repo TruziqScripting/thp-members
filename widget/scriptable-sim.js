@@ -11,7 +11,7 @@
     function Color(h, a) { this.hex = h; this.alpha = a == null ? 1 : a; }
     Color.prototype.css = function () { return hex(this.hex, this.alpha); };
     Color.dynamic = function (l, d) { var c = Object.create(Color.prototype); c.css = function () { return (ctx.dark ? d : l).css(); }; return c; };
-    Color.white = function () { return new Color('#FFFFFF'); }; Color.gray = function () { return new Color('#8E8E8E'); }; Color.black = function () { return new Color('#000000'); };
+    Color.white = function () { return new Color('#FFFFFF'); }; Color.gray = function () { return new Color('#FFFFFF', 0.55); }; Color.black = function () { return new Color('#000000'); };
     function Font(name, size) { this.name = name; this.size = size; }
     var W = { Bold: 700, DemiBold: 600, Medium: 500, Regular: 400 };
     Font.prototype.weight = function () { var m = /-(\w+)$/.exec(this.name || ''); return (m && W[m[1]]) || this._w || 400; };
