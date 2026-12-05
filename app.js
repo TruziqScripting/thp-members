@@ -541,7 +541,7 @@ function lessonBody(src) {
       flushL(); para.push(s); });
     flushP(); flushL(); return out.join(''); };
   const wsHtml = wsHtml0 + (wsExtra.some(x => x.trim()) ? blocks(wsExtra) : '');
-  return blocks(head) + secs.map((s, i) => { const task = /^jouw opdracht/i.test(s.t); return `<details class="ls${task ? ' ls-task' : ''}"${task || i === 0 ? ' open' : ''}><summary><span>${esc(s.t)}</span>${ic('chev')}</summary><div class="ls-b">${blocks(s.l)}${task ? wsHtml : ''}</div></details>`; }).join('') + (hasTask ? '' : wsHtml);
+  return blocks(head) + secs.map((s, i) => { const task = /^jouw opdracht/i.test(s.t); return `<section class="ls${task ? ' ls-task' : ''}"><h2 class="ls-h">${esc(s.t)}</h2><div class="ls-b">${blocks(s.l)}${task ? wsHtml : ''}</div></section>`; }).join('') + (hasTask ? '' : wsHtml);
 }
 async function setLessonDone(id, on) {
   const r = on ? await q(sb.from('course_progress').insert({ member_id: S.user.id, lesson_id: id })) : await q(sb.from('course_progress').delete().eq('lesson_id', id).eq('member_id', S.user.id));
@@ -557,7 +557,7 @@ function findContinue(cs, ls, prog) {
 }
 const contHtml = k => k ? `<a class="card cont" href="#/academy/courses/${esc(k.c.slug)}/${esc(k.l.id)}"><span class="cont-tx"><span class="eyebrow">Verder</span><b>${esc(k.l.title)}</b><small>${esc(k.c.title)}</small></span><span class="cont-go">${ic('chev')}</span></a>` : '';
 const pct = (d, t) => t ? Math.round(d / t * 100) : 0;
-const coverHtml = c => c.cover_url && /^https:\/\//.test(c.cover_url) ? `<img class="li-cover" src="${esc(c.cover_url)}" alt="" loading="lazy">` : `<span class="li-cover ph">${ic('book')}</span>`;
+const coverHtml = () => '';   // Academy is tekst: geen coverfoto of plaatje bij cursussen en lessen
 async function viewCourses(el, m) {
   const slug = m[1] ? m[1].slice(1) : '', lid = m[2] ? m[2].slice(1) : '';
   if (!slug) {

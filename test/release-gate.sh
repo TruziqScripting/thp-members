@@ -27,6 +27,7 @@ echo "· Courses 5 weken (draft-SQL lokaal gesimuleerd)"; node test/courses5-tes
 echo "· Kader en linkroutes (kb_docs, pijlers, THP Tools-routes)"; node test/kader-test.js | tail -1
 echo "· Movement (hub, events, community, opslag, Voortgang)"; node test/movement-test.js | tail -1
 echo "· Geen middot of pijl in de schermen"; node test/nosymbols-test.js | tail -3
+echo "· Alle 14 live lessen: geen foto, echte koppen, geen # of route"; node test/lessons-live-test.js | tail -2
 echo "· Daily Pulse en Daily Reflection chronologisch"; node test/pulse-test.js | tail -1
 echo "· Apparel is mode en merchandise, geen pijler"; node test/apparel-test.js | tail -1
 echo "· THP Lifestyle";       node test/lifestyle-test.js "$BASE"
