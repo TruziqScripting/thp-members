@@ -218,8 +218,6 @@ main{padding:16px 16px calc(var(--tab-h) + 24px + var(--safe-b));max-width:720px
 .course-tx .post-meta{margin:0}
 .course-prog{padding:12px 14px;margin-bottom:6px}.course-prog .bar{margin:0 0 10px}
 .li-ic.done{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin-bottom:14px}
-.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vidf{width:100%;border-radius:14px;background:#000;margin-bottom:14px}
 .aud{width:100%;margin-bottom:14px}
 .lesson-nav{margin-top:10px}
@@ -438,3 +436,7 @@ html .thpmw-app .thpmw-btn2{border:1px solid var(--line-strong)}
 html .thpmw-app .thpmw-list,html .thpmw-app .thpmw-how,html .thpmw-app .thpmw-card{border-radius:var(--r-card);border-color:var(--line)}
 html .thpmw-app .thpmw-stage{border-radius:var(--r-tile)}
 html .thpmw-app .thpmw-tag{border-radius:999px;text-transform:none;letter-spacing:0;padding:1px 7px}
+
+/* links in lestekst (intern #/ of https): zwart-wit, onderstreept */
+.lesson a.ln{color:inherit;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+.lesson a.ln:active{opacity:.6}

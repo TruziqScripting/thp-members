@@ -46,6 +46,19 @@ let n = 0, fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
     ok(W2.join(';') === '#/a/notes|Notes|Vraag 1, 2 en 3;#/academy/story|Story Reflection Page|Vragen 1 en 2;#/a/todo|To do|Om je actie te plannen;#/academy/daily|Daily Reflection|Voor de dagelijkse vragen;#/a/habits|Habit tracker|', 'lezer: alle toolregels uit de vernieuwde lessen worden links (' + W2.join(';') + ')');
     ok(!/#\//.test(await p.evaluate(() => document.querySelector('.lesson').innerText)), 'lezer: geen ruwe #/-tekst in vernieuwde les');
     ok(/5\/5/.test(await p.textContent('.rd-meta')), 'lezer: les 5 van 5, Archief telt niet');
+    // tekst-Academy: interne links in de lestekst, geen video
+    await p.evaluate(() => { const l = window.FAKE_DB.course_lessons.find(x => x.id === 'l24'); l.video_url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'; l.file_path = null;
+      l.body = '> Zie [de Daily Pulse](#/lifestyle/quotes)\n\nLees [Week 2](#/academy/courses/the-pulse-within/l21) en [Intro](#/academy/courses/intro-protocol), [Movement](#/pijler/movement), [site](https://truziqscripting.github.io/thp-website/).\nFout: [x](javascript:alert(1)) [y](http://x.nl) [<b>z</b>](#/home) [q](#/a/notes"onclick="alert(1))\n\n## Jouw opdracht\n\n1. Open [Notes](#/a/notes)\n\n- Habits: [Habit tracker](#/a/habits)\n- Notes: #/a/notes, voor vraag 1'; });
+    await go('#/academy/courses'); await go('#/academy/courses/the-pulse-within/l24');
+    const LK = await p.evaluate(() => ({ a: [...document.querySelectorAll('.lesson a.ln')].map(a => a.getAttribute('href') + '|' + a.textContent + '|' + (a.target || '')), ws: [...document.querySelectorAll('.lesson a.li.ws')].map(a => a.getAttribute('href')), b: !!document.querySelector('.lesson b:not(.li-tx b)'), txt: document.querySelector('.lesson').innerText,
+      vid: !!document.querySelector('#app iframe, #app video, #app .vid, #app .vidf'), html: document.querySelector('#app').innerHTML, noAttr: ![...document.querySelectorAll('.lesson *')].some(e => [...e.attributes].some(a => /^on/i.test(a.name) || /javascript:/i.test(a.value))) && ![...document.querySelectorAll('.lesson a')].some(a => /^(?!#\/|https:\/\/)/.test(a.getAttribute('href') || '')) && !document.querySelector('.lesson .ln b') }));
+    ok(LK.a.join(';') === '#/lifestyle/quotes|de Daily Pulse|;#/academy/courses/the-pulse-within/l21|Week 2|;#/academy/courses/intro-protocol|Intro|;#/pijler/movement|Movement|;https://truziqscripting.github.io/thp-website/|site|_blank;#/home|<b>z</b>|;#/a/notes|Notes|;#/a/habits|Habit tracker|', 'lezer: [label](#/route) en https als links (' + LK.a.join(';') + ')');
+    ok(/\[x\]\(javascript:alert\(1\)\)/.test(LK.txt) && /\[y\]\(http:\/\/x\.nl\)/.test(LK.txt) && /<b>z<\/b>/.test(LK.txt) && LK.noAttr, 'lezer: javascript:, http en HTML blijven letterlijke tekst');
+    ok(LK.ws.join() === '#/a/notes', 'lezer: Naam: #/route blijft een toolrij naast inline links');
+    ok(!LK.vid && !/youtube|vimeo/i.test(LK.html), 'lezer: geen videospeler of embed, ook met video_url');
+    await p.click('.lesson a.ln[href="#/academy/courses/the-pulse-within/l21"]'); await p.waitForTimeout(700);
+    ok(await p.evaluate(() => location.hash) === '#/academy/courses/the-pulse-within/l21' && /The Moment/.test(await p.textContent('#app h1')), 'lezer: link naar een andere les opent die les');
+    for (const h of ['#/lifestyle/quotes', '#/academy/courses/intro-protocol', '#/pijler/movement']) { await go('#/academy/courses/the-pulse-within/l24'); await p.click(`.lesson a.ln[href="${h}"]`); await p.waitForTimeout(800); ok(await p.evaluate(() => location.hash) === h && !/Niet gevonden|Er ging iets mis/.test(await p.textContent('#app')), 'link ' + h + ' opent een scherm'); }
     await go('#/academy/courses/the-pulse-within/l26');
     ok(/Niet gevonden/.test(await p.textContent('#app')), 'lid: Archief-les via directe link niet zichtbaar');
     await go('#/academy/courses/the-pulse-within/l20');

@@ -1,0 +1,140 @@
+{
+ "note": "kb_docs (visibility members) zoals live op 5 dec 2026, alleen lezen; voor test/kader-test.js; pillar-* ingekort (eerste alinea)",
+ "docs": [
+  {
+   "slug": "brand-philosophy",
+   "visibility": "members",
+   "category": "brand",
+   "title": "THP Philosophy — Moment, Shock, Pulse",
+   "body": "\nThe entire brand is built around three fundamental concepts.\n\n### 01. MOMENT — Live the Moment.\nBe present. Become aware of yourself, your surroundings and the experiences that shape your life.\n\n### 02. SHOCK — Embrace the Shock.\nAccept challenges, uncertainty, discomfort and unexpected situations as opportunities for learning and transformation.\n\n### 03. PULSE — Feel the Pulse.\nStay connected to yourself, your values, your environment and the people around you.\n\nThese three principles form the philosophical foundation of the entire ecosystem.\n",
+   "data": {
+    "source": "Master Overview V3.0 (2026-11-30)",
+    "principles": [
+     {
+      "no": 1,
+      "line": "Live the Moment.",
+      "name": "Moment"
+     },
+     {
+      "no": 2,
+      "line": "Embrace the Shock.",
+      "name": "Shock"
+     },
+     {
+      "no": 3,
+      "line": "Feel the Pulse.",
+      "name": "Pulse"
+     }
+    ]
+   }
+  },
+  {
+   "slug": "brand-fundamentals",
+   "visibility": "members",
+   "category": "brand",
+   "title": "THP Fundamentals",
+   "body": "\nThe fundamentals define how Project THP thinks, develops and operates.\n\n1. Self-Awareness\n2. Personal Responsibility\n3. Continuous Growth\n4. Courage & Challenges\n5. Authenticity\n6. Human Connection\n7. Life Experience\n\nThese fundamentals apply across the whole ecosystem: Academy, Lifestyle, Movement and the Apparel fashion line.\n",
+   "data": {
+    "source": "Master Overview V3.0 (2026-11-30)",
+    "fundamentals": [
+     "Self-Awareness",
+     "Personal Responsibility",
+     "Continuous Growth",
+     "Courage & Challenges",
+     "Authenticity",
+     "Human Connection",
+     "Life Experience"
+    ]
+   }
+  },
+  {
+   "slug": "brand-core-values",
+   "visibility": "members",
+   "category": "brand",
+   "title": "THP Core Values",
+   "body": "\n1. **Truth** — Honesty towards yourself and others.\n2. **Awareness** — Understanding yourself and your environment.\n3. **Courage** — Having the courage to take action.\n4. **Discipline** — Staying committed to development.\n5. **Growth** — Continuously improving.\n6. **Connection** — Building meaningful relationships.\n7. **Freedom** — Taking ownership of your choices.\n8. **Experience** — Learning through life itself.\n",
+   "data": {
+    "source": "Master Overview V3.0 (2026-11-30)",
+    "values": [
+     "Truth",
+     "Awareness",
+     "Courage",
+     "Discipline",
+     "Growth",
+     "Connection",
+     "Freedom",
+     "Experience"
+    ]
+   }
+  },
+  {
+   "slug": "personal-levels",
+   "visibility": "members",
+   "category": "ranks",
+   "title": "Personal Development System — Five Personal Levels",
+   "body": "\nThe Personal Development System consists of five official Personal Levels.\n\n| Level | Name | Description | Focus |\n|---|---|---|---|\n| 01 | **Awakening** | Awareness of your current situation, mentality, habits and environment. | Awareness & recognition |\n| 02 | **Discovery** | Discovering your identity, values, interests, strengths and weaknesses. | Identity & understanding |\n| 03 | **Transformation** | Actively changing patterns, habits and behaviour. | Action & change |\n| 04 | **Elevation** | Strengthening your capabilities, discipline, mentality and direction. | Mastery & development |\n| 05 | **Influence** | Applying your development to create meaningful positive impact. | Contribution & impact |\n\nPersonal Levels are a development framework. They are not community ranks, job titles or leadership positions. There is no community role or rank structure.\n",
+   "data": {
+    "levels": [
+     {
+      "no": 1,
+      "name": "Awakening",
+      "focus": "Awareness & recognition"
+     },
+     {
+      "no": 2,
+      "name": "Discovery",
+      "focus": "Identity & understanding"
+     },
+     {
+      "no": 3,
+      "name": "Transformation",
+      "focus": "Action & change"
+     },
+     {
+      "no": 4,
+      "name": "Elevation",
+      "focus": "Mastery & development"
+     },
+     {
+      "no": 5,
+      "name": "Influence",
+      "focus": "Contribution & impact"
+     }
+    ],
+    "source": "Master Overview V3.0 (2026-11-30)",
+    "is_rank": false,
+    "doc_version": "V3.0"
+   }
+  },
+  {
+   "slug": "pillar-movement",
+   "visibility": "members",
+   "category": "pillar",
+   "title": "THP Movement",
+   "body": "\nTHP Movement represents the social and experiential side of Project THP. Its purpose is to bring the philosophy into real life.\n\nMain components:\n1. THP Community\n",
+   "data": {
+    "pillar": "movement"
+   }
+  },
+  {
+   "slug": "pillar-lifestyle",
+   "visibility": "members",
+   "category": "pillar",
+   "title": "THP Lifestyle",
+   "body": "\nTHP Lifestyle translates the philosophy into everyday life. It focuses on how people think, act, make decisions and develop themselves.\n",
+   "data": {
+    "pillar": "lifestyle"
+   }
+  },
+  {
+   "slug": "pillar-academy",
+   "visibility": "members",
+   "category": "pillar",
+   "title": "THP Academy",
+   "body": "\nTHP Academy is the education pillar of Project THP. It focuses on self-discovery, personal development and practical learning.\n",
+   "data": {
+    "pillar": "academy"
+   }
+  }
+ ]
+}

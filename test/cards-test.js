@@ -76,7 +76,7 @@ function cardsCheck() {
       ok(await tf() === 'none' && await p.$eval(sel, e => getComputedStyle(e).transitionProperty) === 'none', 'reduced motion: geen beweging');
       await p.evaluate(() => { location.hash = '#/academy'; }); await p.waitForSelector('a.thp-tile--wide[href="#/academy/tools"]'); await p.waitForTimeout(300);
       const wide = await p.evaluate(() => [...document.querySelectorAll('#app .thp-tile--wide')].map(a => { const l = a.querySelector('.thp-tile__label').getBoundingClientRect(), s = a.querySelector('.thp-tile__sub').getBoundingClientRect(); return { h: Math.round(a.getBoundingClientRect().height), dx: Math.round(s.left - l.left), below: s.top >= l.bottom - 1 }; }));
-      ok(wide.length === 2 && wide.every(w => w.dx === 0 && w.below) && wide[0].h === wide[1].h, 'THP Academy: Courses en THP Tools even hoog, sub-regel onder de titel ' + JSON.stringify(wide));
+      ok(wide.length === 3 && wide.every(w => w.dx === 0 && w.below && w.h === wide[0].h), 'THP Academy: Courses, THP Tools en Kader even hoog, sub-regel onder de titel ' + JSON.stringify(wide));
       await ctx.close();
     }
     for (const [w, cols] of [[700, 3], [1024, 4]]) {

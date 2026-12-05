@@ -138,7 +138,7 @@ const ROUTES = [
   [/^#\/login$/, viewLogin, { open: true }], [/^#\/werkwijze$/, viewWerkwijze, { open: true, tab: 'profiel' }],
   [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy\/courses(\/[\w-]+)?(\/[\w-]+)?$/, viewCourses, { tab: 'academy' }], [/^#\/academy((?:\/[\w-]+){0,2})$/, viewAcademy, { tab: 'academy' }],
   [/^#\/pulse$/, viewPulse, { tab: 'feed' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'feed' }],
-  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chats?(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement)$/, viewPillar, { tab: 'home' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
+  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chats?(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement|academy)$/, viewPillar, { tab: 'home' }], [/^#\/kader(?:\/([\w-]+))?(?:\/([\w-]+))?$/, viewKader, { tab: 'academy' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
   [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'feed' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
   [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/instellingen$/, viewSettings, { tab: 'profiel' }], [/^#\/instellingen\/meldingen$/, viewNotifications, { tab: 'profiel' }], [/^#\/wachtwoord$/, viewPassword, { tab: 'profiel' }], [/^#\/a\/([\w-]+)((?:\/[\w-]+)*)$/, viewAddon, { tab: 'home' }]
 ];
@@ -477,7 +477,8 @@ async function viewAcademy(el, m) {
   if (!sub) {
     el.innerHTML = `<h1 class="h1">THP Academy</h1><div class="hub-grid">
       <a class="thp-tile thp-tile--wide" href="#/academy/courses"><span class="thp-tile__icon">${ic('book')}</span><span class="thp-tile__label">Cursussen</span><span class="thp-tile__sub" data-l="c"></span></a>
-      <a class="thp-tile thp-tile--wide thp-tile--alt" href="#/academy/tools"><span class="thp-tile__icon">${ic('tools')}</span><span class="thp-tile__label">THP Tools</span><span class="thp-tile__sub" data-l="t"></span></a></div>`;
+      <a class="thp-tile thp-tile--wide thp-tile--alt" href="#/academy/tools"><span class="thp-tile__icon">${ic('tools')}</span><span class="thp-tile__label">THP Tools</span><span class="thp-tile__sub" data-l="t"></span></a>
+      <a class="thp-tile thp-tile--wide" href="#/kader"><span class="thp-tile__icon">${ic('book')}</span><span class="thp-tile__label">Kader</span><span class="thp-tile__sub">Moment, Shock, Pulse en meer</span></a></div>`;
     const [cst, lc0, ar] = await Promise.all([courseStats(), lessonCounts(), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('member_id', S.user.id).eq('deleted', false))]);
     const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
     if (lc) lc.textContent = cst ? `${courseLine(cst)}, ${lc0.done} lessen klaar` : '';
@@ -501,13 +502,9 @@ async function viewAcademy(el, m) {
 }
 
 /* ---------- courses (THP Academy) ---------- */
-const ytId = u => { const x = String(u || '').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/); return x && x[1]; };
-const vimeoId = u => { const x = String(u || '').match(/vimeo\.com\/(?:video\/)?(\d+)/); return x && x[1]; };
+/* Media voor Bibliotheek-content. THP Academy (lessen) is tekst: de lezer gebruikt dit niet, leest geen video_url en toont geen speler of embed. */
 function mediaHtml(url, kind) {
   if (!url || !/^https:\/\//.test(url)) return '';
-  const y = ytId(url), v = vimeoId(url);
-  if (y) return `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${y}" title="Video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
-  if (v) return `<div class="vid"><iframe src="https://player.vimeo.com/video/${v}" title="Video" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
   const path = url.split('?')[0].toLowerCase();
   if (/\.(mp4|mov|m4v|webm)$/.test(path)) return `<video class="vidf" src="${esc(url)}" controls playsinline preload="metadata"></video>`;
   if (/\.(mp3|m4a|wav|aac|ogg)$/.test(path)) return `<audio class="aud" src="${esc(url)}" controls preload="metadata"></audio>`;
@@ -518,6 +515,9 @@ function mediaHtml(url, kind) {
 /* Werkblad-regel: "Naam: #/route", optioneel ", voor vraag 1", ", voor vragen 1 en 2" of een toelichting ("om je actie te plannen"); alleen in-app #/-routes */
 const WS_RE = /^([^:#]+?):\s*(#\/[a-z0-9][a-z0-9\/_-]*)\s*(?:[,:]\s*(.+?))?\s*\.?$/i;
 const wsNote = t => { const s = String(t || '').trim(), v = s.match(/^voor\s+((?:vraag|vragen|vraagen)\s+\d.*)$/i), x = v ? v[1].replace(/^vraagen/i, 'vragen') : s; return x ? x[0].toUpperCase() + x.slice(1) : ''; };
+/* Links in lestekst: [label](#/route) of [label](https://...). Alleen in-app #/-routes en https; label en adres ge-escaped, de rest blijft letterlijke tekst. */
+const LINK_RE = /\[([^\[\]\n]{1,160})\]\(\s*(#\/[a-z0-9][a-z0-9\/_-]*|https:\/\/[^\s()<>"'`]+)\s*\)/gi;
+const inl = t => { const s = String(t), out = []; let i = 0; s.replace(LINK_RE, (m, l, u, at) => { out.push(esc(s.slice(i, at)), u[0] === '#' ? `<a class="ln" href="${esc(u)}">${esc(l)}</a>` : `<a class="ln" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`); i = at + m.length; return m; }); out.push(esc(s.slice(i))); return out.join(''); };
 function lessonBody(src) {
   const lines = String(src || '').replace(/\r/g, '').split('\n'), head = [], secs = []; let cur = null;
   const wsRows = [];   // werkblad-regels ("- Naam: #/route, voor vraag N") komen als rijen direct onder Jouw opdracht, zonder kopje
@@ -528,15 +528,15 @@ function lessonBody(src) {
   const wsHtml0 = wsRows.length ? `<div class="list ws-list">${wsRows.map(w => `<a class="li ws" href="${esc(w[2])}"><span class="li-ic">${ic('notes')}</span><span class="li-tx"><b>${esc(w[1].trim())}</b>${w[3] ? `<small>${esc(wsNote(w[3]))}</small>` : ''}</span>${ic('chev')}</a>`).join('')}</div>` : '';
   const hasTask = secs.some(x => /^jouw opdracht/i.test(x.t));
   const blocks = ls => { const out = []; let list = null, para = [];
-    const flushP = () => { if (para.length) out.push(`<p>${para.map(esc).join('<br>')}</p>`); para = []; };
+    const flushP = () => { if (para.length) out.push(`<p>${para.map(inl).join('<br>')}</p>`); para = []; };
     const flushL = () => { if (!list) return;
       const ws = list.t === 'ul' && list.i.map(x => x.match(WS_RE));
       if (ws && ws.every(Boolean)) out.push(`<div class="list ws-list">${ws.map(w => `<a class="li ws" href="${esc(w[2])}"><span class="li-ic">${ic('notes')}</span><span class="li-tx"><b>${esc(w[1].trim())}</b>${w[3] ? `<small>${esc(wsNote(w[3]))}</small>` : ''}</span>${ic('chev')}</a>`).join('')}</div>`);
-      else out.push(`<${list.t} class="${list.t === 'ol' ? 'lq-qs' : ''}">${list.i.map((x, k) => { const w = ws && ws[k]; return `<li>${w ? `<a class="ws-a" href="${esc(w[2])}">${esc(w[1].trim())}</a>${w[3] ? ` <small class="mute">${esc(wsNote(w[3]))}</small>` : ''}` : esc(x)}</li>`; }).join('')}</${list.t}>`);
+      else out.push(`<${list.t} class="${list.t === 'ol' ? 'lq-qs' : ''}">${list.i.map((x, k) => { const w = ws && ws[k]; return `<li>${w ? `<a class="ws-a" href="${esc(w[2])}">${esc(w[1].trim())}</a>${w[3] ? ` <small class="mute">${esc(wsNote(w[3]))}</small>` : ''}` : inl(x)}</li>`; }).join('')}</${list.t}>`);
       list = null; };
     ls.forEach(ln => { const s = ln.trim(); let m;
       if (!s) { flushP(); flushL(); return; }
-      if ((m = s.match(/^>\s?(.*)$/))) { flushP(); flushL(); out.push(`<blockquote class="lq">${esc(m[1])}</blockquote>`); return; }
+      if ((m = s.match(/^>\s?(.*)$/))) { flushP(); flushL(); out.push(`<blockquote class="lq">${inl(m[1])}</blockquote>`); return; }
       if ((m = s.match(/^[-*]\s+(.+)$/)) || (m = s.match(/^\d+[.)]\s+(.+)$/))) { flushP(); const t = /^\d/.test(s) ? 'ol' : 'ul'; if (!list || list.t !== t) { flushL(); list = { t, i: [] }; } list.i.push(m[1]); return; }
       flushL(); para.push(s); });
     flushP(); flushL(); return out.join(''); };
@@ -572,7 +572,7 @@ async function viewCourses(el, m) {
   const cr = await q(sb.from('courses').select('id,slug,title,description,cover_url,pillar').eq('slug', slug).maybeSingle());
   const c = cr.data;
   if (!c) { el.innerHTML = backBtn('#/academy/courses', 'Cursussen') + empty('book', 'Niet gevonden'); return; }
-  const [lr, pr] = await Promise.all([lessonsQ('id,title,body,video_url,file_path,duration_min,sort', c.id), q(sb.from('course_progress').select('lesson_id,completed_at').eq('member_id', S.user.id))]);
+  const [lr, pr] = await Promise.all([lessonsQ('id,title,body,file_path,duration_min,sort', c.id), q(sb.from('course_progress').select('lesson_id,completed_at').eq('member_id', S.user.id))]);
   const ls = lr.data || [], done = new Set((pr.data || []).map(p => p.lesson_id)), base = '#/academy/courses/' + esc(c.slug) + '/';
   if (!lid) {
     const mods = []; ls.forEach(l => { const k = l.module || ''; let g = mods.find(x => x.k === k); if (!g) mods.push(g = { k, ls: [] }); g.ls.push(l); });
@@ -594,14 +594,14 @@ async function viewCourses(el, m) {
   if (!l) { el.innerHTML = backBtn('#/academy/courses/' + c.slug, c.title) + empty('book', 'Niet gevonden'); return; }
   const prev = ls[i - 1], next = ls[i + 1];
   el.innerHTML = backBtn('#/academy/courses/' + c.slug, c.title) + `<article class="reader"><div class="rd-meta"><span class="eyebrow">${esc(l.module || c.title)}</span><span class="eyebrow">${i + 1}/${ls.length}</span></div><span class="bar rd-bar"><i style="width:${pct(i + 1, ls.length)}%"></i></span><h1 class="h1">${esc(l.title)}</h1>
-    <div id="lm">${mediaHtml(l.video_url, 'video')}</div><div id="lf"></div>
+    <div id="lf"></div>
     ${l.body ? `<div class="lesson allow-select">${lessonBody(l.body)}</div>` : ''}
     <button class="btn btn-block ${done.has(l.id) ? 'btn-outline' : 'btn-primary'}" type="button" id="md" aria-pressed="${done.has(l.id)}">${ic('check')}${done.has(l.id) ? 'Gedaan' : 'Markeer als gedaan'}</button>
     ${prev || next ? `<div class="list lesson-nav">${prev ? `<a class="li" href="${base}${esc(prev.id)}">${ic('back')}<span class="li-tx"><small>Vorige</small><b>${esc(prev.title)}</b></span></a>` : ''}${next ? `<a class="li" href="${base}${esc(next.id)}" id="nx"><span class="li-tx"><small>Volgende</small><b>${esc(next.title)}</b></span>${ic('chev')}</a>` : ''}</div>` : ''}</article>`;
   if (l.file_path) {
     let s; try { s = await sb.storage.from('course-media').createSignedUrl(l.file_path, 3600); } catch (e) { s = { error: e }; }
     const lf = $('#lf', el);
-    if (lf) lf.innerHTML = !s.error && s.data && s.data.signedUrl ? mediaHtml(s.data.signedUrl, 'file') : `<div class="locked">${ic('lock')}<b>Vergrendeld</b></div>`;
+    if (lf) lf.innerHTML = !s.error && s.data && s.data.signedUrl && /^https:\/\//.test(s.data.signedUrl) ? `<a class="btn btn-outline btn-block" href="${esc(s.data.signedUrl)}" target="_blank" rel="noopener">${ic('notes')}Bestand openen</a>` : `<div class="locked">${ic('lock')}<b>Vergrendeld</b></div>`;
   }
   let isDone = done.has(l.id);
   $('#md', el).onclick = async e => {
@@ -729,10 +729,12 @@ const feedItems = p => COMM().feedItems(p), postHtml = (it, d) => COMM().postHtm
 const weekStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
 const isoDay = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 async function viewPillar(el, m) {
-  const P = m[1] === 'movement' ? 'Movement' : 'Lifestyle', slug = P.toLowerCase();
-  el.innerHTML = (slug === 'lifestyle' ? backBtn('#/lifestyle', 'THP Lifestyle') : backBtn()) + `<span class="eyebrow">Pijler</span><h1 class="h1">${P}</h1>
+  const P = m[1] === 'movement' ? 'Movement' : m[1] === 'academy' ? 'Academy' : 'Lifestyle', slug = P.toLowerCase();
+  el.innerHTML = (slug === 'lifestyle' ? backBtn('#/lifestyle', 'THP Lifestyle') : slug === 'academy' ? backBtn('#/academy', 'THP Academy') : backBtn()) + `<span class="eyebrow">Pijler</span><h1 class="h1">${P}</h1><p class="lead allow-select" id="pk" hidden></p>
     <div class="row-tiles"><a class="mini-tile" href="#/chat">${ic('chat')}<span>Leader</span></a><a class="mini-tile" href="#/a/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/a/todo">${ic('check')}<span>To do</span></a></div>
     <div class="sec">Habits</div><div id="ph"><div class="skel"></div></div><div class="sec">To do</div><div id="pt"></div><div class="sec">Feed</div><div id="pf"><div class="skel"></div></div>`;
+  /* intro uit kb_docs pillar-<pijler> (eerste alinea); bestaat het doc (nog) niet, dan blijft de regel weg (pillar-academy volgt van THP Database) */
+  q(sb.from('kb_docs').select('body').eq('slug', 'pillar-' + slug).maybeSingle()).then(r => { const t = kaderIntro(r.data || {})[0], e = $('#pk', el); if (e && t) { e.textContent = t; e.hidden = false; } }).catch(() => {});
   const ws = isoDay(weekStart());
   const [hr, lr, tr] = await Promise.all([
     q(sb.from('habits').select('id,title,target_per_week,archived,sort').eq('member_id', S.user.id).eq('pillar', P).eq('archived', false).order('sort')),
@@ -773,6 +775,42 @@ async function pulseToday(lang) {
   const r = await q(sb.from('daily_pulse_quotes').select('no,theme_en,theme_nl,text_en,text_nl').order('no')), t = !r.error && pulsePick(r.data, lang);
   if (t) return t;
   const f = await q(sb.rpc('daily_pulse_quote', { p_lang: lang })); return f.data && typeof f.data === 'object' ? f.data : null;
+}
+/* ---------- Kader: Moment Shock Pulse, Fundamentals, Core Values, Personal Levels. Alleen tekst uit kb_docs (RLS kb_read: visibility = members). ---------- */
+const KADER = [['msp', 'brand-philosophy', 'Moment, Shock, Pulse'], ['fundamentals', 'brand-fundamentals', 'Fundamentals'], ['core-values', 'brand-core-values', 'Core Values'], ['levels', 'personal-levels', 'Personal Levels']];
+const kSlug = t => String(t).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const kRe = t => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function kaderItems(k, doc) {
+  const b = String(doc.body || ''), d = (typeof doc.data === 'string' ? (() => { try { return JSON.parse(doc.data); } catch (e) { return {}; } })() : doc.data) || {};
+  if (k === 'msp') return (d.principles || []).map(p => { const m = b.match(new RegExp('^###\\s*0?' + (+p.no) + '\\.[^\\n]*\\n+([^\\n#][^\\n]*)', 'm')); return { slug: kSlug(p.name), name: p.name, line: p.line || '', text: m ? m[1].trim() : '' }; });
+  if (k === 'fundamentals') return (d.fundamentals || []).map(n => ({ slug: kSlug(n), name: n, line: '', text: '' }));
+  if (k === 'core-values') return (d.values || []).map(n => { const m = b.match(new RegExp('^\\d+\\.\\s*\\*\\*' + kRe(n) + '\\*\\*\\s*[\u2014-]\\s*(.+)$', 'm')); return { slug: kSlug(n), name: n, line: '', text: m ? m[1].trim() : '' }; });
+  if (k === 'levels') return (d.levels || []).map(l => { const m = b.match(new RegExp('^\\|\\s*0?' + (+l.no) + '\\s*\\|\\s*\\*\\*' + kRe(l.name) + '\\*\\*\\s*\\|([^|]+)\\|([^|]+)\\|', 'm')); return { slug: kSlug(l.name), name: l.name, no: String(l.no).padStart(2, '0'), line: l.focus || (m ? m[2].trim() : ''), text: m ? m[1].trim() : '' }; });
+  return [];
+}
+const kaderIntro = doc => String(doc.body || '').split('\n').map(x => x.trim()).filter(x => x && !/^(#|\||\d+\.|[-*]\s)/.test(x)).map(x => x.replace(/\*\*/g, ''));
+async function kaderDoc(k) { const g = KADER.find(x => x[0] === k); if (!g) return null; const r = await q(sb.from('kb_docs').select('slug,title,body,data').eq('slug', g[1]).maybeSingle()); return r.data ? { g, doc: r.data, items: kaderItems(k, r.data) } : null; }
+async function viewKader(el, m) {
+  const k = m[1] || '', it = m[2] || '';
+  if (!k) {
+    el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">Kader</h1><div class="list" id="kl">${KADER.map(([id, , name]) => `<a class="li" href="#/kader/${id}"><span class="li-tx"><b>${esc(name)}</b><small data-kn="${id}"></small></span>${ic('chev')}</a>`).join('')}</div>`;
+    KADER.forEach(async ([id]) => { const x = await kaderDoc(id), s = el.querySelector(`[data-kn="${id}"]`); if (s && x) s.textContent = x.items.length + ' onderdelen'; });
+    return;
+  }
+  const x = await kaderDoc(k);
+  if (!x || !x.items.length) { el.innerHTML = backBtn('#/kader', 'Kader') + empty('book', 'Niet gevonden'); return; }
+  const name = x.g[2], base = '#/kader/' + k + '/';
+  if (!it) {
+    el.innerHTML = backBtn('#/kader', 'Kader') + `<h1 class="h1">${esc(name)}</h1>${kaderIntro(x.doc).map(p => `<p class="lead allow-select">${esc(p)}</p>`).join('')}
+      <div class="list">${x.items.map(i => `<a class="li" href="${base}${esc(i.slug)}"><span class="li-tx"><b>${esc((i.no ? i.no + ' ' : '') + i.name)}</b>${i.line ? `<small>${esc(i.line)}</small>` : ''}</span>${ic('chev')}</a>`).join('')}</div>`;
+    return;
+  }
+  const n = x.items.findIndex(i => i.slug === it), i = x.items[n];
+  if (!i) { el.innerHTML = backBtn('#/kader/' + k, name) + empty('book', 'Niet gevonden'); return; }
+  const prev = x.items[n - 1], next = x.items[n + 1];
+  el.innerHTML = backBtn('#/kader/' + k, name) + `<article class="reader kader"><div class="rd-meta"><span class="eyebrow">${esc(name)}</span><span class="eyebrow">${n + 1}/${x.items.length}</span></div>
+    <h1 class="h1">${esc((i.no ? i.no + ' ' : '') + i.name)}</h1><div class="lesson allow-select">${k !== 'levels' && i.line ? `<blockquote class="lq">${esc(i.line)}</blockquote>` : ''}${i.text ? `<p>${esc(i.text)}</p>` : ''}${k === 'levels' && i.line ? `<p class="mute">${esc(i.line)}</p>` : ''}${!i.text && !i.line ? kaderIntro(x.doc).map(p => `<p>${esc(p)}</p>`).join('') : ''}</div>
+    ${prev || next ? `<div class="list lesson-nav">${prev ? `<a class="li" href="${base}${esc(prev.slug)}">${ic('back')}<span class="li-tx"><small>Vorige</small><b>${esc(prev.name)}</b></span></a>` : ''}${next ? `<a class="li" href="${base}${esc(next.slug)}"><span class="li-tx"><small>Volgende</small><b>${esc(next.name)}</b></span>${ic('chev')}</a>` : ''}</div>` : ''}</article>`;
 }
 async function kbIntro(slug) {
   const r = await q(sb.from('kb_docs').select('body').eq('slug', slug).maybeSingle());

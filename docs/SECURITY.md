@@ -13,7 +13,7 @@
 ## XSS-audit v8
 Gecontroleerd: `app.js`, `academy/thpm-academy.js` + `academy.min.js`, `tools/thpm-tools.js`, `widget/*.js`.
 - Chat (kanaalnamen, berichten, laatste bericht), Feed (posts, reacties, namen), Content, Events, Courses (titel, beschrijving, module, lestekst) en Profiel: overal `esc()`/`text()` of `textContent`. Geen onge-escapete velden gevonden.
-- URL-attributen: `content.url`, `events.url`, `feed_posts.image_url`, `courses.cover_url` waren al beperkt tot `https://`; **gerepareerd**: `content.image` en `course_lessons.video_url` (via `mediaHtml`) nu ook alleen `https://` (voorkomt `javascript:`-URL's).
+- URL-attributen: `content.url`, `events.url`, `feed_posts.image_url`, `courses.cover_url` waren al beperkt tot `https://`; **gerepareerd**: `content.image` en `course_lessons.video_url` (wordt sinds de tekst-Academy niet meer gelezen; via `mediaHtml`) nu ook alleen `https://` (voorkomt `javascript:`-URL's).
 - THP Tools (habits, to do's, notes): eigen `esc()` op titels, tekst en pijlers; datums komen uit `date`-kolommen.
 - THP Widget: sleutel-labels en teksten via `esc()`.
 - **Gerepareerd**: inline `oninput` in `academy.min.js` (range-slider) vervangen door `data-out` + gedelegeerde listener; inline scripts en `onload`/`onclick` uit `index.html` gehaald (vereist voor de CSP).
@@ -27,3 +27,4 @@ Gecontroleerd: `app.js`, `academy/thpm-academy.js` + `academy.min.js`, `tools/th
 - `sw.js` notificationclick: push-URL's (`/#/lifestyle/<code>`) worden binnen de app-scope gehouden; andere origins → app-start.
 - Gate: `test/lifestyle-test.js` zet XSS-payloads in alle velden en faalt bij uitvoering of een `<img src=x>` in de DOM. De smoke-test faalt nu ook als een ingelogde route op het loginscherm uitkomt.
 - Release-gate (besluit release owner): de ingelogde smoke draait alleen met een geldige sessie in `THPM_STATE`; anders wordt hij overgeslagen met een waarschuwing en draait de uitgelogde smoke. Automatisering vraagt nooit login-links/OTP aan en logt nooit in op een echt account; ingelogde dekking komt uit de gemockte tests.
+- Lestekst-links: alleen `[label](#/route)` (in-app) en `[label](https://...)` worden `<a>`; label en adres ge-escaped, `javascript:`, `http:` en HTML blijven letterlijke tekst. `frame-src` zonder YouTube en Vimeo (geen embeds meer).

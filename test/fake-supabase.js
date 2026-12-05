@@ -62,6 +62,8 @@ if (window.FAKE_COURSE_DB) {
   DB.course_progress = F.course_progress.filter(r => r.member_id === me).map(r => ({ member_id: UID, lesson_id: r.lesson_id, completed_at: now() }));
   PK.course_progress = r => r.member_id + '|' + r.lesson_id;
 }
+// kb_docs uit een fixture (window.FAKE_KB = [...]); RLS kb_read: leden zien alleen visibility = members
+if (window.FAKE_KB) DB.kb_docs = window.FAKE_KB.filter(d => d.visibility === 'members' || window.FAKE_ROLE === 'admin');
 const LOG = window.FAKE_LOG = [];
 // trigger todos_done_sync (zoals live): insert/done gewijzigd → done_at; anders done_at gewijzigd → done
 const sync = (t, n, o) => { if (t !== 'todos') return n; if (!o || n.done !== o.done) n.done_at = n.done ? (n.done_at || now()) : null; else if (n.done_at !== o.done_at) n.done = n.done_at != null; return n; };
