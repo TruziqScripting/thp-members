@@ -22,7 +22,7 @@ window.THPM_ADDONS = [
   { id: 'todo', name: 'To do', icon: 'check', route: '#/a/todo', placement: 'home' },
   { id: 'notes', name: 'Notes', icon: 'notes', route: '#/a/notes', placement: 'home' },
   { id: 'lifestyle', name: 'Lifestyle', icon: 'leaf', route: '#/lifestyle', placement: 'home', core: true },
-  { id: 'movement', name: 'Movement', icon: 'run', route: '#/pijler/movement', placement: 'home', core: true },
+  { id: 'movement', name: 'Movement', icon: 'run', route: '#/movement', placement: 'home', core: true },
   { id: 'apparel', name: 'Apparel', icon: 'apparel', route: 'https://truziqscripting.github.io/thp-website/apparel.html', ext: true, placement: 'home', core: true },   // mode en merchandise: opent alleen de showcase op de website
   { id: 'progress', name: 'Voortgang', icon: 'progress', route: '#/voortgang', placement: 'home', core: true },
   { id: 'profile', name: 'Profiel', icon: 'user', route: '#/profiel', placement: 'home', core: true },

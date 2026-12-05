@@ -138,7 +138,7 @@ const ROUTES = [
   [/^#\/login$/, viewLogin, { open: true }], [/^#\/werkwijze$/, viewWerkwijze, { open: true, tab: 'profiel' }],
   [/^#\/welkom$/, viewOnboarding], [/^#\/home$/, viewHome, { tab: 'home' }], [/^#\/academy\/courses(\/[\w-]+)?(\/[\w-]+)?$/, viewCourses, { tab: 'academy' }], [/^#\/academy((?:\/[\w-]+){0,2})$/, viewAcademy, { tab: 'academy' }],
   [/^#\/pulse$/, viewPulse, { tab: 'feed' }], [/^#\/content(\/[\w-]+)?$/, viewContent, { tab: 'feed' }],
-  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chats?(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|movement|academy)$/, viewPillar, { tab: 'home' }], [/^#\/kader(?:\/([\w-]+))?(?:\/([\w-]+))?$/, viewKader, { tab: 'academy' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
+  [/^#\/feed(\/[\w-]+)?$/, viewFeed, { tab: 'feed' }], [/^#\/chats?(\/[\w-]+)?$/, viewChat, { tab: 'chat' }], [/^#\/pijler\/(lifestyle|academy)$/, viewPillar, { tab: 'home' }], [/^#\/(?:pijler\/movement|movement)(?:\/(events|community))?(?:\/([\w-]+))?$/, viewMovement, { tab: 'home' }], [/^#\/kader(?:\/([\w-]+))?(?:\/([\w-]+))?$/, viewKader, { tab: 'academy' }], [/^#\/lifestyle(?:\/([\w-]+))?$/, viewLifestyle, { tab: 'home' }],
   [/^#\/events(\/[\w-]+)?$/, viewEvents, { tab: 'feed' }], [/^#\/voortgang$/, viewProgress, { tab: 'home' }],
   [/^#\/profiel$/, viewProfile, { tab: 'profiel' }], [/^#\/instellingen$/, viewSettings, { tab: 'profiel' }], [/^#\/instellingen\/meldingen$/, viewNotifications, { tab: 'profiel' }], [/^#\/wachtwoord$/, viewPassword, { tab: 'profiel' }], [/^#\/a\/([\w-]+)((?:\/[\w-]+)*)$/, viewAddon, { tab: 'home' }]
 ];
@@ -445,7 +445,7 @@ function homeLines() {
     todo: async () => { const r = await q(sb.from('todos').select('id', { count: 'exact', head: true }).eq('member_id', S.user.id).eq('done', false)); return r.error ? '' : `${r.count || 0} open`; },
     notes: async () => { const r = await q(sb.from('notes').select('id', { count: 'exact', head: true }).eq('member_id', S.user.id)); return r.error ? '' : `${r.count || 0} notes`; },
     lifestyle: async () => { const r = await q(sb.from('content_items').select('title,sections').eq('category', 'daily').order('publish_at', { ascending: false }).limit(1)); const d = r.data && r.data[0]; return d ? contentTitle(d) : 'Daily, Quotes, Insights'; },
-    movement: () => pillarsOf().includes('Movement') ? 'Jouw pijler' : '',
+    movement: async () => { const r = await q(mvEvents().gte('starts_at', new Date().toISOString()).order('starts_at').limit(1)), x = r.data && r.data[0]; return x ? `${fmtDate(x.starts_at, { weekday: 'short', day: 'numeric', month: 'short' })}, ${x.title}` : 'Events en community'; },
     progress: () => { const d = Math.max(1, Math.ceil((Date.now() - new Date((S.profile && S.profile.created_at) || S.user.created_at)) / 864e5)); return `${d} ${d === 1 ? 'dag' : 'dagen'} lid`; },
     profile: () => roleOf() === 'lid' ? 'Lid' : roleOf().charAt(0).toUpperCase() + roleOf().slice(1)
   };
@@ -670,22 +670,69 @@ async function viewContent(el, m) {
 }
 
 /* ---------- events ---------- */
+const evRow = (x, base) => { const d = new Date(x.starts_at); return `<a class="li" href="${base}/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small class="mt">${mt([d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), x.location])}</small></span>${ic('chev')}</a>`; };
+async function eventDetail(el, id, back, label) {
+  const r = await q(sb.from('events').select('id,title,starts_at,location,details').eq('id', id).maybeSingle());
+  const x = r.data, d = (x && x.details) || {}; el.innerHTML = backBtn(back, label);
+  if (!x) { el.innerHTML += empty('events', 'Niet gevonden'); return; }
+  el.innerHTML += `<span class="eyebrow">${esc(fmtDate(x.starts_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</span><h1 class="h1">${esc(x.title)}</h1>
+    ${x.location ? `<div class="kv">${esc(x.location)}</div>` : ''}${d.text ? `<div class="prose allow-select">${esc(d.text).replace(/\n/g, '<br>')}</div>` : ''}
+    ${d.url && /^https:\/\//.test(d.url) ? `<a class="btn btn-primary btn-block" href="${esc(d.url)}" target="_blank" rel="noopener">${ic('link')}Openen</a>` : ''}`;
+}
 async function viewEvents(el, m) {
   const id = m && m[1] ? m[1].slice(1) : '';
-  if (id) {
-    const r = await q(sb.from('events').select('id,title,starts_at,location,details').eq('id', id).maybeSingle());
-    const x = r.data, d = (x && x.details) || {}; el.innerHTML = backBtn('#/events', 'Events');
-    if (!x) { el.innerHTML += empty('events', 'Niet gevonden'); return; }
-    el.innerHTML += `<span class="eyebrow">${esc(fmtDate(x.starts_at, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}</span><h1 class="h1">${esc(x.title)}</h1>
-      ${x.location ? `<div class="kv">${esc(x.location)}</div>` : ''}${d.text ? `<div class="prose allow-select">${esc(d.text).replace(/\n/g, '<br>')}</div>` : ''}
-      ${d.url && /^https:\/\//.test(d.url) ? `<a class="btn btn-primary btn-block" href="${esc(d.url)}" target="_blank" rel="noopener">${ic('link')}Openen</a>` : ''}`;
-    return;
-  }
+  if (id) return eventDetail(el, id, '#/events', 'Events');
   el.innerHTML = `<h1 class="h1">Events</h1><div id="el"><div class="skel"></div></div>`;
   const since = new Date(Date.now() - 864e5).toISOString();
   const r = await q(sb.from('events').select('id,title,starts_at,location').gte('starts_at', since).order('starts_at').limit(50));
   const rows = r.data || [];
-  $('#el', el).innerHTML = rows.length ? `<div class="list">${rows.map(x => { const d = new Date(x.starts_at); return `<a class="li" href="#/events/${x.id}"><span class="li-date"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('nl-NL', { month: 'short' }))}</small></span><span class="li-tx"><b>${esc(x.title)}</b><small class="mt">${mt([d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }), x.location])}</small></span>${ic('chev')}</a>`; }).join('')}</div>` : empty('events', 'Nog geen events');
+  $('#el', el).innerHTML = rows.length ? `<div class="list">${rows.map(x => evRow(x, '#/events')).join('')}</div>` : empty('events', 'Nog geen events');
+}
+
+/* ---------- THP Movement: hub (#/movement), events en community. Events met details.pillar = 'Movement' (events heeft geen pijlerkolom) ---------- */
+const mvEvents = () => sb.from('events').select('id,title,starts_at,location,details').eq('details->>pillar', 'Movement');
+async function viewMovement(el, m) {
+  const sub = m[1] || '', id = m[2] || '', now = new Date().toISOString();
+  if (sub === 'events' && id) return eventDetail(el, id, '#/movement/events', 'Events');
+  if (sub === 'events') {
+    el.innerHTML = backBtn('#/movement', 'Movement') + `<h1 class="h1">Events</h1><div id="ev"><div class="skel"></div></div>`;
+    const [up, pa] = await Promise.all([q(mvEvents().gte('starts_at', now).order('starts_at').limit(50)), q(mvEvents().lt('starts_at', now).order('starts_at', { ascending: false }).limit(30))]);
+    const u = up.data || [], o = pa.data || [], box = $('#ev', el); if (!box) return;
+    box.innerHTML = (u.length ? `<div class="sec">Aankomend</div><div class="list">${u.map(x => evRow(x, '#/movement/events')).join('')}</div>` : '')
+      + (o.length ? `<div class="sec">Geweest</div><div class="list">${o.map(x => evRow(x, '#/movement/events')).join('')}</div>` : '') || empty('events', 'Nog geen events');
+    return;
+  }
+  if (sub === 'community') {
+    el.innerHTML = backBtn('#/movement', 'Movement') + `<h1 class="h1">Community</h1><div id="pf"><div class="skel"></div></div>`;
+    const items = await feedItems('Movement'), pf = $('#pf', el); if (!pf) return;
+    pf.innerHTML = items.length ? items.map(it => postHtml(it)).join('') : empty('feed', 'Nog geen berichten');
+    bindPosts(pf, items, () => viewMovement(el, m));
+    return;
+  }
+  el.innerHTML = backBtn() + `<span class="eyebrow">Pijler</span><h1 class="h1">Movement</h1><p class="lead allow-select" id="pk" hidden></p>
+    <div id="mn"></div>
+    <div class="list ls-hub">
+      <a class="li" href="#/movement/events" data-id="events"><span class="li-ic">${ic('events')}</span><span class="li-tx"><b>Events</b><small data-line></small></span><span class="li-meta" data-n></span>${ic('chev')}</a>
+      <a class="li" href="#/movement/community" data-id="community"><span class="li-ic">${ic('feed')}</span><span class="li-tx"><b>Community</b><small data-line></small></span><span class="li-meta" data-n></span>${ic('chev')}</a>
+      <a class="li" href="#/academy/challenges" data-id="challenges"><span class="li-ic">${ic('run')}</span><span class="li-tx"><b>Challenges</b></span>${ic('chev')}</a>
+      <a class="li" href="#/academy/courses" data-id="courses" hidden><span class="li-ic">${ic('academy')}</span><span class="li-tx"><b>Cursussen</b><small data-line></small></span><span class="li-meta" data-n></span>${ic('chev')}</a></div>
+    <div class="sec">Habits</div><div id="ph"><div class="skel"></div></div><div class="sec">To do</div><div id="pt"></div>`;
+  q(sb.from('kb_docs').select('body').eq('slug', 'pillar-movement').maybeSingle()).then(r => { const t = kaderIntro(r.data || {})[0], e = $('#pk', el); if (e && t) { e.textContent = t; e.hidden = false; } }).catch(() => {});
+  const row = k => el.querySelector(`[data-id="${k}"]`), set = (k, line, n) => { const r = row(k); if (!r) return; r.querySelector('[data-line]').textContent = line || ''; r.querySelector('[data-n]').textContent = n || ''; };
+  q(mvEvents().gte('starts_at', now).order('starts_at')).then(r => { const u = r.data || [], x = u[0], box = $('#mn', el);
+    if (x && box) box.innerHTML = `<a class="card c-today" href="#/movement/events/${esc(x.id)}"><span class="eyebrow mt">${mt([fmtDate(x.starts_at, { weekday: 'long', day: 'numeric', month: 'long' }), x.location])}</span><b class="c-title">${esc(x.title)}</b></a>`;
+    set('events', x ? 'Volgende: ' + fmtDate(x.starts_at, { day: 'numeric', month: 'short' }) : '', u.length); });
+  q(sb.from('feed_posts').select('id', { count: 'exact', head: true }).eq('pillar', 'Movement')).then(r => set('community', '', r.count || 0));
+  q(sb.from('courses').select('id', { count: 'exact', head: true }).eq('pillar', 'Movement')).then(r => { if (r.count) { row('courses').hidden = false; set('courses', '', r.count); } });
+  const ws = isoDay(weekStart());
+  const [hr, lr, tr] = await Promise.all([
+    q(sb.from('habits').select('id,title,target_per_week,archived,sort').eq('member_id', S.user.id).eq('pillar', 'Movement').eq('archived', false).order('sort')),
+    q(sb.from('habit_logs').select('habit_id,done_on').eq('member_id', S.user.id).gte('done_on', ws)),
+    q(sb.from('todos').select('id,title,done,due_date').eq('member_id', S.user.id).eq('pillar', 'Movement').eq('done', false).order('sort').limit(20))]);
+  const cnt = {}; (lr.data || []).forEach(l => { cnt[l.habit_id] = (cnt[l.habit_id] || 0) + 1; });
+  const hs = hr.data || [], ts = tr.data || [], ph = $('#ph', el), pt = $('#pt', el); if (!ph || !pt) return;
+  ph.innerHTML = hs.length ? `<div class="list">${hs.map(h => `<a class="li" href="#/a/habits"><span class="li-ic">${ic('habit')}</span><span class="li-tx"><b>${esc(h.title)}</b></span><span class="li-meta num">${cnt[h.id] || 0}${h.target_per_week ? '/' + h.target_per_week : ''}</span></a>`).join('')}</div>` : empty('habit', 'Nog geen habits');
+  pt.innerHTML = ts.length ? `<div class="list">${ts.map(t => `<a class="li" href="#/a/todo"><span class="li-ic">${ic('check')}</span><span class="li-tx"><b>${esc(t.title)}</b>${t.due_date ? `<small>${esc(fmtDate(t.due_date, { day: 'numeric', month: 'short' }))}</small>` : ''}</span></a>`).join('')}</div>` : empty('check', 'Niets te doen');
 }
 
 /* ---------- community helpers ---------- */
@@ -900,9 +947,11 @@ async function viewProgress(el) {
   const tools = THPM_ADDONS.filter(a => a.placement === 'academy' && a.tool);
   el.innerHTML = backBtn() + `<h1 class="h1">Voortgang</h1><div id="pg"><div class="skel"></div></div>`;
   const ws = weekStart();
-  const [p, hr, lr] = await Promise.all([myProgress(),
-    q(sb.from('habits').select('id,title,target_per_week').eq('member_id', S.user.id).eq('archived', false).order('sort')),
-    q(sb.from('habit_logs').select('habit_id,done_on').eq('member_id', S.user.id).gte('done_on', isoDay(ws)))]);
+  const [p, hr, lr, tp, np] = await Promise.all([myProgress(),
+    q(sb.from('habits').select('id,title,target_per_week,pillar').eq('member_id', S.user.id).eq('archived', false).order('sort')),
+    q(sb.from('habit_logs').select('habit_id,done_on').eq('member_id', S.user.id).gte('done_on', isoDay(ws))),
+    q(sb.from('todos').select('pillar').eq('member_id', S.user.id).eq('done', false)),
+    q(sb.from('notes').select('pillar').eq('member_id', S.user.id))]);
   const pg = $('#pg', el); if (!pg) return;
   const H = p.habits || {}, T = p.todos || {}, Co = p.courses || {}, counts = p.counts || {}, items = Object.values(counts).reduce((a, b) => a + (+b || 0), 0);
   const habits = hr.data || [], wkBy = {}; (lr.data || []).forEach(l => { wkBy[l.habit_id] = (wkBy[l.habit_id] || 0) + 1; });
@@ -912,7 +961,7 @@ async function viewProgress(el) {
     <div class="stats">${st(`${Co.lessons_done || 0}/${Co.lessons_total || 0}`, 'Lessen klaar')}${st(items, 'THP Tools-items')}${st(Math.max(1, Math.ceil((Date.now() - new Date(since)) / 864e5)), 'Dagen lid')}</div>
     <div class="sec">Habits deze week</div>${habits.length ? `<div class="list">${habits.map(h => { const n = wkBy[h.id] || 0, t = h.target_per_week || 7; return `<a class="li" href="#/a/habits"><span class="li-tx"><b>${esc(h.title)}</b><span class="bar"><i style="width:${Math.min(100, Math.round(n / t * 100))}%"></i></span></span><span class="li-meta num">${n}/${t}</span></a>`; }).join('')}</div>` : empty('habit', 'Nog geen habits')}
     <div class="sec">THP Tools</div><div class="list">${tools.map(t => `<a class="li" href="#/academy/${t.id.replace('academy-', '')}"><span class="li-ic">${ic(t.icon)}</span><span class="li-tx"><b>${esc(t.name)}</b></span><span class="li-meta num">${counts[t.tool] || 0}</span></a>`).join('')}</div>
-    ${pillarsOf().length ? `<div class="sec">Pijlers</div><div class="chips">${pillarsOf().map(x => `<span class="chip on">${esc(x)}</span>`).join('')}</div>` : ''}`;
+    <div class="sec">Pijlers</div><div class="stats" id="pgp">${PILLARS.map(x => st(habits.filter(h => h.pillar === x).length + (tp.data || []).filter(t => t.pillar === x).length + (np.data || []).filter(n => n.pillar === x).length, x)).join('')}</div>`;
 }
 
 /* ---------- profile ---------- */
@@ -973,7 +1022,8 @@ function viewWerkwijze(el) {
     ['Feed', 'Bovenaan de Daily Pulse-quote en de komende events. Daaronder berichten van THP en leaders, plus lessen en artikelen. Filter op pijler. Tik op het hartje om te liken en op het tekstballonnetje om te reageren. Aankondigingen staan altijd bovenaan. Leaders en admins plaatsen berichten via het invoerveld bovenaan.'],
     ['Chat', 'Kies een kanaal: Algemeen, Lifestyle, Movement (en Leaders voor leaders). Berichten komen direct binnen. Tik op je eigen bericht om het te verwijderen. Admins kunnen elk bericht verwijderen.'],
     ['THP Lifestyle', 'THP Daily: de tekst van vandaag en het archief. THP Quotes: de Daily Pulse van vandaag en alle quotes per thema. THP Insights: langere stukken, te filteren op thema. Tik op een item om het te lezen. Habits & to do brengt je naar je pijleroverzicht.'],
-    ['Lifestyle & Movement', 'Per pijler je habits van deze week, je open to do\'s met die pijler en de berichten en content uit die pijler. Via de knoppen bovenaan ga je naar de chat, habits of to do.'],
+    ['Lifestyle', 'Per pijler je habits van deze week, je open to do\'s met die pijler en de berichten en content uit die pijler. Via de knoppen bovenaan ga je naar de chat, habits of to do.'],
+    ['Movement', 'De pijler van de ervaring. Events: aankomend en geweest, met tijd, plek en uitleg. Community: de berichten van THP en leaders voor Movement, met likes en reacties. Challenges opent je Academy-challenges. Daaronder je Movement-habits en open to do\'s. In Voortgang zie je per pijler hoeveel habits, to do\'s en notes je hebt.'],
     ['Inloggen', 'Kies Link per e-mail: je krijgt een inloglink (open hem op dit apparaat). Heb je een code gekregen, tik dan op Code invoeren. Of kies Wachtwoord: log in, maak een account (minimaal 10 tekens; wachtwoorden die in gelekte lijsten staan worden geweigerd) of vraag een herstellink aan via Wachtwoord vergeten.'],
     ['Instellingen', 'Via Profiel > Instellingen: Meldingen, Wachtwoord en deze Werkwijze.'],
     ['Meldingen', 'Zet Op dit apparaat aan en sta meldingen toe. Op de iPhone werkt dit alleen in de app vanaf je beginscherm (Deel > Zet op beginscherm). Kies daarna welke onderwerpen je wilt (THP Content meldt nieuwe Daily, Quotes en Insights), hoe laat je herinneringen voor habits, Daily Reflection en de Daily Pulse krijgt, in welke taal de Daily Pulse komt en wanneer het stil moet zijn. Alle meldingen zet alles in een keer uit.'],

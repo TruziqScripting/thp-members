@@ -314,7 +314,7 @@ body::before{content:'';position:fixed;top:-6px;left:0;right:0;height:calc(var(-
 .ws-list{margin:4px 0 14px;font-size:15px;line-height:1.3}.li.ws{min-height:56px}.ws-a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* v18: metaregels zonder scheidingstekens, Lifestyle als lijst */
 .mt>span+span{margin-left:12px}
-.ls-hub{margin-top:14px}#ltd .card{margin-bottom:10px}
+.ls-hub{margin-top:14px}#ltd .card,#mn .card{margin-bottom:10px}.ls-hub .li[hidden]{display:none}
 .allow-select a,.allow-select .li,.allow-select button,.allow-select summary{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .ls-task .ws-list{margin:6px 0 4px}
 

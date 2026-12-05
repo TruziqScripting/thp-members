@@ -17,7 +17,7 @@ Trigger `on_auth_user_created` maakt de rij in `profiles` (role `lid`).
 | `deletion_requests` | eigen verzoek (`requested_at`) | insert eigen rij bij Account verwijderen |
 | `member_academy_entries` | `tool, updated_at` waar `deleted = false` | niets — Academy-module van THP Tools |
 | `content` | `id, kind, title, body, min_role, published_at` — `min_role` wordt in de database gefilterd | niets |
-| `events` | `id, title, starts_at, location, details` | niets |
+| `events` | `id, title, starts_at, location, details, published` (RLS: gepubliceerd of admin). `details` = `{ text, url, pillar }`; Movement-events hebben `details.pillar = 'Movement'` (de tabel heeft geen pijlerkolom). Hub `#/movement/events`: aankomend en geweest | niets |
 | `widget_keys` / `create_widget_key()` | `id, label, created_at, revoked_at` van de eigen sleutels (widgetblok, `widget/`) | `create_widget_key(p_label)` → ruwe sleutel (alleen in geheugen, gaat in het gekopieerde script); intrekken = `revoke_widget_key(p_id)` (→ `true`); update-policy staat alleen `label` toe; max 10 actieve sleutels |
 | `widget_progress(p_key)` / `widget_today(p_key)` | door de iPhone-widget (`widget/THP-Member.js`, anon + publishable key, sleutel in de POST-body): voortgang `{ name, role, streak, counts, next_event }` en vandaag `{ date, habits[{id,title,pillar,sort,done}], todos[…] }`, of `null` (onbekend/ingetrokken) | `widget_check_habit(p_key, p_habit_id, p_done)` — alleen de habit van vandaag aan/uit, vanuit een tik in de widget |
 
@@ -90,6 +90,9 @@ Contract: `/workspace/thp-brand/content_items-contract.md` (THP Database). Route
 ### Inloggen (v8)
 Magic link is primair (Site URL `https://truziqscripting.github.io/thp-members/`); de code is optioneel. Daarnaast e-mail + wachtwoord (`signUp`, `signInWithPassword`, `resetPasswordForEmail` → `#/wachtwoord`, `updateUser`).
 Nieuw wachtwoord: minimaal 10 tekens + Have I Been Pwned k-anonymity-check (`api.pwnedpasswords.com/range/<5 tekens SHA-1>`, in de CSP).
+
+### THP Movement (feat/movement-hub)
+Routes: `#/movement` (alias `#/pijler/movement`), `#/movement/events`, `#/movement/events/<id>`, `#/movement/community`. Intro uit `kb_docs` `pillar-movement`; Community = `feed_posts` met `pillar = 'Movement'` (plaatsen: leader of admin, RLS); Challenges linkt naar `#/academy/challenges`; Cursussen verschijnt zodra er een gepubliceerde `courses`-rij met `pillar = 'Movement'` is; habits en to do's met pijler Movement. Voortgang toont per pijler het aantal habits, open to do's en notes. Er is geen RSVP-tabel.
 
 ### Later
 `kb_docs` (visibility `members`): pijler-intro's Lifestyle/Movement en onboarding-tekst, markdown gesanitized renderen.
