@@ -1,6 +1,7 @@
 /* THP Academy in THP Members: de basisklassen die de tools van de host (Command Center) verwachten, gescoped op .acm / .ac-dlg. */
 .acm input,.acm select,.acm textarea,.ac-dlg input,.ac-dlg select,.ac-dlg textarea,.acm button,.ac-dlg button{font:inherit}
-.acm,.ac-dlg{--accent-text:var(--text);--accent2:var(--mute);--accent-soft:rgba(128,128,128,.16);--accent-line:var(--mute)}
+.acm,.ac-dlg{--accent-text:var(--text);--accent2:var(--mute);--accent-soft:rgba(0,0,0,.06);--accent-line:var(--mute)}
+[data-theme=dark] .acm,[data-theme=dark] .ac-dlg{--accent-soft:rgba(255,255,255,.1)}
 .acm .page-head{margin-bottom:12px}.acm .h1{margin:2px 0 0}
 .acm .eyebrow,.acm .eyebrow-accent,.ac-dlg .eyebrow-accent{display:inline-flex;align-items:center;gap:6px;font-family:var(--body);font-weight:550;text-transform:none;font-size:13px;letter-spacing:0;color:var(--mute)}
 .acm .eyebrow-accent,.ac-dlg .eyebrow-accent{color:var(--text)}.acm .eyebrow .ic{width:13px;height:13px}
