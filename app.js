@@ -487,7 +487,7 @@ async function viewAcademy(el, m) {
     el.innerHTML = `<h1 class="h1">THP Academy</h1><div class="hub-grid">
       <a class="thp-tile thp-tile--wide" href="#/academy/courses"><span class="thp-tile__icon">${ic('book')}</span><span class="thp-tile__label">Cursussen</span><span class="thp-tile__sub" data-l="c"></span></a>
       <a class="thp-tile thp-tile--wide thp-tile--alt" href="#/academy/tools"><span class="thp-tile__icon">${ic('tools')}</span><span class="thp-tile__label">THP Tools</span><span class="thp-tile__sub" data-l="t"></span></a>
-      <a class="thp-tile thp-tile--wide" href="#/kader"><span class="thp-tile__icon">${ic('book')}</span><span class="thp-tile__label">Kader</span><span class="thp-tile__sub">Moment, Shock, Pulse en meer</span></a></div>`;
+      <a class="thp-tile thp-tile--wide" href="#/kader"><span class="thp-tile__icon">${ic('book')}</span><span class="thp-tile__label">Fundament</span><span class="thp-tile__sub">Moment, Shock, Pulse en meer</span></a></div>`;
     const [cst, lc0, ar] = await Promise.all([courseStats(), lessonCounts(), q(sb.from('member_academy_entries').select('tool', { count: 'exact', head: true }).eq('member_id', S.user.id).eq('deleted', false))]);
     const lc = $('[data-l=c]', el), lt = $('[data-l=t]', el);
     if (lc) lc.textContent = cst ? `${courseLine(cst)}, ${lc0.done} lessen klaar` : '';
@@ -833,7 +833,7 @@ async function pulseToday(lang) {
   if (t) return t;
   const f = await q(sb.rpc('daily_pulse_quote', { p_lang: lang })); return f.data && typeof f.data === 'object' ? f.data : null;
 }
-/* ---------- Kader: Moment Shock Pulse, Fundamentals, Core Values, Personal Levels. Alleen tekst uit kb_docs (RLS kb_read: visibility = members). ---------- */
+/* ---------- Fundament (route #/kader, ongewijzigd voor bestaande lessenlinks): Moment Shock Pulse, Fundamentals, Core Values, Personal Levels. Alleen tekst uit kb_docs (RLS kb_read: visibility = members). ---------- */
 const KADER = [['msp', 'brand-philosophy', 'Moment, Shock, Pulse'], ['fundamentals', 'brand-fundamentals', 'Fundamentals'], ['core-values', 'brand-core-values', 'Core Values'], ['levels', 'personal-levels', 'Personal Levels']];
 const kSlug = t => String(t).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const kRe = t => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -850,15 +850,15 @@ async function kaderDoc(k) { const g = KADER.find(x => x[0] === k); if (!g) retu
 async function viewKader(el, m) {
   const k = m[1] || '', it = m[2] || '';
   if (!k) {
-    el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">Kader</h1><div class="list" id="kl">${KADER.map(([id, , name]) => `<a class="li" href="#/kader/${id}"><span class="li-tx"><b>${esc(name)}</b><small data-kn="${id}"></small></span>${ic('chev')}</a>`).join('')}</div>`;
+    el.innerHTML = backBtn('#/academy', 'THP Academy') + `<h1 class="h1">Fundament</h1><div class="list" id="kl">${KADER.map(([id, , name]) => `<a class="li" href="#/kader/${id}"><span class="li-tx"><b>${esc(name)}</b><small data-kn="${id}"></small></span>${ic('chev')}</a>`).join('')}</div>`;
     KADER.forEach(async ([id]) => { const x = await kaderDoc(id), s = el.querySelector(`[data-kn="${id}"]`); if (s && x) s.textContent = x.items.length + ' onderdelen'; });
     return;
   }
   const x = await kaderDoc(k);
-  if (!x || !x.items.length) { el.innerHTML = backBtn('#/kader', 'Kader') + empty('book', 'Niet gevonden'); return; }
+  if (!x || !x.items.length) { el.innerHTML = backBtn('#/kader', 'Fundament') + empty('book', 'Niet gevonden'); return; }
   const name = x.g[2], base = '#/kader/' + k + '/';
   if (!it) {
-    el.innerHTML = backBtn('#/kader', 'Kader') + `<h1 class="h1">${esc(name)}</h1>${kaderIntro(x.doc).map(p => `<p class="lead allow-select">${esc(p)}</p>`).join('')}
+    el.innerHTML = backBtn('#/kader', 'Fundament') + `<h1 class="h1">${esc(name)}</h1>${kaderIntro(x.doc).map(p => `<p class="lead allow-select">${esc(p)}</p>`).join('')}
       <div class="list">${x.items.map(i => `<a class="li" href="${base}${esc(i.slug)}"><span class="li-tx"><b>${esc((i.no ? i.no + ' ' : '') + i.name)}</b>${i.line ? `<small>${esc(i.line)}</small>` : ''}</span>${ic('chev')}</a>`).join('')}</div>`;
     return;
   }

@@ -1,5 +1,5 @@
 /* Geen zichtbare middot (·) of pijl (→ ← ↔) in de gerenderde schermen (standaardregel Omar): innerText, titel, placeholder, aria-label, title, alt en CSS-pseudo-inhoud.
-   Alle routes van de app met gevulde nep-data (cursussen, Kader, Movement-events, community, habits). NODE_PATH=/workspace/thp/node_modules node test/nosymbols-test.js [repo-map] */
+   Alle routes van de app met gevulde nep-data (cursussen, Fundament, Movement-events, community, habits). NODE_PATH=/workspace/thp/node_modules node test/nosymbols-test.js [repo-map] */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { start } = require('/workspace/thp/serve.js');
 const APP = path.resolve(process.argv[2] || path.join(__dirname, '..')), PORT = +(process.env.PORT || 8964);
 const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/courses-5weeks-sim.json'), 'utf8')), KB = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/kb-kader.json'), 'utf8')).docs;
