@@ -789,9 +789,12 @@ async function viewPillar(el, m) {
   const P = m[1] === 'movement' ? 'Movement' : m[1] === 'academy' ? 'Academy' : 'Lifestyle', slug = P.toLowerCase();
   el.innerHTML = (slug === 'lifestyle' ? backBtn('#/lifestyle', 'THP Lifestyle') : slug === 'academy' ? backBtn('#/academy', 'THP Academy') : backBtn()) + `<span class="eyebrow">Pijler</span><h1 class="h1">${P}</h1><p class="lead allow-select" id="pk" hidden></p>
     <div class="row-tiles"><a class="mini-tile" href="#/chat">${ic('chat')}<span>Leader</span></a><a class="mini-tile" href="#/a/habits">${ic('habit')}<span>Habits</span></a><a class="mini-tile" href="#/a/todo">${ic('check')}<span>To do</span></a></div>
+    <div class="list" id="pco" hidden><a class="li" href="#/academy/courses"><span class="li-ic">${ic('academy')}</span><span class="li-tx"><b>Cursussen</b></span><span class="li-meta num" id="pcn"></span>${ic('chev')}</a></div>
     <div class="sec">Habits</div><div id="ph"><div class="skel"></div></div><div class="sec">To do</div><div id="pt"></div><div class="sec">Feed</div><div id="pf"><div class="skel"></div></div>`;
   /* intro uit kb_docs pillar-<pijler> (eerste alinea); bestaat het doc (nog) niet, dan blijft de regel weg (pillar-academy volgt van THP Database) */
   q(sb.from('kb_docs').select('body').eq('slug', 'pillar-' + slug).maybeSingle()).then(r => { const t = kaderIntro(r.data || {})[0], e = $('#pk', el); if (e && t) { e.textContent = t; e.hidden = false; } }).catch(() => {});
+  /* courses met deze pijler (courses.pillar; de 3 courses staan sinds 12-12 onder Academy) */
+  q(sb.from('courses').select('id', { count: 'exact', head: true }).eq('pillar', P)).then(r => { const b = $('#pco', el); if (b && r.count) { b.hidden = false; $('#pcn', el).textContent = r.count; } }).catch(() => {});
   const ws = isoDay(weekStart());
   const [hr, lr, tr] = await Promise.all([
     q(sb.from('habits').select('id,title,target_per_week,archived,sort').eq('member_id', S.user.id).eq('pillar', P).eq('archived', false).order('sort')),
@@ -1032,7 +1035,7 @@ function viewWerkwijze(el) {
     ['Feed', 'Bovenaan de Daily Pulse-quote en de komende events. Daaronder berichten van THP en leaders, plus lessen en artikelen. Filter op pijler. Tik op het hartje om te liken en op het tekstballonnetje om te reageren. Aankondigingen staan altijd bovenaan. Leaders en admins plaatsen berichten via het invoerveld bovenaan.'],
     ['Chat', 'Kies een kanaal: Algemeen, Lifestyle, Movement (en Leaders voor leaders). Berichten komen direct binnen. Tik op je eigen bericht om het te verwijderen. Admins kunnen elk bericht verwijderen.'],
     ['THP Lifestyle', 'THP Daily: de tekst van vandaag en het archief. THP Quotes: de Daily Pulse van vandaag en alle quotes per thema. THP Insights: langere stukken, te filteren op thema. Tik op een item om het te lezen. Habits & to do brengt je naar je pijleroverzicht.'],
-    ['Lifestyle', 'Per pijler je habits van deze week, je open to do\'s met die pijler en de berichten en content uit die pijler. Via de knoppen bovenaan ga je naar de chat, habits of to do.'],
+    ['Lifestyle', 'Per pijler je habits van deze week, je open to do\'s met die pijler en de berichten en content uit die pijler. Bij Academy staan ook de cursussen. Via de knoppen bovenaan ga je naar de chat, habits of to do.'],
     ['Movement', 'De pijler van de ervaring. Events: aankomend en geweest, met tijd, plek en uitleg. Community: de berichten van THP en leaders voor Movement, met likes en reacties. Challenges opent je Academy-challenges. Daaronder je Movement-habits en open to do\'s. In Voortgang zie je per pijler hoeveel habits, to do\'s en notes je hebt.'],
     ['Inloggen', 'Kies Link per e-mail: je krijgt een inloglink (open hem op dit apparaat). Heb je een code gekregen, tik dan op Code invoeren. Of kies Wachtwoord: log in, maak een account (minimaal 10 tekens; wachtwoorden die in gelekte lijsten staan worden geweigerd) of vraag een herstellink aan via Wachtwoord vergeten.'],
     ['Instellingen', 'Via Profiel > Instellingen: Meldingen, Wachtwoord en deze Werkwijze.'],

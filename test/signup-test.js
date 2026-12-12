@@ -52,7 +52,7 @@ let n = 0; const fail = []; const ok = (c, m) => { n++; if (!c) fail.push(m); };
     ok(await p.$('#fCode'), 'inloglink goedgekeurd nieuw adres: link verstuurd'); await ctx.close();
     /* 7 bestaand lid logt in met wachtwoord */
     ({ ctx, p, errs } = await page()); await p.fill('[name=email]', 'bestaand@test.nl'); await p.fill('[name=pw]', 'GoedWachtwoord123'); await p.click('#fPw [type=submit]');
-    await p.waitForFunction(() => location.hash === '#/home', null, { timeout: 8000 }).catch(() => {}); L = await log(p);
+    await p.waitForFunction(() => location.hash === '#/home', null, { timeout: 8000 }).catch(() => {}); await p.waitForSelector('#fPw', { state: 'detached', timeout: 6000 }).catch(() => {}); L = await log(p);
     const hh = await p.evaluate(() => location.hash); ok(hh !== '#/login' && !(await p.$('#fPw')) && L.some(x => x.k === 'pw'), 'bestaand lid: inloggen met wachtwoord werkt (' + hh + ')');
     ok(!L.some(x => x.k === 'rpc'), 'geen RPC-aanroepen');
     ok(!errs.length, 'inloggen: geen JS-fouten ' + errs.join('|')); await ctx.close();

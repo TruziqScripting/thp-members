@@ -52,5 +52,11 @@ const NEW = 'Academy|Lifestyle|Movement';
     ok(!errs.length, 'geen JS-fouten ' + errs.join(' | '));
     ok(net.every(u => !/supabase\.co/.test(u)), 'niets naar live Supabase');
     console.log(`PILLAR OK ${n}/${n}`);
+    /* courses onder Academy (courses.pillar = 'Academy' sinds 12-12) */
+    await p.evaluate(() => { FAKE_DB.courses = ['intro-protocol', 'the-pulse-within', 'thp-experience'].map((slug, i) => ({ id: 'c' + i, slug, title: slug, pillar: 'Academy', published: true, sort: i + 1 })).concat([{ id: 'm1', slug: 'mv', title: 'Mv', pillar: 'Movement', published: true, sort: 9 }]); });
+    await go('#/pijler/academy', '#app h1'); await p.waitForTimeout(500);
+    ok(await p.$eval('#pco', e => !e.hidden) && await p.textContent('#pcn') === '3' && await p.$eval('#pco a', a => a.getAttribute('href')) === '#/academy/courses', 'pijler Academy: rij Cursussen met de 3 courses');
+    await go('#/pijler/lifestyle', '#app h1'); await p.waitForTimeout(500);
+    ok(await p.$eval('#pco', e => e.hidden), 'pijler Lifestyle: geen courses meer');
   } catch (e) { console.error(e.message); process.exitCode = 1; } finally { await b.close(); srv.close(); }
 })();
